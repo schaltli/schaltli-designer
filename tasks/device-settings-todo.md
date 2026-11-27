@@ -79,17 +79,17 @@ the action. The place per template is proposed to the user first
 
 ## Phase 2 - 4.3B
 
-### F1 - The shared core `DeviceUi`, native
+### F1 - The shared core `DeviceUi`, native ✓
 **Description:** `src/settings/DeviceUi.{h,cpp}`: pages (main, WiFi,
 MQTT, Display, test pattern, PIN), entries with their state lines for a
 given WiFi/MQTT state, layout into a rectangle (square and round), hit
 testing, scan list, field editing through `Keyboard.h`, PIN pad with the
 lock after three wrong (one minute). English texts.
 **Acceptance:**
-- [ ] each entry's line for WiFi none/connecting/up/lost and MQTT none/unreachable/up
-- [ ] layout fits 800×480, 480×480, 360×360 round and 960×540; hit tests hit
-- [ ] PIN: right, wrong, three wrong locks a minute, no PIN without project
-**Verification:** `pio test -e native -f test_device_ui`
+- [x] each entry's line for WiFi none/connecting/up/lost and MQTT none/unreachable/up
+- [x] layout fits 800×480, 480×480, 360×360 round and 960×540; hit tests hit
+- [x] PIN: right, wrong, three wrong locks a minute, no PIN without project
+**Verification:** `pio test -e native -f test_device_ui` (15 cases; firmware commit «Device settings F1»); the knob build compiles it. Also in it: the Display choices step on a tap (no choice list), the test pattern's long press (1 s, 40 px drift), and `describe()` for HIL to tap by label
 **Dependencies:** none. **Files:** `src/settings/DeviceUi.h`, `src/settings/DeviceUi.cpp`, `test/test_device_ui/`, `platformio.ini` (source lists). **Scope:** M.
 
 ### F2 - Taps over USB
