@@ -19,7 +19,7 @@ import type { TemplateSummary } from "@/lib/templates"
 interface SaveTemplateDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
-  project: { name?: string; settings?: { deviceId?: string; deviceName?: string } } & Record<string, unknown>
+  project: { name?: string; settings?: { deviceId?: string; deviceName?: string; settingsPin?: string } } & Record<string, unknown>
   onSaved: (name: string) => void
 }
 
@@ -95,6 +95,7 @@ export function SaveTemplateDialog({ open, onOpenChange, project, onSaved }: Sav
           <DialogTitle>Save as Template</DialogTitle>
           <DialogDescription>
             New Project offers it for the {project.settings?.deviceName ?? "same device"}.
+            {project.settings?.settingsPin ? " The settings PIN stays with this project; the template has none." : null}
           </DialogDescription>
         </DialogHeader>
         <form

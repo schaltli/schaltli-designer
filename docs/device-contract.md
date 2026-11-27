@@ -1645,6 +1645,23 @@ that moves nothing (the PaperS3), it jumps.
   does all of the above. A device without it never receives a project with a
   styled instrument: Deploy refuses it, or offers the firmware that declares it.
 
+### 2.16 Device settings - feature `device-settings` (designer side 2026-11-27)
+
+docs/2026-11-18-device-settings.md. Every device has a settings screen of
+its own, drawn by its firmware; a project only opens it and may guard it.
+
+- **`settingsPin`** at the root of `project.json`: 4 to 6 digits as a
+  string, absent for none (lib/device-settings.ts `exportedSettingsPin`).
+  The device keeps the PIN of the installed project; a project without one
+  removes it. With a PIN, the settings, the setup hold and the device's web
+  page ask for it on a number pad; three wrong lock the entry for a minute.
+  A device with no project has no PIN.
+- **`open-device-settings`** (§5) opens the settings; `goto-setup-mode` is
+  the same action under its old id.
+
+(The feature declaration and what Deploy does without it follow with task
+D3.)
+
 ## 3. Rendering parity rules — non-obvious, each cost real debugging time
 
 These came out of a real HIL campaign on the e-paper target (15177/18008

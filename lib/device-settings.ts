@@ -43,3 +43,21 @@ export function migrateSetupModeAction(project: unknown): boolean {
   walk(project)
   return changed
 }
+
+// --- The settings PIN (spec decision 8)
+
+export const SETTINGS_PIN_MIN = 4
+export const SETTINGS_PIN_MAX = 6
+
+/** What is wrong with a PIN as typed, or null: empty (none) or 4 to 6 digits. */
+export function settingsPinProblem(pin: string): string | null {
+  if (pin === "") return null
+  if (!/^\d+$/.test(pin)) return "Digits only"
+  if (pin.length < SETTINGS_PIN_MIN || pin.length > SETTINGS_PIN_MAX) return `${SETTINGS_PIN_MIN} to ${SETTINGS_PIN_MAX} digits, or empty for none`
+  return null
+}
+
+/** The PIN a device gets, or undefined for none - also for one that is not valid. */
+export function exportedSettingsPin(pin: unknown): string | undefined {
+  return typeof pin === "string" && pin !== "" && settingsPinProblem(pin) === null ? pin : undefined
+}

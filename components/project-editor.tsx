@@ -440,6 +440,10 @@ export interface ProjectSettings {
   // Switzerland's (lib/placeholders.ts projectSeparators).
   decimalSeparator?: string
   thousandsSeparator?: string
+  // The PIN that guards the device's settings (docs/2026-11-18-device-
+  // settings.md decision 8, lib/device-settings.ts): 4 to 6 digits, absent
+  // for none. Goes to the device with every deploy; never into a template.
+  settingsPin?: string
   // Identity of the DDF this project was last built against - the hash of
   // that DDF's exact bytes, see lib/ddf-name.ts. Not a version and has no
   // ordering: it answers "same DDF or a different one", which is the only

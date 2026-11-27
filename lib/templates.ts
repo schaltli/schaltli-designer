@@ -43,6 +43,11 @@ export const DEVICE_SETTINGS = [
   "typographies", "screenShape", "screenMotion", "popupCloseRadius", "boundInstanceId",
 ]
 
+// Settings that belong to how one van is used, not to a layout: the PIN that
+// guards the device's settings (docs/2026-11-18-device-settings.md
+// decision 8). Save as Template says it leaves it out.
+export const NOT_IN_A_TEMPLATE = ["settingsPin"]
+
 // Every string in `value`: lib/assets-in-use.ts's way of finding the icons in
 // use, repeated here because scripts/template-pull.mjs runs this file in plain
 // Node, which cannot import a .ts file without its extension.
@@ -69,7 +74,9 @@ interface ProjectLike {
  * device the project is made for, which a template is offered for.
  */
 export function templateFromProject(name: string, project: ProjectLike): Template {
-  const settings = Object.fromEntries(Object.entries(project.settings ?? {}).filter(([k]) => !DEVICE_SETTINGS.includes(k)))
+  const settings = Object.fromEntries(
+    Object.entries(project.settings ?? {}).filter(([k]) => !DEVICE_SETTINGS.includes(k) && !NOT_IN_A_TEMPLATE.includes(k)),
+  )
   const screens = structuredClone(project.screens)
   const text = JSON.stringify(screens)
   const topics = (project.topics ?? []).filter((t) => {

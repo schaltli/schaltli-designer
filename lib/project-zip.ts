@@ -6,6 +6,7 @@
 // and are out of scope for the MQTT deploy flow - see the deploy plan's
 // scope note.
 
+import { exportedSettingsPin } from "@/lib/device-settings"
 import { dedupAssets, withMovedAssets } from "@/lib/asset-dedup"
 import { withExportedGuard } from "@/lib/guard"
 import { exportedInstrument, instrumentFeature } from "@/lib/instrument-export"
@@ -742,6 +743,10 @@ export async function buildDeviceProjectZip(rawProject: Project, options: { devi
     ...((project.combinedTopics ?? []).length > 0 ? { combinedTopics: evaluationOrder(project.combinedTopics ?? []).order } : {}),
     decimalSeparator: projectSeparators(project.settings).decimal,
     thousandsSeparator: projectSeparators(project.settings).thousands,
+    // The PIN that guards the device's settings (device contract §2.16,
+    // lib/device-settings.ts); absent for none, and when it is not a valid
+    // one, which the settings dialog never stores.
+    ...(exportedSettingsPin(project.settings.settingsPin) ? { settingsPin: exportedSettingsPin(project.settings.settingsPin) } : {}),
     hardwareButtons: project.hardwareButtons,
     fonts: (project.fonts || []).map((font) => ({
       id: font.id,

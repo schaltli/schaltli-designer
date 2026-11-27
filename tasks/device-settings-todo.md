@@ -23,15 +23,15 @@ Contract §5 describes the new id and that devices understand both.
 **Verification:** `e2e/device-settings-action.spec.ts`; `npm run typecheck`. Handbook: `designer/tasten.md`, `objekte/bedienen.md`, `geraete/knob.md`, `geraete/einrichten.md` (label only; H1 rewrites it)
 **Dependencies:** none. **Files:** `components/property-panel/software-button-properties.tsx`, `components/hardware-button-action-fields.tsx`, `components/project-editor.tsx`, `docs/device-contract.md`, the new spec. **Scope:** S.
 
-### D2 - «Settings PIN» in the project properties
+### D2 - «Settings PIN» in the project properties ✓
 **Description:** a field in the project settings dialog: digits only, 4
 to 6, shown as dots with an eye, empty for none. Exported as
 `settingsPin` at the root of `project.json`. Export as a template leaves
 it out and says so.
 **Acceptance:**
-- [ ] letters and lengths 1-3 or 7+ refused; empty allowed
-- [ ] the export carries the PIN; a template export does not, with its line
-**Verification:** `e2e/settings-pin.spec.ts`
+- [x] letters and lengths 1-3 or 7+ refused; empty allowed
+- [x] the export carries the PIN; a template export does not, with its line
+**Verification:** `e2e/settings-pin.spec.ts`. Handbook: `designer/projekte.md`. Contract §2.16 begun (`settingsPin`)
 **Dependencies:** none. **Files:** `components/project-settings-dialog.tsx`, `components/project-editor.tsx` (type, normalizer), `lib/project-zip.ts`, template export, the new spec. **Scope:** M.
 
 ### D3 - Deploy: feature `device-settings` and the warning

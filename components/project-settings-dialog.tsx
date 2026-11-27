@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
+import { SettingsPinField } from "@/components/settings-pin-field"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
@@ -761,6 +762,13 @@ export function ProjectSettingsDialog({
                               thousandsSeparator: separators.thousands,
                             },
                           })
+                        }
+                      />
+
+                      <SettingsPinField
+                        value={project.settings.settingsPin}
+                        onChange={(settingsPin) =>
+                          onProjectUpdate({ ...project, settings: { ...project.settings, settingsPin } })
                         }
                       />
 
