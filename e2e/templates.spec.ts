@@ -6,6 +6,8 @@ import { chooseDevice, createProject, waitForDeviceGate, waitForEditorReady } fr
 import { createProjectStore } from "../lib/project-store"
 import { createTemplateStore } from "../lib/template-store"
 import { templateFromProject, withTemplate } from "../lib/templates"
+import { isIconOnlyButton } from "../lib/button-shape"
+import { noSettingsButtonNote } from "../lib/device-settings"
 import { buildStarterProject, STARTER_DEMO_NAME } from "../deploy/demo/starter-project"
 
 // Templates (lib/templates.ts, 2026-11-13): New Project offers, for every
@@ -93,6 +95,22 @@ test("the starter's header: four warnings side by side, each its own icon, the t
 // longer name widens one column for all - each row named by the van
 // (dimmer/<n>/name, its number until a name has come) and showing its own
 // dimmer's level (three had read dimmer 1's).
+test("the starter's header: a gear between the warnings and the flame opens the device settings, so Deploy warns of nothing", () => {
+  // docs/2026-11-18-device-settings.md decision 6, tasks/device-settings-todo.md D4 (place A, the user 2026-11-27).
+  const master = starter.screens.find((s: any) => s.isMaster)
+  const gears = master.objects.filter((o: any) => o.type === "button" && o.properties.action?.type === "open-device-settings")
+  expect(gears).toHaveLength(1)
+  const [gear] = gears
+  expect(isIconOnlyButton(gear)).toBe(true)
+  expect(starter.assets.find((a: any) => a.id === gear.properties.iconAssetId)?.name).toBe("material-symbols:settings")
+  const warnings = master.objects.filter((o: any) => o.type === "icon" && o.properties.iconColor === "alarm")
+  const lastWarning = Math.max(...warnings.filter((o: any) => o.x < 300).map((o: any) => o.x + o.width))
+  const flame = Math.min(...warnings.filter((o: any) => o.x >= 300).map((o: any) => o.x))
+  expect(gear.x).toBeGreaterThanOrEqual(lastWarning)
+  expect(gear.x + gear.width).toBeLessThanOrEqual(flame)
+  expect(noSettingsButtonNote(starter)).toBeNull()
+})
+
 test("the starter's dimmers: one table, each row's name and value from its own dimmer", () => {
   const screen = starter.screens.find((s: any) => s.name === "Dimmer")
   const tables = screen.objects.flatMap(walk).filter((o: any) => o.properties?.grid === 1)

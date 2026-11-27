@@ -305,6 +305,28 @@
      "y": 0,
      "width": 96,
      "height": 32
+    },
+    {
+     "type": "button",
+     "x": 299,
+     "y": 2,
+     "width": 32,
+     "height": 32,
+     "id": "obj-280",
+     "zIndex": 10,
+     "properties": {
+      "text": "",
+      "iconAssetId": "icon-settings",
+      "buttonStyle": "text",
+      "buttonColor": "textMuted",
+      "fontId": "font-montserrat-c14",
+      "action": {
+       "type": "open-device-settings"
+      },
+      "textStyle": "standard",
+      "textBold": false,
+      "sizeStep": "s"
+     }
     }
    ],
    "isMaster": true,
@@ -5522,9 +5544,16 @@
    "type": "icon",
    "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgZD0iTTcgNHYyaDN2Mkg3bC0yIDJ2M0gzdi0zSDF2OGgydi0zaDJ2M2gzbDIgMmg4di00aDJ2M2gzVjloLTN2M2gtMlY4aC02VjZoM1Y0eiIvPjwvc3ZnPg==",
    "size": 199
+  },
+  {
+   "id": "icon-settings",
+   "name": "material-symbols:settings",
+   "type": "icon",
+   "data": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxZW0iIGhlaWdodD0iMWVtIiB2aWV3Qm94PSIwIDAgMjQgMjQiPjxwYXRoIGZpbGw9ImN1cnJlbnRDb2xvciIgZD0ibTkuMjUgMjJsLS40LTMuMnEtLjMyNS0uMTI1LS42MTItLjN0LS41NjMtLjM3NUw0LjcgMTkuMzc1bC0yLjc1LTQuNzVsMi41NzUtMS45NVE0LjUgMTIuNSA0LjUgMTIuMzM4di0uNjc1cTAtLjE2My4wMjUtLjMzOEwxLjk1IDkuMzc1bDIuNzUtNC43NWwyLjk3NSAxLjI1cS4yNzUtLjIuNTc1LS4zNzV0LjYtLjNsLjQtMy4yaDUuNWwuNCAzLjJxLjMyNS4xMjUuNjEzLjN0LjU2Mi4zNzVsMi45NzUtMS4yNWwyLjc1IDQuNzVsLTIuNTc1IDEuOTVxLjAyNS4xNzUuMDI1LjMzOHYuNjc0cTAgLjE2My0uMDUuMzM4bDIuNTc1IDEuOTVsLTIuNzUgNC43NWwtMi45NS0xLjI1cS0uMjc1LjItLjU3NS4zNzV0LS42LjNsLS40IDMuMnptMi44LTYuNXExLjQ1IDAgMi40NzUtMS4wMjVUMTUuNTUgMTJ0LTEuMDI1LTIuNDc1VDEyLjA1IDguNXEtMS40NzUgMC0yLjQ4OCAxLjAyNVQ4LjU1IDEydDEuMDEzIDIuNDc1VDEyLjA1IDE1LjUiLz48L3N2Zz4=",
+   "size": 587
   }
  ],
- "nextId": 280,
+ "nextId": 281,
  "snapGuides": [],
  "settings": {
   "exportFormat": "esp32",

@@ -63,14 +63,14 @@ clip too. Decided by the user 2026-11-27 (option 1 of three).
 **Verification:** `e2e/button-shape.spec.ts` extended; `hil/conformance/specimens.js` button specimen gets an icon-only button. Handbook: `objekte/bedienen.md`. Contract §2.1 button rule 4.
 **Dependencies:** none. **Scope:** S.
 
-### D4 - Gear button in the starter and the templates
+### D4 - Gear button in the starter and the templates ✓
 **Description:** each template and the starter get a gear button with
 the action. The place per template is proposed to the user first
 (screenshot per template), then built.
 **Acceptance:**
-- [ ] the user approved the places
-- [ ] no template triggers D3's warning
-**Verification:** `e2e/templates.spec.ts` (or the existing template spec) extended: every template carries the action
+- [x] the user approved the places
+- [x] no template triggers D3's warning
+**Verification:** `e2e/templates.spec.ts` extended (the gear, icon alone, between warnings and flame; no deploy warning). Built: the one shipped template, «VanPi-Starter (4")», place A (master header, x 299, between the warnings and the flame), chosen by the user 2026-11-27. Its golden copy «VanPi-Starter (Fertig)» on the van's designer had fallen behind the repo's template (edits of 2026-11-14/16 made in the repo); it was brought to the template's state with the gear added, then `npm run template:pull` - the pull changes only Master 1, the asset and nextId. Handbook: none beyond D4a (the starter's screens are not described button by button).
 **Dependencies:** D3. **Files:** template data, starter. **Scope:** M.
 
 ### Checkpoint 1
