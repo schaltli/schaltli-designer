@@ -165,7 +165,7 @@ async function ownInstall(base, deviceId, copies = 0, settleMs = 20000) {
   // Running on it a while: its topics subscribed, its first screens drawn.
   await new Promise((r) => setTimeout(r, settleMs))
   // Really running it: a board that could not load the project starts on
-  // its built-in fixture, which has no screen this far in.
+  // its device settings with no project, which has no screen this far in.
   if (screens > 1) {
     const shown = await fetch(`${base}/api/screen?index=${screens - 1}`, { method: "POST", signal: AbortSignal.timeout(20000) })
     const answer = await shown.text()
@@ -185,7 +185,8 @@ async function ownInstall(base, deviceId, copies = 0, settleMs = 20000) {
 // Over the network that only works while the board still has it, and the
 // 4.3B often loses it the moment it restarts onto the large project
 // (2026-11-01: «never came back»). Then, given --usb-port, its LittleFS is
-// erased over USB: the board starts on its built-in fixture, WiFi comes up,
+// erased over USB: the board starts with no project, on its device settings
+// (docs/2026-11-18-device-settings.md), WiFi comes up,
 // and the next suite installs whatever it needs.
 async function putBack(base, deviceId, usbPort) {
   try {
@@ -202,44 +203,13 @@ async function putBack(base, deviceId, usbPort) {
   try {
     eraseProjectOverUsb(usbPort)
     await waitForDebug(base, 120000)
-    console.log("  its LittleFS erased over USB; back on its network with its built-in fixture")
+    console.log("  its LittleFS erased over USB; back on its network with no project, on its device settings")
   } catch (e) {
     console.log(`  WARNING - clearing the project over USB failed too (${e.message}); erase LittleFS by hand (esptool erase_region 0xc90000 0x360000)`)
   }
 }
 
-// LittleFS is the `spiffs` partition of default_16MB.csv, which every
-// 16 MB board of this bench uses (schaltli-firmware platformio.ini): the
-// deployed project is all it holds - settings and WiFi live in NVS.
-const LITTLEFS_OFFSET = "0xc90000"
-const LITTLEFS_SIZE = "0x360000"
-
-// Through PlatformIO's Python and esptool, as hil/test-interface.js's reset.
-function eraseProjectOverUsb(port) {
-  const { execFileSync } = require("child_process")
-  const os = require("os")
-  const home = os.homedir()
-  const python = [path.join(home, ".platformio", "penv", "Scripts", "python.exe"), path.join(home, ".platformio", "penv", "bin", "python")]
-    .find((p) => fs.existsSync(p))
-  const packages = path.join(home, ".platformio", "packages")
-  const esptool = fs.readdirSync(packages)
-    .filter((d) => d.startsWith("tool-esptoolpy"))
-    .map((d) => path.join(packages, d, "esptool.py"))
-    .find((p) => fs.existsSync(p))
-  if (!python || !esptool) throw new Error("PlatformIO's Python or esptool was not found")
-  // The board's USB drops while it restarts; a second try catches it settled.
-  let last
-  for (let i = 0; i < 3; i++) {
-    try {
-      execFileSync(python, [esptool, "--port", port, "erase_region", LITTLEFS_OFFSET, LITTLEFS_SIZE], { stdio: "ignore", timeout: 120000 })
-      return
-    } catch (e) {
-      last = e
-      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000)
-    }
-  }
-  throw new Error(`esptool erase_region failed on ${port}: ${last && last.message}`)
-}
+const { eraseProjectOverUsb } = require("./usb-erase")
 
 async function waitForDebug(base, ms) {
   const deadline = Date.now() + ms

@@ -104,7 +104,7 @@ send them.
 **Verification:** `hil/usb-touch.js check` on the 4.3B (COM3), step `4v3b-usb-touch` in test:quick/test:all: a tap over USB and one through /api/touch both log `[touch] down/up` at their point, five fingers held 3 s, released; checked by hand with the test interface off too. Found on the way: `testInterfaceSwitch.service()` stood late in `loop()`, after branches that return while a finger is down - moved to the top
 **Dependencies:** none. **Files:** `src/boards/rgbpanel/main.cpp`, `src/TestInterfaceSwitch.*`, `hil/usb-touch.js`, `hil/README.md`. **Scope:** S.
 
-### F3 - 4.3B: the main page with no project (risk task)
+### F3 - 4.3B: the main page with no project (risk task) ✓
 **Description:** `DeviceUiPainter` for rgbpanel with its own
 `DdfFontStore`: «Schaltli is running», no-project line, name (MQTT client
 id), IP, firmware in a corner, entries WiFi/MQTT/Display/Test pattern
@@ -113,10 +113,10 @@ with live state, colour frame on all edges. Shown on boot with no project
 `startAP()`); a stored WiFi that does not answer shows it while
 `WiFiSupervisor` keeps trying, the project returns when it comes.
 **Acceptance:**
-- [ ] erased board: main page, WiFi red, no AP in the air
-- [ ] broker stopped: MQTT red within seconds, green again when it runs
-- [ ] `hil/internal-heap.js` passes with its new «no project» check
-**Verification:** `hil/waveshare4v3b/status-screen.js` (new, screenshot + pixel checks of frame and lines); `hil/internal-heap.js` adapted
+- [x] no project: main page; no credentials: no AP started, the main page with WiFi «Not set up» (built; checked with a board that has none in F5, which can set them again through the page)
+- [x] broker stopped: MQTT red within seconds, green again when it runs
+- [x] `hil/internal-heap.js` passes with its new «no project» check
+**Verification:** `hil/waveshare4v3b/status-screen.js` (new, step `4v3b-status-screen`: lines over USB via `hil-ui`, frame bars and white page from the snapshot, MQTT red at 192.0.2.1 and green back) - 15/15 PASS; `hil/internal-heap.js` PASS unchanged in what it checks (comments updated; erase moved to `hil/usb-erase.js`); `test_font_index` (pickFace), `test_device_ui` (tones in describe). Fonts: the DDF family declared first, tallest line that fits (no font named in code). Handbook: with H1 (the whole of it ships in one release)
 **Dependencies:** F1, F2. **Files:** `src/settings/RgbPanelPainter.h`, `src/boards/rgbpanel/main.cpp`, `platformio.ini`, `hil/waveshare4v3b/status-screen.js`, `hil/internal-heap.js`. **Scope:** M.
 
 ### F4 - 4.3B: test pattern

@@ -1052,6 +1052,26 @@ async function main() {
     }, { quick: true })
   }
 
+  // The status screen (tasks/device-settings-todo.md F3, issue #80): with no
+  // project the board shows its settings' main page - the lines, the colour
+  // frame - and MQTT turns red with the broker out of reach, green again with
+  // it back. Erases the board's project: the steps after it install their own.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b status screen (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/status-screen.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-status-screen",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "no project: the settings' main page, its lines and colour frame; MQTT red out of reach, green back"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.
