@@ -88,6 +88,10 @@
   "assets/screen-1_obj-196-light-active.bmp": "0661c463a5e83047",
   "assets/screen-1_obj-196-light-dark.bmp": "e15d0d6822f50650",
   "assets/screen-1_obj-196-light.bmp": "ce1e997aa09f83a7",
+  "assets/screen-1_obj-280-button-icon-dark.bmp": "6327f4e2082e17cd",
+  "assets/screen-1_obj-280-button-icon-pressed-dark.bmp": "a663ea1be94e48ca",
+  "assets/screen-1_obj-280-button-icon-pressed.bmp": "7bc5c9749b80c1ac",
+  "assets/screen-1_obj-280-button-icon.bmp": "32b791a6256a94d2",
   "assets/screen-1_obj-30_otherwise-dark.bmp": "73c8f4354c92f363",
   "assets/screen-1_obj-30_otherwise.bmp": "bb644db606b443b3",
   "assets/screen-1_obj-46-dark.bmp": "ad86708ec60ab2d9",
@@ -96,7 +100,7 @@
   "assets/screen-1_obj-53.bmp": "3b08adc3e8f6fc55",
   "assets/screen-1_obj-60-dark.bmp": "b70a743b56224e7a",
   "assets/screen-1_obj-60.bmp": "8cb22dee84b08b44",
-  "project.json": "2f14342428268f63"
+  "project.json": "4bdbda005eb4336e"
  },
  "Camper": {
   "assets/nav-master-1-screen-ablassen-active_screen-ablassen-icon-dark.bmp": "814cc26053b1c5bf",

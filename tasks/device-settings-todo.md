@@ -74,8 +74,8 @@ the action. The place per template is proposed to the user first
 **Dependencies:** D3. **Files:** template data, starter. **Scope:** M.
 
 ### Checkpoint 1
-- [ ] `npm run typecheck` and `npm run test:quick` green
-- [ ] the user saw the gear places
+- [x] `npm run typecheck` green; `npm run test:quick` (2026-11-27, 23 min): 4.3B conformance 128/128 with the icon-only button, tenc, 4.3B and PaperS3 lanes PASS; knob and 4" unreachable (skipped). e2e: 2763 passed, 7 failed - one ours and meant (`areas-nothing-moves`: the starter's gear, baseline rewritten, Camper and CamperUI unchanged), six passed alone (parallel load). Android HIL: the phone did not come back at full size after a restart, then its test interface refused (192.168.1.170:8080) - the phone, not this change
+- [x] the user saw the gear places
 
 ## Phase 2 - 4.3B
 
