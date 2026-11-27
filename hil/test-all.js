@@ -1052,6 +1052,25 @@ async function main() {
     }, { quick: true })
   }
 
+  // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
+  // port comes down and up where /api/touch's does, five fingers hold, a
+  // release lifts them - how HIL drives a first setup, before any network.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b touch over USB (port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/usb-touch.js", "check", "--port", WAVESHARE_4V3B_PORT, "--device", WAVESHARE_4V3B_DEVICE], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-usb-touch",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `nothing on ${WAVESHARE_4V3B_PORT}`
+          : exitCode === 0
+            ? "a tap over USB lands where /api/touch's does; five fingers held, released"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // The 4.3B's pixel clock against its own WiFi. At Waveshare's 16 MHz the
   // RGB bus slowed the board's radio to 20-30 KB/s for minutes at a time
   // (2026-09-14); the firmware now defaults to 12. Measured, not remembered,

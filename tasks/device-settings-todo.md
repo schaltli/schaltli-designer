@@ -92,16 +92,16 @@ lock after three wrong (one minute). English texts.
 **Verification:** `pio test -e native -f test_device_ui` (15 cases; firmware commit «Device settings F1»); the knob build compiles it. Also in it: the Display choices step on a tap (no choice list), the test pattern's long press (1 s, 40 px drift), and `describe()` for HIL to tap by label
 **Dependencies:** none. **Files:** `src/settings/DeviceUi.h`, `src/settings/DeviceUi.cpp`, `test/test_device_ui/`, `platformio.ini` (source lists). **Scope:** M.
 
-### F2 - Taps over USB
+### F2 - Taps over USB ✓
 **Description:** serial commands `hil-tap x y`, `hil-hold x y ms`,
 `hil-touch x1 y1 … x5 y5` / `hil-release` on the rgbpanel boards, in
 `TestInterfaceSwitch` beside `hil-on`; no password, no test interface
 needed (USB access can flash the device anyway). A helper in `hil/` to
 send them.
 **Acceptance:**
-- [ ] a tap over USB lands where `/api/touch` would, with the test interface off
-- [ ] a tap on a PIN-guarded entry meets the PIN pad like a finger
-**Verification:** `hil/usb-touch.js` (new) on the 4.3B
+- [x] a tap over USB lands where `/api/touch` would, with the test interface off
+- [x] a tap on a PIN-guarded entry meets the PIN pad like a finger
+**Verification:** `hil/usb-touch.js check` on the 4.3B (COM3), step `4v3b-usb-touch` in test:quick/test:all: a tap over USB and one through /api/touch both log `[touch] down/up` at their point, five fingers held 3 s, released; checked by hand with the test interface off too. Found on the way: `testInterfaceSwitch.service()` stood late in `loop()`, after branches that return while a finger is down - moved to the top
 **Dependencies:** none. **Files:** `src/boards/rgbpanel/main.cpp`, `src/TestInterfaceSwitch.*`, `hil/usb-touch.js`, `hil/README.md`. **Scope:** S.
 
 ### F3 - 4.3B: the main page with no project (risk task)

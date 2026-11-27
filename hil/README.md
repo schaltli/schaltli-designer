@@ -244,6 +244,28 @@ device with it on says where it answers on its retained
 `schaltli/<id>/test-interface` topic, which is how the suites find a board's
 or the phone's address now that a hello names none (`hil/device-mqtt.js`).
 
+### Touch over USB
+
+A finger on a board through its serial port, with no network and no
+password (docs/2026-11-18-device-settings.md; firmware
+`TestInterfaceSwitch.h`): how HIL drives a first setup, before the board
+knows a WiFi. No password because whoever is on USB can flash the board
+anyway; a tap meets a PIN pad as a finger does. The 4.3B first (2026-11-27).
+
+```
+node hil/usb-touch.js tap 120 200 --port COM3
+node hil/usb-touch.js hold 120 200 1500 --port COM3
+node hil/usb-touch.js touch 100 100 300 200 --port COM3     # up to five fingers, held
+node hil/usb-touch.js release --port COM3
+node -r ./hil/device-auth.js hil/usb-touch.js check --port COM3 --device 192.168.1.117
+```
+
+`check` (step `4v3b-usb-touch` in test:quick and test:all) reads the board's
+serial log: a tap over USB and one through `/api/touch` must each come
+`[touch] down` and `up` where they were sent. A first tap on a dark display
+only wakes it, so `check` spends one on that. Scripts take the functions with
+`require("./usb-touch")` (`tap`, `hold`, `touch`, `release`).
+
 ## MQTT broker
 
 Every orchestrator used the public `test.mosquitto.org` broker until
