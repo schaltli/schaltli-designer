@@ -133,14 +133,14 @@ the GT911 reports (up to five) as a circle with number and coordinates;
 ### Checkpoint 2
 - [x] the user looks at status screen and test pattern on the 4.3B (2026-11-27): the big circle over all of the pattern, the old boxes gone, tappable rows drawn as buttons, «Version:» before the build - done the same day, both HILs PASS again
 
-### F5 - 4.3B: WiFi page
+### F5 - 4.3B: WiFi page ✓
 **Description:** scan list with signal, current marked; tap, password on
 the keyboard, «Save»: connect, then commit; on failure the old details
 stay and «Could not connect to <name>». No restart.
 **Acceptance:**
-- [ ] erased board to WiFi through taps over USB alone
-- [ ] wrong password: old WiFi kept, message shown
-**Verification:** `hil/waveshare4v3b/settings-wifi.js` (new)
+- [x] erased board to WiFi through taps over USB alone
+- [x] wrong password: old WiFi kept, message shown
+**Verification:** `hil/waveshare4v3b/settings-wifi.js` (new, step `4v3b-settings-wifi`): a wrong password - «Could not connect to …» in red, still on its network; WiFi forgotten - «Not set up» in red, unreachable, no «…-setup» AP (netsh), back through the list and the keyboard alone, MQTT connected again; joins a board left without WiFi first. `test_device_ui`: the keyboard as a page, typing by labels on every screen, the WiFi page's message. Found and fixed: a board with no credentials boot-looped (lwIP asserted on a socket opened before the stack, F3's no-AP path) - station mode is started without joining; the display stays lit while a network is tried. Also closes F3's «no credentials» criterion
 **Dependencies:** F3. **Files:** `src/boards/rgbpanel/main.cpp`, `src/WiFiSupervisor.h`, `src/NvsConfigStorage.cpp`, painter, HIL script. **Scope:** M.
 
 ### F6 - 4.3B: MQTT page

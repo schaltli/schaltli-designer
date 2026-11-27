@@ -1091,6 +1091,26 @@ async function main() {
     })
   }, { quick: true })
 
+  // The WiFi page (tasks/device-settings-todo.md F5): a wrong password keeps
+  // the old network; with its WiFi forgotten the board opens no access point
+  // and gets back on its network through the page alone, typed over USB. A
+  // board an earlier run left with no WiFi is joined through the page first.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b WiFi page (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/settings-wifi.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-wifi",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}, or no SCHALTLI_HOME_WIFI_PASSWORD`
+          : exitCode === 0
+            ? "a wrong password kept the old network; with none, no access point, and back through the page alone"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.
