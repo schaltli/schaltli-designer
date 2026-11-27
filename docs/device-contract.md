@@ -1667,7 +1667,8 @@ its own, drawn by its firmware; a project only opens it and may guard it.
   firmware still has its setup access point, unguarded as before.
 - Deploy also warns, never refuses, when a project has no button, key or
   swipe with the action: the device then opens its settings only on the
-  setup hold (`noSettingsButtonNote`).
+  setup hold (`noSettingsButtonNote`). The note names no gesture: how long
+  and where a device is held is the firmware's, not the designer's.
 
 ## 3. Rendering parity rules — non-obvious, each cost real debugging time
 

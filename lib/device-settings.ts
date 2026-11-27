@@ -104,13 +104,14 @@ export function deviceSettingsFeature(project: { screens?: unknown; settings?: {
 
 /**
  * Deploy's warning for a project with no way to the settings but the hold
- * (decision 7). A warning, never a refusal. The PaperS3 holds ten seconds
- * on its top-left quarter, every other device five anywhere.
+ * (decision 7). A warning, never a refusal. It names no gesture: how long
+ * and where a device is held is the firmware's, and the designer knows of a
+ * device only what its description says (the handbook's device pages name
+ * each one's hold).
  */
-export function noSettingsButtonNote(project: { screens?: unknown; settings?: { deviceId?: unknown } }): string | null {
+export function noSettingsButtonNote(project: { screens?: unknown }): string | null {
   if (projectOpensDeviceSettings(project)) return null
-  const hold = project.settings?.deviceId === "m5stack-papers3" ? "a 10 s hold on the top-left quarter" : "a 5 s hold"
-  return `No settings button - the device opens its settings on ${hold}.`
+  return "No settings button - the device opens its settings only through its setup hold."
 }
 
 /**

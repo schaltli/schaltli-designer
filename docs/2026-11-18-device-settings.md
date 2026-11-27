@@ -96,8 +96,9 @@ added on 2026-11-27, 14 and 15 the same day.
    «Open device settings». A project with the button never shows the
    hold's countdown, so holding a slider or a dial long is just that.
    On deploy the designer warns when a project has no such button
-   («No settings button - the device opens its settings on a 5 s
-   hold»). The knob's touch reports one finger only (CST816), which is
+   («No settings button - the device opens its settings only through
+   its setup hold»; it names no gesture, which is the firmware's, the user
+   2026-11-27). The knob's touch reports one finger only (CST816), which is
    why it stays a one-finger hold.
 8. **The PIN belongs to the project.** A field «Settings PIN» in the
    project's properties, 4 to 6 digits, empty for none.

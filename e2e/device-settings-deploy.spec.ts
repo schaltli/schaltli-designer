@@ -38,11 +38,11 @@ test.describe("Device settings at deploy (pure)", () => {
     )
   })
 
-  test("the warning without a button names the hold, ten seconds on the PaperS3", () => {
-    expect(noSettingsButtonNote({ screens: [] })).toBe("No settings button - the device opens its settings on a 5 s hold.")
-    expect(noSettingsButtonNote({ screens: [], settings: { deviceId: "m5stack-papers3" } })).toBe(
-      "No settings button - the device opens its settings on a 10 s hold on the top-left quarter.",
-    )
+  test("the warning without a button names no device's gesture", () => {
+    const note = "No settings button - the device opens its settings only through its setup hold."
+    expect(noSettingsButtonNote({ screens: [] })).toBe(note)
+    // The same for every device: the designer knows nothing of their holds.
+    expect(noSettingsButtonNote({ screens: [], settings: { deviceId: "m5stack-papers3" } } as any)).toBe(note)
     expect(noSettingsButtonNote({ screens: [{ objects: [button({ type: "open-device-settings" })] }] })).toBeNull()
   })
 
@@ -65,7 +65,7 @@ async function openDeploy(page: Page): Promise<void> {
 test("the Deploy dialog warns of a project without a settings button, and not of one with it", async ({ page }, testInfo) => {
   await loadProject(page, COMBINED_TEST_PROJECT)
   await openDeploy(page)
-  await expect(page.getByTestId("no-settings-button")).toHaveText("No settings button - the device opens its settings on a 5 s hold.")
+  await expect(page.getByTestId("no-settings-button")).toHaveText("No settings button - the device opens its settings only through its setup hold.")
 
   const zip = await JSZip.loadAsync(await readFile(COMBINED_TEST_PROJECT))
   const project = JSON.parse(await zip.file("project.json")!.async("string"))

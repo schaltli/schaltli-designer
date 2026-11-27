@@ -39,7 +39,8 @@ it out and says so.
 feature `device-settings` (like `guardFeature` in `lib/guard.ts`, through
 `lib/deploy-plan.ts`). Deploy warns, never refuses, when no object or
 hardware button carries the action: «No settings button - the device
-opens its settings on a 5 s hold». Contract §2.16.
+opens its settings only through its setup hold» (no gesture named: the
+designer knows no device's hold). Contract §2.16.
 **Acceptance:**
 - [x] warning shown without a button, gone with one (software or hardware)
 - [x] a device without the feature: Deploy names it and says the button and PIN do nothing there - a note, not a refusal (spec edge case «A new project on an old firmware»; such a firmware still has its AP)
