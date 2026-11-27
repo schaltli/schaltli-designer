@@ -34,17 +34,17 @@ it out and says so.
 **Verification:** `e2e/settings-pin.spec.ts`. Handbook: `designer/projekte.md`. Contract §2.16 begun (`settingsPin`)
 **Dependencies:** none. **Files:** `components/project-settings-dialog.tsx`, `components/project-editor.tsx` (type, normalizer), `lib/project-zip.ts`, template export, the new spec. **Scope:** M.
 
-### D3 - Deploy: feature `device-settings` and the warning
+### D3 - Deploy: feature `device-settings` and the warning ✓
 **Description:** a project that uses the action or a PIN needs the DDF
 feature `device-settings` (like `guardFeature` in `lib/guard.ts`, through
 `lib/deploy-plan.ts`). Deploy warns, never refuses, when no object or
 hardware button carries the action: «No settings button - the device
 opens its settings on a 5 s hold». Contract §2.16.
 **Acceptance:**
-- [ ] warning shown without a button, gone with one (software or hardware)
-- [ ] a device without the feature: Deploy names it and offers a firmware that declares it
-- [ ] contract §2.16 written
-**Verification:** `e2e/device-settings-deploy.spec.ts`, `e2e/deploy-plan.spec.ts` extended
+- [x] warning shown without a button, gone with one (software or hardware)
+- [x] a device without the feature: Deploy names it and says the button and PIN do nothing there - a note, not a refusal (spec edge case «A new project on an old firmware»; such a firmware still has its AP)
+- [x] contract §2.16 written
+**Verification:** `e2e/device-settings-deploy.spec.ts` (deploy-plan untouched: no refusal). Handbook: `designer/deploy.md`
 **Dependencies:** D1, D2. **Files:** `lib/device-settings.ts` (new), `lib/deploy-plan.ts`, deploy dialog, `docs/device-contract.md`. **Scope:** M.
 
 ### D4 - Gear button in the starter and the templates

@@ -64,6 +64,7 @@ import { loadAnnouncedDdf } from "@/lib/announced-ddf"
 import { DeviceAddressLine } from "./device-address-line"
 import { clipFeature } from "@/lib/clip"
 import { guardFeature } from "@/lib/guard"
+import { deviceSettingsUnknownNote, noSettingsButtonNote } from "@/lib/device-settings"
 import { faceMemory, formatBytes, instrumentFeature } from "@/lib/instrument-export"
 
 interface DeployDialogProps {
@@ -762,6 +763,13 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   // says so; the bundle carries no baked picture of them any more
   // (lib/static-objects.ts). Boards always have.
   const staticFeature = deployTarget?.platform === "android" ? staticObjectsFeature(project as any) : null
+  // The device's own settings (docs/2026-11-18-device-settings.md): a
+  // project with no button for them is warned, a device that has none yet is
+  // named - neither is refused (decision 7, edge cases).
+  const settingsButtonNote = noSettingsButtonNote(project as any)
+  const settingsUnknownNote = deployTarget
+    ? deviceSettingsUnknownNote(project as any, deployTarget.name || deployTarget.instanceId, deviceFeatures)
+    : null
   const unsupportedFeatures = [localFeature, graphFeature, scaledFeature, buttonFeature, durationFeature, chartFeature, pinch, clip, guard, instrument, staticFeature].filter(
     (f): f is { feature: string; label: string } => f !== null && deviceFeatures !== null && !deviceFeatures.includes(f.feature),
   )
@@ -969,6 +977,17 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
               {(plan?.kind === "deploy" || plan?.kind === "update-and-deploy" || plan?.kind === "choose") && (
                 <p className="text-sm text-muted-foreground" data-testid="firmware-line">
                   {plan.line}
+                </p>
+              )}
+
+              {settingsUnknownNote && (
+                <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="device-settings-unknown">
+                  {settingsUnknownNote}
+                </p>
+              )}
+              {settingsButtonNote && (
+                <p className="text-xs text-muted-foreground" data-testid="no-settings-button">
+                  {settingsButtonNote}
                 </p>
               )}
 

@@ -1659,8 +1659,15 @@ its own, drawn by its firmware; a project only opens it and may guard it.
 - **`open-device-settings`** (§5) opens the settings; `goto-setup-mode` is
   the same action under its old id.
 
-(The feature declaration and what Deploy does without it follow with task
-D3.)
+- **Declare** `"device-settings"` in `supportedFeatures` (§1) once the device
+  has its settings screen, opens it on `open-device-settings` and
+  `goto-setup-mode`, and keeps and asks the PIN. Deploy does not refuse a
+  device without it (lib/device-settings.ts `deviceSettingsUnknownNote`): it
+  says that the button and the PIN will do nothing there, since such a
+  firmware still has its setup access point, unguarded as before.
+- Deploy also warns, never refuses, when a project has no button, key or
+  swipe with the action: the device then opens its settings only on the
+  setup hold (`noSettingsButtonNote`).
 
 ## 3. Rendering parity rules — non-obvious, each cost real debugging time
 
