@@ -1,0 +1,98 @@
+// Driving a board's device settings over USB (designer
+// docs/2026-11-18-device-settings.md): what the open page says (`hil-ui`,
+// deviceui::describe), taps on its items by their labels, typing on the
+// screen's keyboard. Shared by the settings' HIL scripts
+// (hil/waveshare4v3b/settings-*.js); everything works with no network.
+
+const { send, tap } = require("./usb-touch")
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+function forPort(port) {
+  // The open settings page, or { page: "none" } when none is open, or null
+  // when the board's answer could not be read.
+  // A line that does not parse - a byte lost on the USB now and then - is
+  // asked for again, up to three times.
+  function ui() {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const line = send(port, "hil-ui", 4000)
+      if (line === "[hil] ui none") return { page: "none", items: [] }
+      try {
+        return JSON.parse(line.slice("[hil] ui ".length))
+      } catch {}
+    }
+    return null
+  }
+
+  // Polls until `test(page)` holds or the time is up; the last page either way.
+  async function until(test, ms, every = 1500) {
+    const deadline = Date.now() + ms
+    let page = null
+    while (Date.now() < deadline) {
+      page = ui()
+      if (page && test(page)) return page
+      await sleep(every)
+    }
+    return page
+  }
+
+  async function tapItem(page, label, wait = 900) {
+    const it = item(page, label)
+    if (!it) throw new Error(`no «${label}» on the ${page?.page} page`)
+    tap(port, ...middle(it))
+    await sleep(wait)
+  }
+
+  // A tap on the page's title: wakes a dark display, does nothing else.
+  async function wake() {
+    const page = ui()
+    const title = page?.items.find((i) => i.kind === "title")
+    if (title) {
+      tap(port, ...middle(title))
+      await sleep(700)
+    }
+  }
+
+  // Types on the screen's keyboard, finding each key by its label and
+  // reaching it through Shift or the other layer as a finger would.
+  async function type(text) {
+    for (const ch of text) {
+      let typed = false
+      for (let attempt = 0; attempt < 4 && !typed; attempt++) {
+        const page = ui()
+        const key = page?.items.find((i) => i.kind === "key" && i.label === ch)
+        if (key) {
+          tap(port, ...middle(key))
+          await sleep(350)
+          typed = true
+          break
+        }
+        const keys = page?.items.filter((i) => i.kind === "key").map((i) => i.label) ?? []
+        const upper = /[A-Z]/.test(ch)
+        const lowerShown = keys.includes("a") || keys.includes("q")
+        const symbol = /[0-9!-/:-@[-`{-~]/.test(ch)
+        const next = upper && lowerShown ? "Shift" : keys.includes("ABC") && !symbol ? "ABC" : keys.includes("123") ? "123" : "ABC"
+        await tapItem(page, next, 450)
+      }
+      if (!typed) throw new Error(`no key for «${ch}» on any layer`)
+    }
+  }
+
+  // Empties the keyboard's line: «Del» once for every character in it.
+  async function clearLine() {
+    const page = ui()
+    const line = page?.items.find((i) => i.kind === "text")
+    const n = [...(line?.label ?? "")].length
+    for (let i = 0; i < n; i++) {
+      const p = i === 0 ? page : ui()
+      await tapItem(p, "Del", 300)
+    }
+  }
+
+  return { ui, until, tapItem, wake, type, clearLine }
+}
+
+const item = (page, label) => page?.items.find((i) => i.label === label)
+const middle = (i) => [i.x + Math.floor(i.w / 2), i.y + Math.floor(i.h / 2)]
+
+module.exports = { forPort, item, middle, sleep }

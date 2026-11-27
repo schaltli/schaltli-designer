@@ -143,13 +143,13 @@ stay and «Could not connect to <name>». No restart.
 **Verification:** `hil/waveshare4v3b/settings-wifi.js` (new, step `4v3b-settings-wifi`): a wrong password - «Could not connect to …» in red, still on its network; WiFi forgotten - «Not set up» in red, unreachable, no «…-setup» AP (netsh), back through the list and the keyboard alone, MQTT connected again; joins a board left without WiFi first. `test_device_ui`: the keyboard as a page, typing by labels on every screen, the WiFi page's message. Found and fixed: a board with no credentials boot-looped (lwIP asserted on a socket opened before the stack, F3's no-AP path) - station mode is started without joining; the display stays lit while a network is tried. Also closes F3's «no credentials» criterion
 **Dependencies:** F3. **Files:** `src/boards/rgbpanel/main.cpp`, `src/WiFiSupervisor.h`, `src/NvsConfigStorage.cpp`, painter, HIL script. **Scope:** M.
 
-### F6 - 4.3B: MQTT page
-**Description:** host and port; «More»: user, password, TLS; «Save»
+### F6 - 4.3B: MQTT page ✓
+**Description:** host and port; «More»: user, password (no TLS: boards have no TLS client, #70); «Save»
 reconnects, keeps the old on failure.
 **Acceptance:**
-- [ ] erased board to WiFi and broker through the settings alone
-- [ ] wrong host: old broker kept, MQTT red with the reason
-**Verification:** `hil/waveshare4v3b/settings-mqtt.js` (new)
+- [x] a board with no broker to one through the settings alone (WiFi the same in F5)
+- [x] wrong host: old broker kept, MQTT red with the reason
+**Verification:** `hil/waveshare4v3b/settings-mqtt.js` (new, step `4v3b-settings-mqtt`): 192.0.2.1 typed - «Could not connect to 192.0.2.1:1883» in red, the old broker kept connected, no restart (uptime over USB); broker cleared - «Not set up» in red, the host typed, «Save», connected, no restart. Firmware: `MqttClient::reconfigure`, MQTT wired up with no broker too. HIL helpers shared in `hil/device-settings-ui.js` (the WiFi HIL moved onto it, PASS again)
 **Dependencies:** F5. **Files:** `src/boards/rgbpanel/main.cpp`, `src/MqttClient.*`, painter, HIL script. **Scope:** M.
 
 ### F7 - 4.3B: Display page, Restart, Close

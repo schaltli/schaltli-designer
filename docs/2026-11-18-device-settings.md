@@ -53,7 +53,9 @@ added on 2026-11-27, 14 and 15 the same day.
        The current one is marked.
      - **MQTT:** host and port and whether it is connected, or red that
        none is set up or it is not reachable. Opens the MQTT page: host
-       and port; under «More» user, password and TLS.
+       and port; under «More» user and password. No TLS (2026-11-27): a
+       board has no TLS client, and offering mqtts:// that then talks in
+       the clear is what #70 took out of the old setup page.
      - **Display:** display off after, start screen (from the project's
        screens), keyboard layout.
      - **Test pattern:** decision 11.

@@ -1111,6 +1111,25 @@ async function main() {
     })
   }, { quick: true })
 
+  // The MQTT page (tasks/device-settings-todo.md F6): a broker out of reach
+  // is not taken, the old one kept; a board with none gets one through the
+  // page alone, without a restart.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b MQTT page (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/settings-mqtt.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-mqtt",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "a broker out of reach not taken, the old one kept; one set through the page, no restart"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.
