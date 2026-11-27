@@ -1,0 +1,218 @@
+// The Display page, «Restart» and «Close» on the 4.3B (designer
+// docs/2026-11-18-device-settings.md decision 2 and its edge cases;
+// tasks/device-settings-todo.md F7):
+//
+//  1. The setup hold over a project opens the settings, on their main page.
+//  2. Each Display choice is saved at the tap and in effect at once:
+//     «Display off after», «Start screen» (the project's screens), «Keyboard»
+//     (the next keyboard has the layout's keys).
+//  3. A project deployed while they are open: they are open again after the
+//     restart, and «Close» shows the new project.
+//  4. The display going dark closes them, without saving.
+//  5. «Restart» restarts onto the project.
+//
+//   node -r ./hil/device-auth.js hil/waveshare4v3b/settings-display.js --device 192.168.1.117 --port COM3
+//
+// Taps over USB (hil/usb-touch.js), the page read over USB (`hil-ui`). The
+// project is the smoke test's six screens (hil/waveshare/fixtures), made the
+// board's own; it stays installed. The Display settings the board had are
+// put back at the end. Exit 2 when the board cannot be reached.
+
+const fs = require("fs")
+const path = require("path")
+const JSZip = require("jszip")
+const { send, tap, hold } = require("../usb-touch")
+const { forPort, item, sleep } = require("../device-settings-ui")
+
+const args = process.argv.slice(2)
+const opt = (name, fallback) => {
+  const i = args.indexOf(`--${name}`)
+  return i >= 0 && args[i + 1] ? args[i + 1] : fallback
+}
+const DEVICE = opt("device", "192.168.1.117")
+const PORT = opt("port", "COM3")
+const DEVICE_ID = opt("device-id", "waveshare-touch-lcd-4v3b")
+const BASE = `http://${DEVICE}`
+// Outside the 360×360 project, where nothing of it lies: a hold there is a
+// hold and nothing else.
+const EMPTY = [700, 400]
+
+const { ui, until, tapItem } = forPort(PORT)
+let failed = 0
+const result = (ok, what) => {
+  if (!ok) failed++
+  console.log(`  ${ok ? "PASS" : "FAIL"} ${what}`)
+}
+
+async function reachable() {
+  try {
+    return (await fetch(`${BASE}/api/debug`, { signal: AbortSignal.timeout(5000) })).ok
+  } catch {
+    return false
+  }
+}
+async function waitReachable(ms) {
+  const deadline = Date.now() + ms
+  while (Date.now() < deadline) {
+    if (await reachable()) return true
+    await sleep(2000)
+  }
+  return false
+}
+async function settings() {
+  return (await fetch(`${BASE}/api/device-settings`, { signal: AbortSignal.timeout(8000) })).json()
+}
+async function debugText() {
+  return (await fetch(`${BASE}/api/debug`, { signal: AbortSignal.timeout(8000) })).text()
+}
+function uptimeMs() {
+  const m = /uptime (\d+) ms/.exec(send(PORT, "hil-diag", 4000))
+  return m ? Number(m[1]) : -1
+}
+
+// The smoke test's screens as this board's project; the board restarts onto it.
+async function install() {
+  const zip = await JSZip.loadAsync(fs.readFileSync(path.join(__dirname, "..", "waveshare", "fixtures", "smoke-test.zip")))
+  const project = JSON.parse(await zip.file("project.json").async("string"))
+  project.deviceId = DEVICE_ID
+  zip.file("project.json", JSON.stringify(project))
+  const form = new FormData()
+  form.append("file", new Blob([await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })]), "smoke.zip")
+  const res = await fetch(`${BASE}/api/project`, { method: "POST", body: form, signal: AbortSignal.timeout(120000) })
+  if (!res.ok) throw new Error(`the project was refused: ${res.status} ${(await res.text()).slice(0, 120)}`)
+  await sleep(8000)
+  const deadline = Date.now() + 120000
+  for (;;) {
+    try {
+      const s = await settings()
+      if (s.screens?.some((x) => x.id === "screen-6")) break
+    } catch {}
+    if (Date.now() > deadline) throw new Error("the board did not come back with the project")
+    await sleep(3000)
+  }
+  await sleep(3000)
+  return project.screens
+}
+
+// The hold, on a lit display: a first contact on a dark one only wakes it.
+async function openByHold() {
+  tap(PORT, ...EMPTY)
+  await sleep(800)
+  hold(PORT, ...EMPTY, 6000)
+  return until((p) => p.page === "main", 12000)
+}
+
+async function main() {
+  if (!(await reachable())) {
+    console.warn(`SKIPPED - ${DEVICE} unreachable (switched on? node hil/test-interface.js on)`)
+    process.exit(2)
+  }
+  const before = await settings()
+  try {
+    await run()
+  } finally {
+    // The board's own Display settings back, whatever happened.
+    const body = new URLSearchParams({
+      displayOffAfterSeconds: String(before.displayOffAfterSeconds),
+      idleScreenId: before.idleScreenId ?? "",
+      ...(before.keyboardLayout ? { keyboardLayout: before.keyboardLayout } : {}),
+    })
+    await fetch(`${BASE}/api/device-settings`, { method: "POST", body, signal: AbortSignal.timeout(8000) }).catch(() => {})
+  }
+  console.log(failed ? "FAIL - the 4.3B's Display page, Restart and Close" : "PASS - the 4.3B's Display page, Restart and Close")
+  process.exit(failed ? 1 : 0)
+}
+
+async function run() {
+  console.log("  installing the smoke test's six screens")
+  const screens = await install()
+  // Long enough not to go dark while this runs.
+  await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300", idleScreenId: "" }), signal: AbortSignal.timeout(8000) })
+  result(ui()?.page === "none", "the project runs, no settings open")
+
+  // --- 1. The hold opens them
+  console.log("  1. the setup hold")
+  let page = await openByHold()
+  result(page?.page === "main", `the hold opened the settings: «${page?.page}»`)
+  result(!!item(page, "Close"), "«Close» is there: a project to go back to")
+
+  // --- 2. The Display page
+  console.log("  2. the Display page")
+  await tapItem(page, "Display")
+  page = await until((p) => p.page === "display", 8000)
+  result(page?.page === "display", "«Display» opened its page")
+  result(item(page, "Display off after")?.detail === "5 min", `«Display off after» shows what is set: «${item(page, "Display off after")?.detail}»`)
+  await tapItem(page, "Display off after")
+  page = ui()
+  let s = await settings()
+  result(item(page, "Display off after")?.detail === "15 min" && s.displayOffAfterSeconds === 900, `a tap: «${item(page, "Display off after")?.detail}», saved ${s.displayOffAfterSeconds} s`)
+  result((await debugText()).includes(`900 s, idle screen ""`), "in effect at once (the board's own timer)")
+
+  result(item(page, "Start screen")?.detail === "None", `«Start screen» none yet: «${item(page, "Start screen")?.detail}»`)
+  await tapItem(page, "Start screen")
+  page = ui()
+  s = await settings()
+  result(item(page, "Start screen")?.detail === screens[0].name && s.idleScreenId === screens[0].id, `a tap: the first screen, «${item(page, "Start screen")?.detail}», saved «${s.idleScreenId}»`)
+  await tapItem(page, "Start screen")
+  page = ui()
+  s = await settings()
+  result(item(page, "Start screen")?.detail === screens[1].name && s.idleScreenId === screens[1].id, `another: the next screen, «${item(page, "Start screen")?.detail}»`)
+  result((await debugText()).includes(`idle screen "${screens[1].id}"`), "in effect at once")
+
+  // Round to de-CH; its keyboard has «ü».
+  for (let i = 0; i < 3 && item(page, "Keyboard")?.detail !== "de-CH"; i++) {
+    await tapItem(page, "Keyboard")
+    page = ui()
+  }
+  s = await settings()
+  result(item(page, "Keyboard")?.detail === "de-CH" && s.keyboardLayout === "de-CH", `«Keyboard» de-CH, saved «${s.keyboardLayout}»`)
+  await tapItem(page, "Back")
+  page = await until((p) => p.page === "main", 6000)
+  await tapItem(page, "MQTT")
+  page = await until((p) => p.page === "mqtt", 6000)
+  await tapItem(page, "Host")
+  page = ui()
+  result(page?.items.some((i) => i.kind === "key" && i.label === "ü"), "the next keyboard has the Swiss keys («ü»)")
+  await tapItem(page, "Cancel")
+  page = await until((p) => p.page === "mqtt", 6000)
+  await tapItem(page, "Back")
+  page = await until((p) => p.page === "main", 6000)
+
+  // --- 3. A deploy while they are open
+  console.log("  3. a project deployed while they are open")
+  const t0 = uptimeMs()
+  await install()
+  result(uptimeMs() < t0 || t0 < 0, "the board restarted onto the new project")
+  page = await until((p) => p.page === "main", 20000)
+  result(page?.page === "main", `the settings are open again after the restart: «${page?.page}»`)
+  await tapItem(page, "Close", 1500)
+  page = ui()
+  result(page?.page === "none", `«Close» shows the project: «${page?.page}»`)
+
+  // --- 4. Dark closes them
+  console.log("  4. the display going dark")
+  await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "15" }), signal: AbortSignal.timeout(8000) })
+  page = await openByHold()
+  await tapItem(page, "MQTT")
+  page = await until((p) => p.page === "mqtt", 6000)
+  result(page?.page === "mqtt", "open, on the MQTT page")
+  page = await until((p) => p.page === "none", 30000, 2000)
+  result(page?.page === "none", `dark after 15 s: closed, «${page?.page}»`)
+  await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300" }), signal: AbortSignal.timeout(8000) })
+
+  // --- 5. Restart
+  console.log("  5. «Restart»")
+  page = await openByHold()
+  await tapItem(page, "Restart", 500)
+  await sleep(8000)
+  result(await waitReachable(90000), "back on the network")
+  const up = uptimeMs()
+  result(up > 0 && up < 120000, `restarted: uptime ${up} ms`)
+  page = await until((p) => p.page === "none", 10000)
+  result(page?.page === "none", `onto the project, the settings closed: «${page?.page}»`)
+}
+
+main().catch((e) => {
+  console.error(`FAIL - ${e.message}`)
+  process.exit(1)
+})

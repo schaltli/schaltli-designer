@@ -1130,6 +1130,26 @@ async function main() {
     })
   }, { quick: true })
 
+  // The Display page, «Restart» and «Close» (tasks/device-settings-todo.md
+  // F7): the hold opens the settings over a project, each Display choice is
+  // saved and in effect at the tap, a deploy while open is shown on «Close»,
+  // the display going dark closes them, «Restart» restarts onto the project.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b Display page, Restart, Close (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/settings-display.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-display",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "the hold opens them; Display choices saved at the tap; a deploy while open shown on Close; dark closes; Restart onto the project"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.

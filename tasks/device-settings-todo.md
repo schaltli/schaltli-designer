@@ -158,8 +158,13 @@ screens, keyboard layout (today in `DeviceSettings`); «Restart»; «Close»
 only with a project, back to it. A project arriving while open is shown
 on «Close»; the display going dark closes without saving.
 **Acceptance:**
-- [ ] each Display value saved and in effect
-- [ ] deploy while open: project shown on «Close»
+- [x] each Display value saved and in effect
+- [x] deploy while open: project shown on «Close»
+**Done 2026-11-27:** the deploy restarts the board, so «open» is kept over
+that restart in RTC memory (gone on a power cycle, on «Restart», «Close» or
+dark). The setup hold now opens the settings instead of the AP (needed to
+open them over a project; F8 adds the button and the hold rule); its
+countdown reads «Settings in 3 s / Let go to cancel». Handbook with H1.
 **Verification:** `hil/waveshare4v3b/settings-display.js` (new)
 **Dependencies:** F6. **Files:** `src/boards/rgbpanel/main.cpp`, `src/DeviceSettings.*`, painter, HIL script. **Scope:** M.
 
