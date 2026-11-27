@@ -1072,6 +1072,25 @@ async function main() {
     })
   }, { quick: true })
 
+  // The test pattern (tasks/device-settings-todo.md F4): opened from the
+  // status screen over USB, its parts where the layout says, three fingers
+  // drawn at once and held without closing it, a tap staying, a long press back.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b test pattern (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/test-pattern.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-test-pattern",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "bars, ramps, greys and the old boxes in place; three fingers drawn and held; a tap stays, a long press goes back"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.

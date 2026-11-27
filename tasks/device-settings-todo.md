@@ -119,15 +119,15 @@ with live state, colour frame on all edges. Shown on boot with no project
 **Verification:** `hil/waveshare4v3b/status-screen.js` (new, step `4v3b-status-screen`: lines over USB via `hil-ui`, frame bars and white page from the snapshot, MQTT red at 192.0.2.1 and green back) - 15/15 PASS; `hil/internal-heap.js` PASS unchanged in what it checks (comments updated; erase moved to `hil/usb-erase.js`); `test_font_index` (pickFace), `test_device_ui` (tones in describe). Fonts: the DDF family declared first, tallest line that fits (no font named in code). Handbook: with H1 (the whole of it ships in one release)
 **Dependencies:** F1, F2. **Files:** `src/settings/RgbPanelPainter.h`, `src/boards/rgbpanel/main.cpp`, `platformio.ini`, `hil/waveshare4v3b/status-screen.js`, `hil/internal-heap.js`. **Scope:** M.
 
-### F4 - 4.3B: test pattern
+### F4 - 4.3B: test pattern ✓
 **Description:** TV pattern (circle, grid, colour bars, R/G/B ramps, grey
 steps, sharpness stripes) with the boxes of the old fixture; every point
 the GT911 reports (up to five) as a circle with number and coordinates;
 «Long press to go back»; a long press anywhere returns.
 **Acceptance:**
-- [ ] three injected points drawn at their places at once
-- [ ] long press returns to the main page, a tap does not
-**Verification:** `hil/waveshare4v3b/test-pattern.js` (new)
+- [x] three injected points drawn at their places at once
+- [x] long press returns to the main page, a tap does not
+**Verification:** `hil/waveshare4v3b/test-pattern.js` (new, step `4v3b-test-pattern`) - 17/17 PASS: bars 8/8, R/G/B ramps, grey steps, the three old boxes, three fingers each a ring in its colour, three held 3 s stay, a tap stays, a long press goes back; `test_device_ui` (`test_test_pattern_layout`, long press with several fingers). Long press: one finger, 2 s (spec decision 11 amended)
 **Dependencies:** F3. **Files:** `src/settings/TestPattern.{h,cpp}`, `src/boards/rgbpanel/Gt911.h`, `src/boards/rgbpanel/main.cpp`, HIL script. **Scope:** M.
 
 ### Checkpoint 2

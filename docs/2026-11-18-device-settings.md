@@ -139,6 +139,10 @@ added on 2026-11-27, 14 and 15 the same day.
       whether the axes are right and whether the corners are reached.
     - Back with a long press anywhere; a tap cannot do it, it draws a
       circle. The pattern says so itself: «Long press to go back».
+      Built (2026-11-27): one finger held still 2 s (40 px drift). A press
+      that had several fingers at any moment never goes back - the
+      pattern is for laying fingers on it and watching them, and three held
+      a while closed it at 1 s in the first build.
 12. **English on every device.** Today the knob writes English and the
     PaperS3 German; all device texts become English, as the designer's
     UI is.
