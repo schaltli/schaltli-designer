@@ -1,0 +1,306 @@
+# Device settings, status screen, no AP: tasks
+
+Plan: `tasks/device-settings-plan.md` · Spec:
+`docs/2026-11-18-device-settings.md` · Issues #80, #81
+
+Test runs (CLAUDE.md): designer-only tasks `npm run test:e2e:prod`;
+anything a device draws or receives `npm run typecheck` then
+`npm run test:quick`; the release `npm run test:all`. Every task names the
+permanent test it adds. All work on branch `device-settings` in
+schaltli-designer, schaltli-firmware and schaltli-android.
+
+## Phase 1 - Designer
+
+### D1 - Action «Open device settings»
+**Description:** `goto-setup-mode` becomes `open-device-settings`,
+labelled «Open device settings», in the software button's and the
+hardware button's action lists. Opening a project maps the old id.
+Contract §5 describes the new id and that devices understand both.
+**Acceptance:**
+- [ ] both action lists offer «Open device settings», none offers «Enter setup mode»
+- [ ] a project saved with `goto-setup-mode` opens with `open-device-settings`
+- [ ] the export carries `open-device-settings`
+**Verification:** `e2e/device-settings-action.spec.ts`; `npm run typecheck`
+**Dependencies:** none. **Files:** `components/property-panel/software-button-properties.tsx`, `components/hardware-button-action-fields.tsx`, `components/project-editor.tsx`, `docs/device-contract.md`, the new spec. **Scope:** S.
+
+### D2 - «Settings PIN» in the project properties
+**Description:** a field in the project settings dialog: digits only, 4
+to 6, shown as dots with an eye, empty for none. Exported as
+`settingsPin` at the root of `project.json`. Export as a template leaves
+it out and says so.
+**Acceptance:**
+- [ ] letters and lengths 1-3 or 7+ refused; empty allowed
+- [ ] the export carries the PIN; a template export does not, with its line
+**Verification:** `e2e/settings-pin.spec.ts`
+**Dependencies:** none. **Files:** `components/project-settings-dialog.tsx`, `components/project-editor.tsx` (type, normalizer), `lib/project-zip.ts`, template export, the new spec. **Scope:** M.
+
+### D3 - Deploy: feature `device-settings` and the warning
+**Description:** a project that uses the action or a PIN needs the DDF
+feature `device-settings` (like `guardFeature` in `lib/guard.ts`, through
+`lib/deploy-plan.ts`). Deploy warns, never refuses, when no object or
+hardware button carries the action: «No settings button - the device
+opens its settings on a 5 s hold». Contract §2.16.
+**Acceptance:**
+- [ ] warning shown without a button, gone with one (software or hardware)
+- [ ] a device without the feature: Deploy names it and offers a firmware that declares it
+- [ ] contract §2.16 written
+**Verification:** `e2e/device-settings-deploy.spec.ts`, `e2e/deploy-plan.spec.ts` extended
+**Dependencies:** D1, D2. **Files:** `lib/device-settings.ts` (new), `lib/deploy-plan.ts`, deploy dialog, `docs/device-contract.md`. **Scope:** M.
+
+### D4 - Gear button in the starter and the templates
+**Description:** each template and the starter get a gear button with
+the action. The place per template is proposed to the user first
+(screenshot per template), then built.
+**Acceptance:**
+- [ ] the user approved the places
+- [ ] no template triggers D3's warning
+**Verification:** `e2e/templates.spec.ts` (or the existing template spec) extended: every template carries the action
+**Dependencies:** D3. **Files:** template data, starter. **Scope:** M.
+
+### Checkpoint 1
+- [ ] `npm run typecheck` and `npm run test:quick` green
+- [ ] the user saw the gear places
+
+## Phase 2 - 4.3B
+
+### F1 - The shared core `DeviceUi`, native
+**Description:** `src/settings/DeviceUi.{h,cpp}`: pages (main, WiFi,
+MQTT, Display, test pattern, PIN), entries with their state lines for a
+given WiFi/MQTT state, layout into a rectangle (square and round), hit
+testing, scan list, field editing through `Keyboard.h`, PIN pad with the
+lock after three wrong (one minute). English texts.
+**Acceptance:**
+- [ ] each entry's line for WiFi none/connecting/up/lost and MQTT none/unreachable/up
+- [ ] layout fits 800×480, 480×480, 360×360 round and 960×540; hit tests hit
+- [ ] PIN: right, wrong, three wrong locks a minute, no PIN without project
+**Verification:** `pio test -e native -f test_device_ui`
+**Dependencies:** none. **Files:** `src/settings/DeviceUi.h`, `src/settings/DeviceUi.cpp`, `test/test_device_ui/`, `platformio.ini` (source lists). **Scope:** M.
+
+### F2 - Taps over USB
+**Description:** serial commands `hil-tap x y`, `hil-hold x y ms`,
+`hil-touch x1 y1 … x5 y5` / `hil-release` on the rgbpanel boards, in
+`TestInterfaceSwitch` beside `hil-on`; no password, no test interface
+needed (USB access can flash the device anyway). A helper in `hil/` to
+send them.
+**Acceptance:**
+- [ ] a tap over USB lands where `/api/touch` would, with the test interface off
+- [ ] a tap on a PIN-guarded entry meets the PIN pad like a finger
+**Verification:** `hil/usb-touch.js` (new) on the 4.3B
+**Dependencies:** none. **Files:** `src/boards/rgbpanel/main.cpp`, `src/TestInterfaceSwitch.*`, `hil/usb-touch.js`, `hil/README.md`. **Scope:** S.
+
+### F3 - 4.3B: the main page with no project (risk task)
+**Description:** `DeviceUiPainter` for rgbpanel with its own
+`DdfFontStore`: «Schaltli is running», no-project line, name (MQTT client
+id), IP, firmware in a corner, entries WiFi/MQTT/Display/Test pattern
+with live state, colour frame on all edges. Shown on boot with no project
+(fixture no longer loaded) and with no WiFi credentials (instead of
+`startAP()`); a stored WiFi that does not answer shows it while
+`WiFiSupervisor` keeps trying, the project returns when it comes.
+**Acceptance:**
+- [ ] erased board: main page, WiFi red, no AP in the air
+- [ ] broker stopped: MQTT red within seconds, green again when it runs
+- [ ] `hil/internal-heap.js` passes with its new «no project» check
+**Verification:** `hil/waveshare4v3b/status-screen.js` (new, screenshot + pixel checks of frame and lines); `hil/internal-heap.js` adapted
+**Dependencies:** F1, F2. **Files:** `src/settings/RgbPanelPainter.h`, `src/boards/rgbpanel/main.cpp`, `platformio.ini`, `hil/waveshare4v3b/status-screen.js`, `hil/internal-heap.js`. **Scope:** M.
+
+### F4 - 4.3B: test pattern
+**Description:** TV pattern (circle, grid, colour bars, R/G/B ramps, grey
+steps, sharpness stripes) with the boxes of the old fixture; every point
+the GT911 reports (up to five) as a circle with number and coordinates;
+«Long press to go back»; a long press anywhere returns.
+**Acceptance:**
+- [ ] three injected points drawn at their places at once
+- [ ] long press returns to the main page, a tap does not
+**Verification:** `hil/waveshare4v3b/test-pattern.js` (new)
+**Dependencies:** F3. **Files:** `src/settings/TestPattern.{h,cpp}`, `src/boards/rgbpanel/Gt911.h`, `src/boards/rgbpanel/main.cpp`, HIL script. **Scope:** M.
+
+### Checkpoint 2
+- [ ] the user looks at status screen and test pattern on the 4.3B
+
+### F5 - 4.3B: WiFi page
+**Description:** scan list with signal, current marked; tap, password on
+the keyboard, «Save»: connect, then commit; on failure the old details
+stay and «Could not connect to <name>». No restart.
+**Acceptance:**
+- [ ] erased board to WiFi through taps over USB alone
+- [ ] wrong password: old WiFi kept, message shown
+**Verification:** `hil/waveshare4v3b/settings-wifi.js` (new)
+**Dependencies:** F3. **Files:** `src/boards/rgbpanel/main.cpp`, `src/WiFiSupervisor.h`, `src/NvsConfigStorage.cpp`, painter, HIL script. **Scope:** M.
+
+### F6 - 4.3B: MQTT page
+**Description:** host and port; «More»: user, password, TLS; «Save»
+reconnects, keeps the old on failure.
+**Acceptance:**
+- [ ] erased board to WiFi and broker through the settings alone
+- [ ] wrong host: old broker kept, MQTT red with the reason
+**Verification:** `hil/waveshare4v3b/settings-mqtt.js` (new)
+**Dependencies:** F5. **Files:** `src/boards/rgbpanel/main.cpp`, `src/MqttClient.*`, painter, HIL script. **Scope:** M.
+
+### F7 - 4.3B: Display page, Restart, Close
+**Description:** display off after, start screen from the project's
+screens, keyboard layout (today in `DeviceSettings`); «Restart»; «Close»
+only with a project, back to it. A project arriving while open is shown
+on «Close»; the display going dark closes without saving.
+**Acceptance:**
+- [ ] each Display value saved and in effect
+- [ ] deploy while open: project shown on «Close»
+**Verification:** `hil/waveshare4v3b/settings-display.js` (new)
+**Dependencies:** F6. **Files:** `src/boards/rgbpanel/main.cpp`, `src/DeviceSettings.*`, painter, HIL script. **Scope:** M.
+
+### F7a - 4.3B: test interface on over USB only
+**Description:** spec decision 15. The switch leaves the device's web
+page (`/api/test-interface` in `TestInterfaceServer`; the AP page's goes
+with R1); `hil-on` over USB stays the only way on. The main page shows a
+red line «Test interface on» while it is; a tap switches it off (no PIN).
+The HIL helpers that switch it on over HTTP move to USB.
+**Acceptance:**
+- [ ] no route over the network switches it on
+- [ ] red line shown while on; a tap switches it off and the line goes
+- [ ] `test:quick` still arms the boards (over USB)
+**Verification:** `hil/test-interface.js` extended (on over USB, refused over HTTP, off from the main page)
+**Dependencies:** F3, F2. **Files:** `src/TestInterfaceServer.cpp`, `src/TestInterfaceSwitch.cpp`, `src/boards/rgbpanel/main.cpp`, `hil/test-interface.js`, `hil/README.md`. **Scope:** S.
+
+### F8 - 4.3B: opened from the project
+**Description:** `open-device-settings` and `goto-setup-mode` open the
+settings; the 5 s hold only in a project without the action; DDF feature
+`device-settings`.
+**Acceptance:**
+- [ ] button opens the settings; hold does nothing in that project
+- [ ] in a project without the button the hold opens them
+**Verification:** `hil/waveshare4v3b/settings-open.js` (new); conformance specimen for the action in `hil/conformance/specimens.js`
+**Dependencies:** F7, D1, D3. **Files:** `src/boards/rgbpanel/main.cpp`, `src/boards/waveshare4v3b/ddf_zip.h` (regenerated, memory «DDF-Header von Hand»), HIL. **Scope:** S.
+
+### F9 - 4.3B: PIN on device and web page
+**Description:** the PIN from the installed project kept in NVS; the
+settings, the hold and the device's web page ask for it on a number pad;
+three wrong lock a minute.
+**Acceptance:**
+- [ ] PIN asked, refused three times, locked, accepted after the minute
+- [ ] a project without PIN deployed over one with: no PIN
+**Verification:** `hil/waveshare4v3b/settings-pin.js` (new)
+**Dependencies:** F8, D2. **Files:** `src/boards/rgbpanel/main.cpp`, `src/project/ProjectInstaller.cpp`, `src/TestInterfaceServer.cpp`, HIL. **Scope:** M.
+
+### Checkpoint 3
+- [ ] 4.3B: erased chip to WiFi, broker and project with no phone, no AP
+- [ ] `npm run typecheck`, `npm run test:quick` green
+
+## Phase 3 - 4" and 7"
+
+### F10 - 4" and 7"
+**Description:** the rgbpanel code on 480×480 and 800×480 7"; layouts
+checked, the old `TestProjectJson.h` files removed.
+**Acceptance:**
+- [ ] status screen, pattern and settings on both boards
+**Verification:** `hil/waveshare4/status-screen.js`, the 4.3B scripts parameterised for the 4"
+**Dependencies:** F9. **Files:** `src/boards/waveshare4/`, `src/boards/waveshare7/`, HIL. **Scope:** S.
+
+## Phase 4 - knob and T-Encoder Pro
+
+### K1 - Main page and test pattern, round
+**Description:** painter through `CanvasPresenter`, round layout, one
+touch point on the pattern; `WiFiSupervisor` replaces the blocking 30 s
+connect and the AP on failure; USB taps.
+**Acceptance:**
+- [ ] erased knob: main page, no AP; WiFi off at the router: main page, project back when it returns
+**Verification:** `hil/tencoder/status-screen.js` and the knob equivalent (new)
+**Dependencies:** F1, F9. **Files:** `src/main.cpp`, `src/CanvasDisplayAdapter.*`, `src/settings/CanvasPainter.h`, HIL. **Scope:** M.
+
+### K2 - Pages with keyboard, ring and key
+**Description:** WiFi, MQTT, Display with the keyboard on the round
+screen; ring moves focus, touch or key confirms.
+**Acceptance:**
+- [ ] erased knob to WiFi and broker through the settings alone
+**Verification:** `hil/tencoder/settings-wifi-mqtt.js` (new)
+**Dependencies:** K1. **Files:** `src/main.cpp`, painter, HIL. **Scope:** M.
+
+### K3 - Opened from the project, PIN
+**Description:** action, hold rule, PIN, test interface line as F7a/F8/F9.
+**Acceptance:** [ ] as F7a, F8 and F9 on the knob
+**Verification:** knob HIL extended
+**Dependencies:** K2. **Files:** `src/main.cpp`, DDF headers. **Scope:** S.
+
+### Checkpoint 4
+- [ ] knob and T-Encoder from erased to project with no AP; `npm run test:quick`
+
+## Phase 5 - PaperS3
+
+### P1 - Main page and test pattern, e-paper
+**Description:** black on white, no motion, a full refresh per page, two
+touch points on the pattern; replaces «kein Projekt installiert» and
+`enterSetupMode()` on boot; USB taps.
+**Acceptance:** [ ] erased PaperS3: main page, no AP
+**Verification:** `hil/papers3/status-screen.js` (new)
+**Dependencies:** F1, F9. **Files:** `src/boards/papers3/main.cpp`, `src/boards/papers3/PanelDisplayAdapter.h`, painter, HIL. **Scope:** M.
+
+### P2 - Pages with keyboard
+**Acceptance:** [ ] erased PaperS3 to WiFi and broker through the settings alone
+**Verification:** `hil/papers3/settings-wifi-mqtt.js` (new)
+**Dependencies:** P1. **Scope:** M.
+
+### P3 - Opened from the project, PIN, test interface line (hold: 10 s, top-left quarter)
+**Acceptance:** [ ] as F7a, F8 and F9 on the PaperS3
+**Verification:** PaperS3 HIL extended
+**Dependencies:** P2. **Scope:** S.
+
+### Checkpoint 5
+- [ ] PaperS3 from erased to project with no AP; `npm run test:quick`
+
+## Phase 6 - Android
+
+### A1 - Main page in the app
+**Description:** in place of `ImportScreen`: the same main page; «WiFi»
+shows network and signal and «Change the WiFi connection in Android
+settings»; MQTT opens the broker part of `SettingsScreen`; Display; test
+pattern with all touch points; «Load project from file…» stays.
+**Acceptance:**
+- [ ] fresh install: main page, MQTT red, green after setup
+**Verification:** Android fixture under `hil/android/fixtures/` extended
+**Dependencies:** none (after Phase 5 by order). **Files:** `ui/ImportScreen.kt` → `ui/MainPage.kt`, `MainActivity.kt`, `ui/SettingsScreen.kt`. **Scope:** M.
+
+### A2 - Opened from the project, PIN
+**Acceptance:**
+- [ ] action and hold rule as on the boards; PIN with lock
+- [ ] test interface on over adb only; the switch leaves `SettingsScreen`; red line on the main page
+**Verification:** Android HIL extended
+**Dependencies:** A1, D1-D3. **Files:** `MainActivity.kt`, `ui/SetupHold.kt`, project loader. **Scope:** M.
+
+### Checkpoint 6
+- [ ] every device has the settings; `npm run test:quick`
+
+## Phase 7 - AP removed
+
+### R1 - The AP goes on every board
+**Description:** `WiFiSetupServer`'s AP, DNS, captive portal, AP setup
+screen, countdown and QR code removed; the web page stays in normal
+operation. `hil/factory-flash/run.js` checks for the main page instead
+of `<device-id>-setup`; `hil/*/setup-screen.js` and
+`hil/papers3/hold-countdown.js` retired or rewritten.
+**Acceptance:**
+- [ ] no firmware contains the AP; no device opens it
+- [ ] factory flash HIL green
+**Verification:** `hil/factory-flash/run.js`; `npm run test:quick`
+**Dependencies:** Checkpoint 6. **Files:** `src/WiFiSetupServer.*`, `src/WiFiSetupServerHTML.h`, three `main.cpp`, HIL. **Scope:** M.
+
+## Phase 8 - Handbook and release
+
+### H1 - Handbook
+**Description:** `handbuch/geraete/einrichten.md` rewritten (first setup
+on the device, status screen, entries, test pattern, PIN, hold); the
+device pages (4.3B, 4", 7", knob, T-Encoder, PaperS3, Android) point to
+the status screen; designer pages: «Settings PIN», «Open device
+settings», the deploy warning. The test interface: switched on over USB only,
+the red line on the main page (wherever the handbook describes switching
+it on today). Device labels `<span class="ui fw">`,
+designer labels `<span class="ui">`. Through `maettel-humanizer`.
+**Acceptance:**
+- [ ] no AP left in the handbook
+- [ ] `e2e/handbook-labels.spec.ts` green
+**Verification:** `npm run test:e2e:prod`
+**Dependencies:** R1. **Scope:** M.
+
+### H2 - Release
+**Acceptance:**
+- [ ] `npm run test:all` green
+- [ ] one firmware release, Android release, branches merged
+- [ ] #80 and #81 closed with a pointer to the release
+**Dependencies:** H1.
