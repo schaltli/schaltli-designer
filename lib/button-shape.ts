@@ -118,6 +118,13 @@ export function buttonCornerRadius(w: number, h: number, pressed: boolean, radiu
  * the pill's straight part; and the band the content is clipped to, out of
  * the round ends. Needs the label's width, which the caller measures in the
  * button's font.
+ *
+ * A button with an icon and no text shows the icon alone (2026-11-27, the
+ * device settings' gear, tasks/device-settings-todo.md D4a): centred, as
+ * large as the shorter side less an eighth of it at each edge, and no band
+ * for a label (clipW 0). Devices draw a label only where clipW > 0, so they
+ * show the icon alone as exported, a firmware from before this included.
+ * With neither text nor icon the label stays «Button».
  */
 export interface ButtonContentLayout {
   baseline: number
@@ -127,6 +134,12 @@ export interface ButtonContentLayout {
   clipW: number
 }
 
+/** A button that shows its icon alone: an icon, and no text. */
+export function isIconOnlyButton(obj: ScreenObject): boolean {
+  const icon = obj.properties.iconAssetId
+  return typeof icon === "string" && icon !== "" && !obj.properties.text
+}
+
 export function buttonContentLayout(obj: ScreenObject, fonts: ProjectFont[] | undefined, textWidth: number): ButtonContentLayout {
   const w = Math.max(1, Math.round(obj.width))
   const h = Math.max(1, Math.round(obj.height))
@@ -134,6 +147,17 @@ export function buttonContentLayout(obj: ScreenObject, fonts: ProjectFont[] | un
   const m = fontMetricsOf(fontMeta, 14)
   const baseline = Math.trunc((h - (m.ascent + m.descent)) / 2) + m.ascent
   const hasIcon = typeof obj.properties.iconAssetId === "string" && obj.properties.iconAssetId !== ""
+  if (hasIcon && isIconOnlyButton(obj)) {
+    const side = Math.min(w, h)
+    const size = Math.max(1, side - 2 * Math.trunc(side / 8))
+    return {
+      baseline,
+      textX: 0,
+      icon: { x: Math.trunc((w - size) / 2), y: Math.trunc((h - size) / 2), size },
+      clipX: Math.trunc(w / 2),
+      clipW: 0,
+    }
+  }
   const iconSize = hasIcon ? Math.max(1, m.capHeight) : 0
   const group = (hasIcon ? iconSize + BUTTON_ICON_GAP : 0) + textWidth
   // The half-circles at the ends are the pill's, not the label's.

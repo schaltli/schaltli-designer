@@ -61,6 +61,19 @@ test.describe("where a button's content goes", () => {
     expect(layout.textX).toBe(layout.icon!.x + m.capHeight + BUTTON_ICON_GAP)
   })
 
+  test("an icon and no text: the icon alone, centred, an eighth of the shorter side in from it; no band for a label", () => {
+    // The device settings' gear in the starter's header, 32 x 32.
+    const square = buttonContentLayout(button({ text: "", iconAssetId: "gear" }, 32, 32), FONTS, 999)
+    expect(square.icon).toEqual({ x: 4, y: 4, size: 24 })
+    expect(square.clipW).toBe(0)
+    // Wider than tall: the height decides, the icon in the middle.
+    const wide = buttonContentLayout(button({ text: "", iconAssetId: "gear" }, 140, 40), FONTS, 999)
+    expect(wide.icon).toEqual({ x: Math.trunc((140 - 30) / 2), y: 5, size: 30 })
+    expect(wide.clipW).toBe(0)
+    // No icon and no text: still «Button», with its band.
+    expect(buttonContentLayout(button({ text: "" }), FONTS, 40).clipW).toBe(120)
+  })
+
   test("a label longer than the button starts at the straight part and is cut by the clip", () => {
     const layout = buttonContentLayout(button(), FONTS, 500)
     expect(layout.textX).toBe(20)

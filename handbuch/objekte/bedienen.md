@@ -85,7 +85,7 @@ Mit <span class="ui">Convert to</span> wird ein Toggle Button zur Button Group o
 
 Eine Schaltfläche, die beim Antippen etwas tut.
 
-- <span class="ui">Text</span> und <span class="ui">Icon</span>: die Beschriftung.
+- <span class="ui">Text</span> und <span class="ui">Icon</span>: die Beschriftung. Lässt du den Text leer und wählst ein Icon, zeigt der Button nur das Icon, gross und in der Mitte, etwa ein Zahnrad.
 - <span class="ui">Does</span>: die Aktion:
   - <span class="ui">Next screen</span>, <span class="ui">Previous screen</span> oder <span class="ui">Go to a screen</span>
   - <span class="ui">Send an MQTT message</span>, mit <span class="ui">Topic</span> und <span class="ui">Message</span>

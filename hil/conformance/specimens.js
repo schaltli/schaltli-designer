@@ -859,7 +859,7 @@ const SPECIMENS = {
   // Three buttons in the square, one per style, since the board draws them
   // itself (designer docs/2026-11-04-native-buttons.md): until then each was
   // a picture the designer baked and the board only blitted. Filled - the
-  // one that is tapped - tonal with an icon, outlined; each photographed
+  // one that is tapped - tonal with an icon, outlined, and an icon alone; each photographed
   // against the designer's render at 0 px like everything else.
   button: {
     build: (c) => {
@@ -893,7 +893,12 @@ const SPECIMENS = {
         objects: [
           button("button", 0, { text: "SENDEN", buttonStyle: "filled" }),
           button("button-tonal", 1, { text: "Pumpe", buttonStyle: "tonal", iconAssetId: RING.id }),
-          button("button-outlined", 2, { text: "Licht", buttonStyle: "outlined" }),
+          // Beside it, a button with an icon and no text: the icon alone,
+          // centred and large (designer lib/button-shape.ts isIconOnlyButton,
+          // 2026-11-27). The designer exports clipW 0, so a device draws no
+          // label - not «Button» over the icon.
+          { ...button("button-outlined", 2, { text: "Licht", buttonStyle: "outlined" }), width: c.square.width - h - gap },
+          { ...button("button-icon", 2, { text: "", buttonStyle: "tonal", iconAssetId: RING.id }), x: c.square.x + c.square.width - h, width: h },
         ],
       };
     },

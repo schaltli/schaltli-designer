@@ -48,6 +48,21 @@ designer knows no device's hold). Contract §2.16.
 **Verification:** `e2e/device-settings-deploy.spec.ts` (deploy-plan untouched: no refusal). Handbook: `designer/deploy.md`
 **Dependencies:** D1, D2. **Files:** `lib/device-settings.ts` (new), `lib/deploy-plan.ts`, deploy dialog, `docs/device-contract.md`. **Scope:** M.
 
+### D4a - A button with an icon and no text shows the icon alone ✓
+**Description:** found while placing D4's gear: a button always drew a
+label («Button» when empty). Now an icon and no text lays out the icon
+alone, centred, the shorter side less an eighth at each edge, with no label
+band (`clipW` 0, lib/button-shape.ts `isIconOnlyButton`). Firmware and app
+draw a label only where `clipW > 0` and draw the icon before the clip, so
+they need no change; the designer's renderer now draws the icon before the
+clip too. Decided by the user 2026-11-27 (option 1 of three).
+**Acceptance:**
+- [x] layout: icon alone centred, no band; neither icon nor text still «Button»
+- [x] the gear shows in the starter's header in the designer
+- [ ] boards and app draw the same (conformance, at Checkpoint 1)
+**Verification:** `e2e/button-shape.spec.ts` extended; `hil/conformance/specimens.js` button specimen gets an icon-only button. Handbook: `objekte/bedienen.md`. Contract §2.1 button rule 4.
+**Dependencies:** none. **Scope:** S.
+
 ### D4 - Gear button in the starter and the templates
 **Description:** each template and the starter get a gear button with
 the action. The place per template is proposed to the user first

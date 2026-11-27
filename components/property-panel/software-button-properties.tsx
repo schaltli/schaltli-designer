@@ -154,6 +154,7 @@ export function SoftwareButtonProperties({
           value={selectedObject.properties.text}
           onChange={(value) => updateProperty("text", value)}
           placeholder="Button"
+          hint="Empty, with an icon: the icon alone."
         />
         <IconField
           label="Icon"

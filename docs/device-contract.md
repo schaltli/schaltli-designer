@@ -592,6 +592,10 @@ repo's type definitions for the full field list):
      under it included.
   4. `text` in `fontId`'s font, colour `ink`, its baseline at `baseline`,
      starting at `textX`, clipped to the columns `clipX … clipX + clipW`.
+     Nothing where `clipW` is 0: a button with an icon and no text shows the
+     icon alone, centred and large (designer `isIconOnlyButton`,
+     2026-11-27), and must not draw the «Button» an empty text falls back
+     to. The icon (3.) is drawn before the clip.
 
   The pressed face while a finger is on it; `lookDark`'s colours and the
   `…Dark` icons in dark. The Android app gets the same fields.

@@ -124,17 +124,20 @@ export function drawSoftwareButton(o: DrawSoftwareButtonOptions): ButtonContentL
   }
   const layout = buttonContentLayout(obj, o.fonts, textWidth)
 
-  // Content stays out of the round ends, and a label too long for the button
-  // is cut there rather than running over the edge.
-  ctx.beginPath()
-  ctx.rect(x + layout.clipX, y, layout.clipW, h)
-  ctx.clip()
-
+  // The icon before the clip, as firmware and app draw it: beside a label it
+  // lies inside the band anyway, and a button showing its icon alone has no
+  // band at all (lib/button-shape.ts isIconOnlyButton).
   if (layout.icon && o.icon && o.icon.complete && o.icon.naturalWidth > 0) {
     const key = buttonIconKey(String(obj.properties.iconAssetId))
     const raster = rasterisedIconOnBaseline(o.icon, layout.icon.size, layout.icon.size, key)
     if (raster) ctx.drawImage(colouredIcon(raster, key, face.ink), x + layout.icon.x, y + layout.icon.y)
   }
+
+  // Content stays out of the round ends, and a label too long for the button
+  // is cut there rather than running over the edge.
+  ctx.beginPath()
+  ctx.rect(x + layout.clipX, y, layout.clipW, h)
+  ctx.clip()
 
   ctx.fillStyle = face.ink
   if (bdfFont) {
