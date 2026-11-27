@@ -63,7 +63,7 @@ const CONCRETE_ACTION_TYPES: { value: HardwareButtonAction["type"]; label: strin
   { value: "previous-screen", label: "Previous screen" },
   { value: "goto-screen", label: "Go to a screen" },
   { value: "send-mqtt", label: "Send an MQTT message" },
-  { value: "goto-setup-mode", label: "Enter setup mode" },
+  { value: "open-device-settings", label: "Open device settings" },
   { value: "adjust-level", label: "Adjust a slider or dial" },
   { value: "open-popup", label: "Open a popup" },
 ]

@@ -89,7 +89,7 @@ Eine Schaltfläche, die beim Antippen etwas tut.
 - <span class="ui">Does</span>: die Aktion:
   - <span class="ui">Next screen</span>, <span class="ui">Previous screen</span> oder <span class="ui">Go to a screen</span>
   - <span class="ui">Send an MQTT message</span>, mit <span class="ui">Topic</span> und <span class="ui">Message</span>
-  - <span class="ui">Enter setup mode</span>: in die [Einrichtung](/geraete/einrichten) des Geräts
+  - <span class="ui">Open device settings</span>: die [Einstellungen](/geraete/einrichten) des Geräts öffnen
   - <span class="ui">Device action</span>: etwas, das nur dieses Gerät kann
   - <span class="ui">Open a popup</span>, mit <span class="ui">Popup</span>: ein [Popup](/designer/screens#popups) öffnen; auf einem Popup auch <span class="ui">Close this popup</span>
 - <span class="ui">Style</span>: <span class="ui">Filled</span>, <span class="ui">Tonal</span>, <span class="ui">Outlined</span> oder <span class="ui">Text</span>. <span class="ui">Text</span> hat weder Fläche noch Rand, nur die Beschriftung in der Farbe, für eine leise Aktion in einer Karte wie «Nullen».

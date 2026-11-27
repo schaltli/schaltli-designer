@@ -11,16 +11,16 @@ schaltli-designer, schaltli-firmware and schaltli-android.
 
 ## Phase 1 - Designer
 
-### D1 - Action «Open device settings»
+### D1 - Action «Open device settings» ✓
 **Description:** `goto-setup-mode` becomes `open-device-settings`,
 labelled «Open device settings», in the software button's and the
 hardware button's action lists. Opening a project maps the old id.
 Contract §5 describes the new id and that devices understand both.
 **Acceptance:**
-- [ ] both action lists offer «Open device settings», none offers «Enter setup mode»
-- [ ] a project saved with `goto-setup-mode` opens with `open-device-settings`
-- [ ] the export carries `open-device-settings`
-**Verification:** `e2e/device-settings-action.spec.ts`; `npm run typecheck`
+- [x] both action lists offer «Open device settings», none offers «Enter setup mode»
+- [x] a project saved with `goto-setup-mode` opens with `open-device-settings`
+- [x] the export carries `open-device-settings`
+**Verification:** `e2e/device-settings-action.spec.ts`; `npm run typecheck`. Handbook: `designer/tasten.md`, `objekte/bedienen.md`, `geraete/knob.md`, `geraete/einrichten.md` (label only; H1 rewrites it)
 **Dependencies:** none. **Files:** `components/property-panel/software-button-properties.tsx`, `components/hardware-button-action-fields.tsx`, `components/project-editor.tsx`, `docs/device-contract.md`, the new spec. **Scope:** S.
 
 ### D2 - «Settings PIN» in the project properties

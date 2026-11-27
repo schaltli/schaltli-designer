@@ -597,7 +597,9 @@ export interface HardwareButtonAction {
     | "previous-screen"
     | "goto-screen"
     | "send-mqtt"
-    | "goto-setup-mode"
+    // docs/2026-11-18-device-settings.md; was "goto-setup-mode", mapped on
+    // open (lib/device-settings.ts).
+    | "open-device-settings"
     | "device-action"
     | "adjust-level"
     | "open-popup"
@@ -653,8 +655,8 @@ export function describeHardwareButtonAction(action: HardwareButtonAction, scree
       return `Go to "${screens.find((s) => s.id === action.targetScreenId)?.name ?? action.targetScreenId ?? "?"}"`
     case "send-mqtt":
       return `Send MQTT (${action.mqttTopic ?? ""})`
-    case "goto-setup-mode":
-      return "Enter setup mode"
+    case "open-device-settings":
+      return "Open device settings"
     case "device-action":
       return action.deviceActionId ? describeDeviceAction(action.deviceActionId) : "Device action"
     case "adjust-level":
@@ -1956,14 +1958,14 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
                   : setRange(action.range ?? "24h")
           return { ...prev, [id]: next }
         })
-      } else if (action.type === "goto-setup-mode") {
-        // Nothing to actually enter in a browser preview - setup mode is a
-        // device-side WiFi AP state, not a screen. Just confirms the button
-        // is wired correctly.
-        toast({ title: "→ Would enter setup mode", description: "Only happens on a real device" })
+      } else if (action.type === "open-device-settings") {
+        // Nothing to open in a browser preview - the settings are drawn by
+        // the device's firmware (docs/2026-11-18-device-settings.md). Just
+        // confirms the button is wired correctly.
+        toast({ title: "→ Would open the device settings", description: "Only happens on a real device" })
       } else if (action.type === "device-action") {
-        // Same "confirm the wiring, don't fake the behavior" stance as setup
-        // mode above, and here it's not even possible to fake: the designer
+        // Same "confirm the wiring, don't fake the behavior" stance as the
+        // device settings above, and here it's not even possible to fake: the designer
         // deliberately doesn't know what a device action does (see
         // lib/device-actions.ts) - only the firmware does.
         toast({

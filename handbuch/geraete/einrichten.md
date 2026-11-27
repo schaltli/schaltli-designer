@@ -60,4 +60,4 @@ Jedes Board kommt mit einer Geste zurück in den Einrichtungsmodus, etwa wenn si
 
 Ein Countdown zeigt, dass die Geste läuft. Lässt du vorher los, passiert nichts.
 
-Du kannst auch einen Button oder eine Taste im Designer mit <span class="ui">Enter setup mode</span> belegen.
+Du kannst auch einen Button oder eine Taste im Designer mit <span class="ui">Open device settings</span> belegen.

@@ -2132,11 +2132,15 @@ lookup does not need to know the master mechanism exists, exactly as it
 already doesn't need to know about master *objects*.
 
 Each `ButtonAction`: `type: "next-screen"|"previous-screen"|"goto-screen"|
-"send-mqtt"|"goto-setup-mode"|"device-action"|"adjust-level"|"open-popup"|
+"send-mqtt"|"open-device-settings"|"device-action"|"adjust-level"|"open-popup"|
 "close-popup"|"goto-neighbour"` (an absent entry for a button
 = no configured action; every button still sends a generic button-press MQTT
 notification regardless). `goto-screen` needs `targetScreenId`; `send-mqtt`
-needs `mqttTopic`+`mqttMessage`; `device-action` needs `deviceActionId` (see
+needs `mqttTopic`+`mqttMessage`; `open-device-settings` opens the device's
+own settings screen (docs/2026-11-18-device-settings.md) and was
+`goto-setup-mode` until 2026-11-27 - the designer writes only the new id
+(it maps the old one when a project is opened), a device understands both,
+so a project already on it keeps working; `device-action` needs `deviceActionId` (see
 the registry below); `adjust-level` needs `targetObjectId` and `direction`
 (see below); `open-popup` needs `targetScreenId`, the id of an entry in
 `popups[]`, `close-popup` nothing (see below), and `goto-neighbour` a `side`
@@ -2225,7 +2229,7 @@ model (a new optional field - see `docs/version-model-simplification-plan.md`),
 and was its first real exercise.
 
 The designer has no way to simulate one: preview mode shows a "would run X"
-toast, the same stance it already takes for `goto-setup-mode`, because faking
+toast, the same stance it already takes for `open-device-settings`, because faking
 behavior it deliberately doesn't know would be a lie about what the device
 will do.
 
@@ -2284,7 +2288,7 @@ happily to a network you cannot reach - an IoT VLAN, a guest network, a
 router you have no access to. Then the config page is on the far side of
 exactly the thing you are trying to change.
 
-`goto-setup-mode` exists as a bindable action, but binding it is a decision
+`goto-setup-mode` (now `open-device-settings`) exists as a bindable action, but binding it is a decision
 made while *designing a project*, and a way back into device configuration
 must not depend on that. The device this was found on had four screens and
 bound the action nowhere; the only remaining route was

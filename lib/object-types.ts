@@ -17,6 +17,7 @@
  * strings, and this file holds literals.
  */
 
+import { migrateSetupModeAction } from "@/lib/device-settings"
 import { DEFAULT_SEPARATORS, projectSeparators, type Separators } from "@/lib/placeholders"
 import { placeholdersToLiveValues, type LiveValue, type Rule } from "@/lib/live-value"
 import { normalizeOperator } from "@/lib/comparison-operators"
@@ -513,5 +514,7 @@ export function migrateProject<T extends { screens?: Array<{ objects?: Migratabl
   // Areas (docs/2026-11-16-areas.md): a panel takes over the one area that
   // filled it, a switcher holds what its panels hold. Once per project.
   migrateToAreas(project)
+  // «Enter setup mode» became «Open device settings» (lib/device-settings.ts).
+  migrateSetupModeAction(project)
   return project
 }

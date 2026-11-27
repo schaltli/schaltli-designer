@@ -21,7 +21,7 @@ Zur Wahl stehen diese Aktionen:
 | <span class="ui">Go to a screen</span> | zu einem bestimmten Screen springen |
 | <span class="ui">Go to the screen beside</span> | zum Screen, der darüber, darunter, links oder rechts liegt; welcher, wählst du unter <span class="ui">Side</span>. Liegt dort keiner, tut die Taste nichts |
 | <span class="ui">Send an MQTT message</span> | eine Nachricht an ein Topic schicken, etwa einen Befehl |
-| <span class="ui">Enter setup mode</span> | in die [Einrichtung](/geraete/einrichten) des Geräts wechseln |
+| <span class="ui">Open device settings</span> | die [Einstellungen](/geraete/einrichten) des Geräts öffnen |
 | <span class="ui">Adjust a slider or dial</span> | einen Slider oder Dial um eine Stufe verstellen, siehe [unten](#regler) |
 | <span class="ui">Open a popup</span> | ein [Popup](/designer/screens#popups) über den Screen legen; welches, wählst du unter <span class="ui">Popup</span> |
 | <span class="ui">Close this popup</span> | das Popup schliessen; nur auf einem Popup zu haben |

@@ -118,7 +118,7 @@ export function SoftwareButtonProperties({
     { value: "previous-screen", label: "Previous screen" },
     { value: "goto-screen", label: "Go to a screen" },
     { value: "send-mqtt", label: "Send an MQTT message" },
-    { value: "goto-setup-mode", label: "Enter setup mode" },
+    { value: "open-device-settings", label: "Open device settings" },
     { value: "open-popup", label: "Open a popup" },
     ...(onPopup ? [{ value: "close-popup", label: "Close this popup" }] : []),
     ...(deviceActions.length > 0 ? [{ value: "device-action", label: "Device action" }] : []),
@@ -246,8 +246,8 @@ export function SoftwareButtonProperties({
           </>
         ) : null}
 
-        {action?.type === "goto-setup-mode" ? (
-          <FieldNote>Puts the device into its own setup screen, where the WiFi and broker are entered.</FieldNote>
+        {action?.type === "open-device-settings" ? (
+          <FieldNote>Opens the device's own settings: WiFi, MQTT, display and the test pattern.</FieldNote>
         ) : null}
         {/* docs/2026-11-15-guard.md: a cover pushed up before it acts. */}
         <ToggleRow
