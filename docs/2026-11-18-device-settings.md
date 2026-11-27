@@ -42,9 +42,11 @@ added on 2026-11-27, 14 and 15 the same day.
    - At the top, readable from a metre away: «Schaltli is running». With
      no project, below it that no project is there yet and how one gets
      there: build a screen in the designer and deploy it.
-   - The device name and its IP; the firmware version small in a corner.
-   - Four entries, the first two showing their state at once, green or
-     red, renewed while the page is open:
+   - The device name and its IP; «Version: <firmware>» small in a corner.
+   - Four entries, drawn as buttons (a rounded face, «›» at the end; every
+     tappable row on every page so, the user 2026-11-27), the first two
+     showing their state at once, green or red, renewed while the page is
+     open:
      - **WiFi:** the network and signal, or red that none is set up or
        the stored one does not answer. Opens the WiFi page: the networks
        the device finds, with their signal; tap one, enter its password.
@@ -82,8 +84,7 @@ added on 2026-11-27, 14 and 15 the same day.
    project returns. One on WiFi and the broker but with no project yet
    shows the main page, which says that the next step is a deploy from
    the designer. The built-in project of boxes on the 4", 4.3B and 7"
-   (`src/boards/*/TestProjectJson.h`) goes; its boxes live on in the test
-   pattern.
+   (`src/boards/*/TestProjectJson.h`) goes, its boxes with it.
 6. **Opened from a button in the project.** The action «Enter setup mode»
    (`goto-setup-mode`) becomes **«Open device settings»** and opens the
    settings instead of the AP. A project that has the old action gets
@@ -129,8 +130,9 @@ added on 2026-11-27, 14 and 15 the same day.
     there is never a device without an AP and without settings.
 11. **Test pattern** (#80). A test picture as on television: circle and
     grid for the geometry, colour bars, R/G/B ramps for the data lines,
-    grey steps, sharpness stripes; on the 4" and 4.3B the boxes of
-    today's built-in project as well. Draft:
+    grey steps, sharpness stripes, the big circle over all of it (the
+    user, 2026-11-27; the old built-in project's boxes were dropped then).
+    Draft:
     https://claude.ai/artifact/LRhvs6YszPuedykSWwajzN
     - Every finger the touch chip reports gets a circle where it lies,
       with its number and coordinates, as long as it lies there: all

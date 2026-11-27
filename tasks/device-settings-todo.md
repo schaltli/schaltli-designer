@@ -127,11 +127,11 @@ the GT911 reports (up to five) as a circle with number and coordinates;
 **Acceptance:**
 - [x] three injected points drawn at their places at once
 - [x] long press returns to the main page, a tap does not
-**Verification:** `hil/waveshare4v3b/test-pattern.js` (new, step `4v3b-test-pattern`) - 17/17 PASS: bars 8/8, R/G/B ramps, grey steps, the three old boxes, three fingers each a ring in its colour, three held 3 s stay, a tap stays, a long press goes back; `test_device_ui` (`test_test_pattern_layout`, long press with several fingers). Long press: one finger, 2 s (spec decision 11 amended)
+**Verification:** `hil/waveshare4v3b/test-pattern.js` (new, step `4v3b-test-pattern`) - 17/17 PASS: bars 8/8, R/G/B ramps, grey steps, the circle over the bars, no old boxes, three fingers each a ring in its colour, three held 3 s stay, a tap stays, a long press goes back; `test_device_ui` (`test_test_pattern_layout`, long press with several fingers). Long press: one finger, 2 s (spec decision 11 amended)
 **Dependencies:** F3. **Files:** `src/settings/TestPattern.{h,cpp}`, `src/boards/rgbpanel/Gt911.h`, `src/boards/rgbpanel/main.cpp`, HIL script. **Scope:** M.
 
 ### Checkpoint 2
-- [ ] the user looks at status screen and test pattern on the 4.3B
+- [x] the user looks at status screen and test pattern on the 4.3B (2026-11-27): the big circle over all of the pattern, the old boxes gone, tappable rows drawn as buttons, «Version:» before the build - done the same day, both HILs PASS again
 
 ### F5 - 4.3B: WiFi page
 **Description:** scan list with signal, current marked; tap, password on

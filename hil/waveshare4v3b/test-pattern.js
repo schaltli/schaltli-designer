@@ -1,8 +1,7 @@
 // The test pattern on the 4.3B (designer docs/2026-11-18-device-settings.md
 // decision 11, issue #80; tasks/device-settings-todo.md F4): opened from the
 // status screen, it shows the colour bars, the R/G/B ramps, the grey steps
-// and the old built-in project's boxes where deviceui::layoutTestPattern puts
-// them; every finger gets a circle in its own colour where it lies, several at
+// where deviceui::layoutTestPattern puts them, the big circle over all of it; every finger gets a circle in its own colour where it lies, several at
 // once; a tap does not leave it, nor do fingers held a while, one finger held
 // still 2 s anywhere does.
 //
@@ -119,13 +118,15 @@ async function main() {
   const first = pixelOf(bmp, greys.x + 3, greys.y + Math.floor(greys.h / 2))
   const last = pixelOf(bmp, greys.x + greys.w - 4, greys.y + Math.floor(greys.h / 2))
   result(near(first, [0, 0, 0], 20) && near(last, [255, 255, 255], 20), `the grey steps from black to white: ${show(first)} to ${show(last)}`)
-  const boxes = { red: [0xc0, 0x28, 0x28], green: [0x28, 0xa0, 0x28], blue: [0x28, 0x50, 0xc8] }
-  for (const [name, colour] of Object.entries(boxes)) {
-    const b = item(page, `box ${name}`)
-    // Red where the green box over it does not reach; the others in their middle.
-    const p = name === "red" ? pixelOf(bmp, b.x + Math.floor(b.w * 0.15), b.y + Math.floor(b.h * 0.25)) : pixelOf(bmp, ...middle(b))
-    result(near(p, colour), `the old ${name} box: ${show(p)}`)
-  }
+  // The big circle over all the rest (the user, 2026-11-27): white where it
+  // crosses the colour bars, and its cross too.
+  const circle = item(page, "circle")
+  const cy = circle.y + Math.floor(circle.h / 2)
+  const rim = [0, 1, 2].map((d) => pixelOf(bmp, circle.x + d, cy))
+  result(rim.some((p) => near(p, [255, 255, 255], 20)), `the circle's rim white over the colour bars: ${rim.map(show).join(" ")}`)
+  const cross = pixelOf(bmp, circle.x + Math.floor(circle.w / 2), bars.y + 4)
+  result(near(cross, [255, 255, 255], 20), `its cross white over the colour bars: ${show(cross)}`)
+  result(!page.items.some((i) => i.label.startsWith("box ")), "no boxes of the old built-in project any more")
 
   // --- Three fingers at once, each a circle in its colour where it lies
   const points = [[150, 330], [400, 240], [650, 330]]
