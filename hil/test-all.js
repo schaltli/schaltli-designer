@@ -304,8 +304,13 @@ async function main() {
   // The steps by lane, in the order declared; they run once all are.
   const lanes = new Map()
   const finale = []
+  // HIL_LANES=knob,tenc runs those lanes alone, without the after-lanes
+  // finale (timing, the board pairs): a lane a run lost - a board off its network - again, without
+  // the rest.
+  const ONLY = process.env.HIL_LANES ? process.env.HIL_LANES.split(",").map((l) => l.trim()) : null
   const step = (lane, fn, { quick = false } = {}) => {
     if (QUICK && !quick) return
+    if (ONLY && !ONLY.includes(lane)) return
     if (!lanes.has(lane)) lanes.set(lane, [])
     lanes.get(lane).push(fn)
   }
@@ -313,6 +318,7 @@ async function main() {
   // boards at once (the local-topics pair).
   const afterLanes = (fn, { quick = false } = {}) => {
     if (QUICK && !quick) return
+    if (process.env.HIL_LANES) return
     finale.push(fn)
   }
 

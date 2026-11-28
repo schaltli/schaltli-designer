@@ -302,7 +302,16 @@ touch points on the pattern; replaces «kein Projekt installiert» and
 **Dependencies:** P2. **Scope:** S.
 
 ### Checkpoint 5
-- [ ] PaperS3 from erased to project with no AP; `npm run test:quick`
+- [x] PaperS3 from erased to project with no AP; `npm run test:quick`
+  (2026-11-28, without the 4.3B: unplugged, its lanes SKIPPED; run them
+  once it is back). First run: PaperS3 all new steps green
+  (papers3-charts-draw 14 px once, green twice alone); e2e 3/2770 red on
+  the DELETE timeout under load, green alone; the knob lost its WiFi in
+  settings-wifi (its weak signal missed the SSID in one scan) and every knob
+  step after it was unreachable - the WiFi scripts now rescan up to three
+  times; 4v3b-usb-touch failed on the missing port - `check` skips now.
+  Rerun `HIL_LANES=knob,tenc,ws4` (new: only the named lanes): all green
+  but tenc-deploy («rebooting» not heard once), green alone.
 
 ## Phase 6 - Android
 

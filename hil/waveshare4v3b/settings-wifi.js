@@ -76,6 +76,14 @@ async function joinThroughThePage(password) {
   await tapItem(page, "Schaltli is running") // wakes a dark display; does nothing else
   await tapItem(page, "WiFi")
   page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network"), 30000)
+  // A scan can miss a network a weak board hears only now and then (the
+  // knob at -74 dBm, 2026-11-28 - and was then left with no WiFi): «Scan»
+  // again, three times, before giving up.
+  for (let again = 0; again < 3 && !page?.items.some((i) => i.kind === "network" && i.label === SSID); again++) {
+    console.log(`  «${SSID}» not in the list yet: «Scan» again`)
+    await tapItem(page, "Scan", 1500)
+    page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 20000)
+  }
   const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
   if (!row) throw new Error(`«${SSID}» is not in the list: ${page?.items.filter((i) => i.kind === "network").map((i) => i.label).join(", ")}`)
   await tapItem(page, SSID, 0)

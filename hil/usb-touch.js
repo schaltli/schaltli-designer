@@ -195,6 +195,12 @@ function main() {
       console.log(release(port))
       break
     case "check":
+      // No board on that port: skipped, never silently (test-all's exit 2).
+      // send() answers "" for a port that is not there.
+      if (send(port, "hil?", 2000) === "") {
+        console.warn(`SKIPPED - nothing to open on ${port}`)
+        process.exit(2)
+      }
       return check(port, opt("device", "192.168.1.117")).catch((e) => {
         // No board on that port: skipped, never silently (test-all's exit 2).
         if (/could not open port|FileNotFoundError|PermissionError/.test(String(e.message) + String(e.stderr ?? ""))) {

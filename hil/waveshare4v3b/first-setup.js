@@ -125,6 +125,11 @@ async function main() {
   await tapItem(page, "Schaltli is running") // wakes a dark display
   await tapItem(page, "WiFi")
   page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 40000)
+  // A scan can miss it on a weak board: «Scan» again, three times (as settings-wifi.js).
+  for (let again = 0; again < 3 && !page?.items.some((i) => i.kind === "network" && i.label === SSID); again++) {
+    await tapItem(page, "Scan", 1500)
+    page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 20000)
+  }
   const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
   if (!row) throw new Error(`«${SSID}» is not in the list`)
   await tapItem(page, SSID, 0)
