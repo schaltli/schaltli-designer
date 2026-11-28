@@ -103,4 +103,4 @@ async function addressTowardPhone(brokerUrl) {
   return best
 }
 
-module.exports = { phone, screenshot, debug, tap, swipe, setDisplayOff, restart, addressTowardPhone }
+module.exports = { phone, request, screenshot, debug, tap, swipe, setDisplayOff, restart, addressTowardPhone }

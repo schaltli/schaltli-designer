@@ -2084,6 +2084,25 @@ async function main() {
     }
   }, { quick: true })
 
+  // The device settings in the app (tasks/device-settings-todo.md A1): from
+  // a fresh install's state to the broker set through its MQTT page, the
+  // Display page, the test pattern. Before the HIL run below, which deploys
+  // its fixture onto the phone this leaves with no project.
+  step("android", async () => {
+    console.log("\n=== android device settings ===")
+    const exitCode = await run("node", ["hil/android/settings-main.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-settings",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone with its test interface on (node hil/android/test-interface.js on)"
+          : exitCode === 0
+            ? "the main page with no project, MQTT red then set through its page, Display saved at the tap, the test pattern's finger and long press"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   step("android", async () => {
     console.log("\n=== android HIL ===")
     if (!fs.existsSync(ANDROID_PROJECT)) {

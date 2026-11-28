@@ -321,8 +321,20 @@ shows network and signal and «Change the WiFi connection in Android
 settings»; MQTT opens the broker part of `SettingsScreen`; Display; test
 pattern with all touch points; «Load project from file…» stays.
 **Acceptance:**
-- [ ] fresh install: main page, MQTT red, green after setup
-**Verification:** Android fixture under `hil/android/fixtures/` extended
+- [x] fresh install: main page, MQTT red, green after setup
+  (2026-11-28: `ui/DeviceSettingsPages.kt` main, MQTT and Display pages,
+  `ui/TestPatternPage.kt`, the words in `settings/DeviceStatus.kt` with a
+  unit test; ImportScreen and SettingsScreen gone. WiFi shows «WiFi - <ip>»
+  and the signal - the SSID only where Android hands it out, which needs
+  the location permission, not asked for; the row is not tappable. MQTT
+  «Save» connects first and keeps the old broker on failure. Display: «Display
+  off after», «Start screen» (new on Android: the panel goes there when it
+  goes dark), «Home app»; no keyboard layout, the keyboard is Android's.
+  The settings close when the panel goes dark. The red line «Test interface
+  on» and the switch gone from the app are done here too (A2's second item).)
+**Verification:** `hil/android/settings-main.js` (new, an android step in
+test:quick), through `/api/debug` «settings» (the page and its items'
+places), `/api/type` and `/api/forget` on the app's test interface.
 **Dependencies:** none (after Phase 5 by order). **Files:** `ui/ImportScreen.kt` → `ui/MainPage.kt`, `MainActivity.kt`, `ui/SettingsScreen.kt`. **Scope:** M.
 
 ### A2 - Opened from the project, PIN
