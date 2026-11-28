@@ -57,13 +57,24 @@ while time.time() < end:
 s.close()
 sys.stdout.buffer.write(out)  # the bytes as they came: a str through a cp1252 console turned «ü» into U+FFFD
 `
-  let out = execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
+  const once = () => {
+    try {
+      return execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+    } catch (e) {
+      // No such port - the board is not on USB: no answer, so a script
+      // skips as for a board that does not answer, instead of failing on a
+      // traceback (the 4.3B unplugged, 2026-11-28).
+      if (/could not open port .*FileNotFoundError/.test(String(e.stderr ?? ""))) return ""
+      throw e
+    }
+  }
+  let out = once()
   // Not one byte back, not even a log line: taken as the line not having
   // reached the board (the knob, now and then right after a POST to
   // /api/device-settings, 2026-11-28 - the next line went through, no
   // restart). Once more; a board that answers anything at all is never sent
   // a line twice.
-  if (out === "") out = execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
+  if (out === "") out = once()
   const answer = out.split(/\r?\n/).find((l) => l.includes("[hil]"))
   return answer ? answer.slice(answer.indexOf("[hil]")).trim() : out.trim()
 }

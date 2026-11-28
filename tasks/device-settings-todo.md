@@ -275,7 +275,8 @@ screen; ring moves focus, touch or key confirms.
 **Dependencies:** K2. **Files:** `src/main.cpp`, DDF headers. **Scope:** S.
 
 ### Checkpoint 4
-- [ ] knob and T-Encoder from erased to project with no AP; `npm run test:quick`
+- [x] knob and T-Encoder from erased to project with no AP (K2's first setups); `npm run test:quick` - without the 4.3B
+**Run 2026-11-28** (4.3B unplugged for the LiliGo, to be run separately): every tenc, ws4 (bar conformance), papers3 and android step green. Red and looked into: e2e 6 of 2770 (DELETE timeouts and a list not yet shown under the lanes' load; the four specs alone 63/63 green, 378 leftover «e2e …» projects in `.data/projects` since 2026-10-10 make the list long); the knob's status-screen (snapshot cut off), settings-wifi (MQTT not back in 30 s), settings-open (a fetch timed out, then unreachable) and, in their wake, settings-pin and usb-only - the knob on a weak WiFi (-74 dBm) in the full run; the five alone, one after another, green. ws4-conformance 120/128: `test-interface.js usb-only` left the settings open, they stay open over the next deploy (F7), so conformance photographed them - usb-only now ends with «Close»; 128/128 after. The 4.3B's settings-wifi and usb-only failed on a traceback for the missing COM3 - `usb-touch.js` and `test-interface.js` take a missing port as no answer, the scripts skip.
 
 ## Phase 5 - PaperS3
 

@@ -79,7 +79,13 @@ while time.time() < end:
 s.close()
 sys.stdout.write(out.decode("utf-8", "replace"))
 `
-  return execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
+  try {
+    return execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+  } catch (e) {
+    // No such port: no answer, as from a board that does not answer (see usb-touch.js).
+    if (/could not open port .*FileNotFoundError/.test(String(e.stderr ?? ""))) return ""
+    throw e
+  }
 }
 
 // One GET over a bare socket, so nothing adds a header on the way
@@ -214,6 +220,15 @@ async function usbOnly(device, port, holdAt) {
   result(await waitAnswer(device, true, 90000), "on again over USB")
   page = await until((p) => p.page !== undefined, 8000)
   if (page?.page === "main") result(!!item(page, "Test interface on"), "the red line is back")
+  // Back to the project where there is one: settings left open stay open
+  // over the next deploy (F7), and the next step's screens would be them -
+  // the 4"'s conformance compared eight of its first cases with the main
+  // page (2026-11-28).
+  if (page?.page === "main" && item(page, "Close")) {
+    await tapItem(page, "Close", 1500)
+    page = await until((p) => p.page === "none", 8000)
+    result(page?.page === "none", `«Close»: the project again, «${page?.page}»`)
+  }
   console.log(failed ? `FAIL - ${device}: the test interface is not on over USB only` : `PASS - ${device}: the test interface goes on over USB only, off from the main page`)
   process.exit(failed ? 1 : 0)
 }
