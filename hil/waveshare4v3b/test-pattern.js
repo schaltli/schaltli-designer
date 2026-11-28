@@ -7,7 +7,7 @@
 //
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/test-pattern.js --device 192.168.1.117 --port COM3
 //
-// Any board: on the round Knob and LiliGo (K1), whose touch chips report one
+// Any board: on the PaperS3 (P1) two fingers; on the round Knob and LiliGo (K1), whose touch chips report one
 // finger, one finger instead of three, and no several-held check.
 //
 // Driven over USB (hil/usb-touch.js), read over USB (`hil-ui`) and from
@@ -140,9 +140,12 @@ async function main() {
   // --- Three fingers at once, each a circle in its colour where it lies
   // Where they lay on the 4.3B (150,330 / 400,240 / 650,330), scaled to the
   // panel; one in the middle on a round board (its chip reports one).
+  // Two on the PaperS3 (P1): its chip reports two through M5Unified.
   const points = board.round
     ? [[W >> 1, H >> 1]]
-    : [[Math.round(W * 0.19), Math.round(H * 0.69)], [W >> 1, H >> 1], [Math.round(W * 0.81), Math.round(H * 0.69)]]
+    : board.paper
+      ? [[Math.round(W * 0.3), Math.round(H * 0.69)], [Math.round(W * 0.7), Math.round(H * 0.69)]]
+      : [[Math.round(W * 0.19), Math.round(H * 0.69)], [W >> 1, H >> 1], [Math.round(W * 0.81), Math.round(H * 0.69)]]
   // One finger is held by the board itself, for less than the long press:
   // held from here and lifted with hil-release it lay 2.3 s - two Python
   // starts and a snapshot - and went back to the main page (2026-11-28).
@@ -159,7 +162,7 @@ async function main() {
   if (!board.round) {
     await sleep(2000)
     page = ui()
-    result(page?.page === "test-pattern", `three fingers held 3 s do not leave it: ${page?.page}`)
+    result(page?.page === "test-pattern", `${points.length} fingers held 3 s do not leave it: ${page?.page}`)
     release(PORT)
   } else {
     await sleep(1600)

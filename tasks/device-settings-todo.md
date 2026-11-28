@@ -280,12 +280,13 @@ screen; ring moves focus, touch or key confirms.
 
 ## Phase 5 - PaperS3
 
-### P1 - Main page and test pattern, e-paper
+### P1 - Main page and test pattern, e-paper ✓
 **Description:** black on white, no motion, a full refresh per page, two
 touch points on the pattern; replaces «kein Projekt installiert» and
 `enterSetupMode()` on boot; USB taps.
-**Acceptance:** [ ] erased PaperS3: main page, no AP
-**Verification:** `hil/papers3/status-screen.js` (new)
+**Acceptance:** [x] erased PaperS3: main page, no AP - its project erased over USB; a chip erased whole, with its WiFi gone, comes with P2's first setup (it needs the keyboard)
+**Verification:** done 2026-11-28 on the PaperS3 (COM5, .118), all green: not a new `hil/papers3/` script - `hil/waveshare4v3b/status-screen.js` (no frame on e-paper, `boardOf().paper` from the DDF's `colorDepth`), `test-pattern.js` (two fingers), `hil/settings-wifi-late.js` (main page while the WiFi is held back 45 s, the project back by itself); steps `papers3-*` in test:quick. `deploy-check.js` and `live-value-redraw.js --full` green on the new firmware.
+**Built:** the settings block of the knob in `src/boards/papers3/main.cpp`, every page (P2 and P3 test the rest), drawn with `panelpainter::paper()` (black on white, a colour is only a grey there) and no frame; a new page painted clean, a change on the same page partially, the panel's idle clean-up through them too; the pattern repainted at most every 300 ms. They open with no project or no WiFi at boot and close by themselves when both are there; no credentials start the radio for the scan, no AP. MQTT wired with no broker. USB touch (two fingers) and `hil-ui`. «kein Projekt installiert», «WLAN nicht erreichbar» gone, the other German texts English (decision 12) except the hold's countdown, which P3 changes with the hold. The 10 s hold still opens the AP until P3.
 **Dependencies:** F1, F9. **Files:** `src/boards/papers3/main.cpp`, `src/boards/papers3/PanelDisplayAdapter.h`, painter, HIL. **Scope:** M.
 
 ### P2 - Pages with keyboard

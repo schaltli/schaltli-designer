@@ -88,6 +88,7 @@ const TENCODER_DEVICE = process.env.HIL_TENCODER_DEVICE || "192.168.1.58"
 // and read the page over USB (tasks/device-settings-todo.md K1).
 const WAVESHARE_PORT = process.env.HIL_WAVESHARE_PORT || "COM4"
 const TENCODER_PORT = process.env.HIL_TENCODER_PORT || "COM9"
+const PAPERS3_PORT = process.env.HIL_PAPERS3_PORT || "COM5"
 // The boards on the round firmware (schaltli-firmware src/main.cpp), which
 // leaves out the checks that firmware does not report on.
 const ROUND_FIRMWARE = new Set(["knob", "tenc"])
@@ -590,6 +591,27 @@ async function main() {
         })
       }, { quick: true })
     }
+  }
+
+  // The device settings on the PaperS3 (tasks/device-settings-todo.md P1):
+  // the main page with no project, black on white and no colour frame; the
+  // test pattern with two fingers; a WiFi missing at boot. Before the MQTT
+  // deploy check, as on the round boards (the erase takes the project).
+  for (const [script, name, what] of [
+    ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, black on white, no frame"],
+    ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, two fingers, the long press back"],
+    ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+  ]) {
+    step("papers3", async () => {
+      console.log(`
+=== papers3 ${name} (device: ${PAPERS3_DEVICE}, port: ${PAPERS3_PORT}) ===`)
+      const exitCode = await run("node", [script, "--device", PAPERS3_DEVICE, "--port", PAPERS3_PORT], { cwd: REPO_ROOT })
+      summary.push({
+        name: `papers3-${name}`,
+        status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+        detail: exitCode === 2 ? `device unreachable at ${PAPERS3_DEVICE}` : exitCode === 0 ? `${what}, at 960×540` : `exit code ${exitCode} - see output above`,
+      })
+    }, { quick: true })
   }
 
   // Separate from the orchestrator above because it covers a different code

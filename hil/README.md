@@ -261,6 +261,13 @@ too (steps `knob-*` and `tenc-*`): no colour frame there, one finger on the
 pattern (their touch chips report one). `boardOf` says `round` from the
 DDF's `screen.shape`.
 
+On the PaperS3 (COM5, `HIL_PAPERS3_PORT`) `status-screen.js`,
+`test-pattern.js` and `settings-wifi-late.js` run as steps `papers3-*`: its
+settings are black on white with no colour frame (`boardOf` says `paper`
+from the DDF's `colorDepth`), two fingers on the pattern. `/snapshot.bmp`
+reads the canvas, so the pattern's colours are checked there as on any board;
+the glass shows them as greys.
+
 `hil/settings-wifi-late.js` (steps `knob-settings-wifi-late`,
 `tenc-settings-wifi-late`) restarts a board with its WiFi held back
 (`/api/debug?set=latewifi=<s>`, longer than the boot waits) and checks the

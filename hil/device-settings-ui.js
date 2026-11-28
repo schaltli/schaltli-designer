@@ -176,7 +176,10 @@ async function boardOf(device) {
   const { loadDdf } = require("./conformance/ddf")
   const ddf = await loadDdf(device)
   const { width, height } = ddf.screen
-  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", empty: [width - 40, height - 40] }
+  // `paper`: an e-paper panel (the PaperS3, P1), told by its DDF's few
+  // greys - black on white, no colour frame either.
+  const paper = /^(1|2|4)bit$/.test(ddf.screen.colorDepth ?? "")
+  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", paper, empty: [width - 40, height - 40] }
 }
 
 // The smoke test's six screens (hil/waveshare/fixtures/smoke-test.zip) as the

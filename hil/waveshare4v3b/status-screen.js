@@ -5,8 +5,9 @@
 // the colour frame round all four edges - and the MQTT line turns red when
 // the broker cannot be reached and green again when it can.
 //
-// Any board: the 4" (F10), and the round Knob and LiliGo (K1), which have no
-// colour frame - there the page is checked white just inside the edge.
+// Any board: the 4" (F10), the round Knob and LiliGo (K1) and the PaperS3
+// (P1), which have no colour frame - there the page is checked white just
+// inside the edge.
 //
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/status-screen.js --device 192.168.1.117 --port COM3
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/status-screen.js --device 192.168.1.114 --port COM4
@@ -132,10 +133,11 @@ async function main() {
   // --- What it looks like: the colour frame, the white page inside
   const r = await fetch(`${BASE}/snapshot.bmp`, { signal: AbortSignal.timeout(30000) })
   const bmp = Buffer.from(await r.arrayBuffer())
-  if (board.round) {
-    // No frame on a round screen (deviceui::frameBand): the page white to its edge.
+  if (board.round || board.paper) {
+    // No frame on a round screen (deviceui::frameBand) nor on e-paper, whose
+    // bars would be greys (P1): the page white to its edge.
     result(near(pixelOf(bmp, 3, H >> 1), [255, 255, 255]) && near(pixelOf(bmp, W >> 1, 3), [255, 255, 255]),
-      "no frame on the round screen, the page white to its edge")
+      `no frame on the ${board.round ? "round screen" : "e-paper"}, the page white to its edge`)
   } else {
   const bars = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255], [255, 255, 255], [0, 0, 0]]
   // deviceui::frameBand(w, h): max(4, min(w, h) / 60); a bar six bands
