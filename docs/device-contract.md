@@ -1657,8 +1657,9 @@ its own, drawn by its firmware; a project only opens it and may guard it.
 - **`settingsPin`** at the root of `project.json`: 4 to 6 digits as a
   string, absent for none (lib/device-settings.ts `exportedSettingsPin`).
   The device keeps the PIN of the installed project; a project without one
-  removes it. With a PIN, the settings, the setup hold and the device's web
-  page ask for it on a number pad; three wrong lock the entry for a minute.
+  removes it. With a PIN, the settings ask for it on a number pad before
+  they open, however they open; three wrong lock the entry for a minute
+  (not undone by closing and opening again).
   A device with no project has no PIN.
 - **`open-device-settings`** (§5) opens the settings; `goto-setup-mode` is
   the same action under its old id.

@@ -105,9 +105,11 @@ added on 2026-11-27, 14 and 15 the same day.
    why it stays a one-finger hold.
 8. **The PIN belongs to the project.** A field «Settings PIN» in the
    project's properties, 4 to 6 digits, empty for none.
-   - The device takes it with every deploy. With a PIN set, the settings,
-     the hold and the device's web page ask for it first, on a number
-     pad.
+   - The device takes it with every deploy. With a PIN set, the settings
+     ask for it first, on a number pad, however they open (the hold, the
+     button, by themselves). No web page asks for it (2026-11-28): with the
+     access point gone a board has none in normal use, and the test
+     interface has its own password and goes on over USB only (decision 15).
    - Three wrong PINs lock the entry for a minute.
    - A device without a project has no PIN: first setup is always free.
    - Whoever forgot the PIN looks it up in the designer, or deploys the

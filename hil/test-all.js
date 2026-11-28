@@ -1188,6 +1188,25 @@ async function main() {
     })
   }, { quick: true })
 
+  // The settings PIN (tasks/device-settings-todo.md F9): asked first, three
+  // wrong lock it a minute, the right one opens them, a project without one
+  // removes it. About two minutes, one of them the lock.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b settings PIN (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/settings-pin.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-pin",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "asked first, locked after three wrong (also when reopened), the right one after the minute, gone with a project without one"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.

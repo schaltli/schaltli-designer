@@ -207,8 +207,14 @@ same release). Conformance: the icon-only specimen carries the action.
 settings, the hold and the device's web page ask for it on a number pad;
 three wrong lock a minute.
 **Acceptance:**
-- [ ] PIN asked, refused three times, locked, accepted after the minute
-- [ ] a project without PIN deployed over one with: no PIN
+- [x] PIN asked, refused three times, locked, accepted after the minute
+- [x] a project without PIN deployed over one with: no PIN
+**Done 2026-11-28:** the PIN is read with the project (`ProjectConfig::
+settingsPin`), not copied to NVS: the same behaviour - a deploy without one
+removes it, no project means no PIN - with one copy fewer to keep right.
+No web page asks for it: none is left in normal use (spec decision 8 as
+amended). The lock is in RAM: a restart ends it, which costs a guest a
+restart of half a minute per three tries.
 **Verification:** `hil/waveshare4v3b/settings-pin.js` (new)
 **Dependencies:** F8, D2. **Files:** `src/boards/rgbpanel/main.cpp`, `src/project/ProjectInstaller.cpp`, `src/TestInterfaceServer.cpp`, HIL. **Scope:** M.
 
