@@ -1161,91 +1161,46 @@ async function main() {
     `"${idleScreenWas}"`,
   )
 
-  // --- the setup portal's config page ------------------------------------
+  // --- the device settings from the hold ---------------------------------
   //
-  // Last, and on purpose: reaching it means putting the device into setup
-  // mode, which stops the test interface every check above depends on. The
-  // way back is POST /api/exit-setup (a restart); if that ever failed, the
-  // portal's own 2-minute no-client auto-reset still recovers the device.
-  //
-  // Worth the trouble because the Device tab lives on this page and nothing
-  // else can see it. The form itself is shared with /settings
-  // (DeviceSettingsHTML.h) and is asserted above, so what is checked here is
-  // what only this page has: that the three tabs exist and that the Device
-  // pane is a sibling of the other two, inside the card.
-  //
-  // That last one is not a formality. The pane was first spliced in after
-  // .container's own closing </div>, so it rendered full-width outside the
-  // card while every string-level check passed - the page contained
-  // everything it was supposed to, in the wrong place. Only looking at it
-  // caught that, and an ordering assertion is what makes looking unnecessary
-  // next time.
-  console.log("\n--- setup portal config page ---")
-
-  // The reserved hold gesture is the only way in from here. Held well above
-  // the setup screen's own cancel band, which sits under the QR code: a
-  // release inside it restarts the device immediately, which on the first
-  // attempt looked exactly like the portal refusing to come up.
+  // Last, as the setup portal's page was before it (until 2026-11-28): the
+  // five-second hold opens the device settings now, not an access point
+  // (designer docs/2026-11-18-device-settings.md decisions 1 and 7;
+  // tasks/device-settings-todo.md K1). The smoke project has no «Open device
+  // settings» button, so the hold is its way in. The test interface keeps
+  // running through it - no access point takes the radio - and «Close» goes
+  // back to the project. The page is read with ?set=settings, what hil-ui
+  // says over USB.
+  console.log("\n--- the device settings from the hold ---")
   const holdStart = Date.now()
-  while (Date.now() - holdStart < 9000) {
-    try {
-      await postFast("/api/touch", "x=180&y=50&down=1")
-    } catch {
-      break // the test interface went down - that is setup mode starting
-    }
+  while (Date.now() - holdStart < 6500) {
+    await postFast("/api/touch", "x=180&y=50&down=1").catch(() => {})
     await sleep(150)
   }
-
-  let portal = ""
-  for (let i = 0; i < 30 && !portal.includes("Schaltli Setup"); i++) {
-    await sleep(1000)
-    portal = curl(["-s", "-m", "5", `http://${ip}/`], { allowFailure: true }).toString()
+  await postFast("/api/touch", "x=180&y=50&down=0").catch(() => {})
+  await sleep(1000)
+  const shownSettings = () => {
+    const text = curl(["-s", "-m", "10", `http://${ip}/api/debug?set=settings`], { allowFailure: true }).toString()
+    try {
+      return JSON.parse(text)
+    } catch {
+      return { page: text.trim() || "nothing" }
+    }
   }
-  check("the setup portal serves its config page", portal.includes("Schaltli Setup"), `${portal.length} bytes`)
-
-  check(
-    "every placeholder was substituted",
-    portal.length > 0 && !portal.includes("{{"),
-    "no {{...}} left in the served page",
-  )
-  check(
-    "it has all three tab buttons",
-    portal.includes("switchTab('wifi')") && portal.includes("switchTab('mqtt')") &&
-      portal.includes("switchTab('device')"),
-  )
-  check(
-    "the Device pane carries the shared form",
-    portal.includes('id="dsOff"') && portal.includes('id="dsIdle"') &&
-      portal.includes("deviceSettingsLoad"),
-  )
-
-  const iWifi = portal.indexOf('id="wifi-tab"')
-  const iMqtt = portal.indexOf('id="mqtt-tab"')
-  const iDevice = portal.indexOf('id="device-tab"')
-  const iCancel = portal.indexOf("Finish and restart")
-  check(
-    "the Device pane sits with the other panes, inside the card",
-    iWifi > 0 && iWifi < iMqtt && iMqtt < iDevice && iDevice < iCancel,
-    `wifi ${iWifi} < mqtt ${iMqtt} < device ${iDevice} < cancel ${iCancel}`,
-  )
-
-  // The portal serves the settings endpoint too, so the tab can fill itself
-  // in a mode where the test interface is not running.
-  const portalSettings = JSON.parse(
-    curl(["-s", "-m", "10", `http://${ip}/api/device-settings`], { allowFailure: true }).toString() || "{}",
-  )
-  check(
-    "the portal answers /api/device-settings with the project's screens",
-    Array.isArray(portalSettings.screens) && portalSettings.screens.length === fixtureScreens.length,
-    JSON.stringify(portalSettings.screens),
-  )
-
-  curl(["-s", "-m", "10", "-X", "POST", `http://${ip}/api/exit-setup`], { allowFailure: true })
-  const backUp = await waitForDevice(60000)
-  check("the device leaves setup mode again", backUp, "POST /api/exit-setup")
-  if (!backUp) {
-    console.log("  the portal's 2-minute no-client auto-reset should recover it shortly")
+  let page = shownSettings()
+  check("the hold opens the device settings, on their main page", page.page === "main", page.page)
+  check("the test interface still answers: no access point", readDebug().settingsOpen === true)
+  check("«Close» is there: a project to go back to", page.items?.some((i) => i.label === "Close"))
+  const close = page.items?.find((i) => i.label === "Close")
+  if (close) {
+    const cx = close.x + Math.floor(close.w / 2), cy = close.y + Math.floor(close.h / 2)
+    await postFast("/api/touch", `x=${cx}&y=${cy}&down=1`).catch(() => {})
+    await sleep(150)
+    await postFast("/api/touch", `x=${cx}&y=${cy}&down=0`).catch(() => {})
+    await sleep(1200)
   }
+  page = shownSettings()
+  check("«Close» goes back to the project", page.page === "none" && readDebug().settingsOpen === false, page.page)
 
   fs.rmSync(TMP, { force: true })
   fs.rmSync(TMP + ".panel", { force: true })

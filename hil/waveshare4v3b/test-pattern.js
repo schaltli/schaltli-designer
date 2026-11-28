@@ -7,6 +7,9 @@
 //
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/test-pattern.js --device 192.168.1.117 --port COM3
 //
+// Any board: on the round Knob and LiliGo (K1), whose touch chips report one
+// finger, one finger instead of three, and no several-held check.
+//
 // Driven over USB (hil/usb-touch.js), read over USB (`hil-ui`) and from
 // /snapshot.bmp. A board with a project has its project erased over USB first
 // (hil/usb-erase.js): the status screen is where the pattern opens from.
@@ -135,10 +138,17 @@ async function main() {
   result(!page.items.some((i) => i.label.startsWith("box ")), "no boxes of the old built-in project any more")
 
   // --- Three fingers at once, each a circle in its colour where it lies
-  // Where they lay on the 4.3B (150,330 / 400,240 / 650,330), scaled to the panel.
-  const points = [[Math.round(W * 0.19), Math.round(H * 0.69)], [W >> 1, H >> 1], [Math.round(W * 0.81), Math.round(H * 0.69)]]
-  touch(PORT, points)
-  await sleep(700)
+  // Where they lay on the 4.3B (150,330 / 400,240 / 650,330), scaled to the
+  // panel; one in the middle on a round board (its chip reports one).
+  const points = board.round
+    ? [[W >> 1, H >> 1]]
+    : [[Math.round(W * 0.19), Math.round(H * 0.69)], [W >> 1, H >> 1], [Math.round(W * 0.81), Math.round(H * 0.69)]]
+  // One finger is held by the board itself, for less than the long press:
+  // held from here and lifted with hil-release it lay 2.3 s - two Python
+  // starts and a snapshot - and went back to the main page (2026-11-28).
+  if (board.round) hold(PORT, ...points[0], 1700)
+  else touch(PORT, points)
+  await sleep(board.round ? 250 : 700)
   bmp = await snapshot()
   points.forEach(([x, y], i) => {
     // The ring is three pixels wide inside the radius.
@@ -146,10 +156,14 @@ async function main() {
     result(ring.some((p) => near(p, FINGERS[i], 30)), `finger ${i + 1} at ${x},${y}: its circle in its colour (${ring.map(show).join(" ")})`)
   })
   // Held well past the long press, three fingers do not leave it.
-  await sleep(2000)
-  page = ui()
-  result(page?.page === "test-pattern", `three fingers held 3 s do not leave it: ${page?.page}`)
-  release(PORT)
+  if (!board.round) {
+    await sleep(2000)
+    page = ui()
+    result(page?.page === "test-pattern", `three fingers held 3 s do not leave it: ${page?.page}`)
+    release(PORT)
+  } else {
+    await sleep(1600)
+  }
   await sleep(400)
 
   // --- A tap stays, a long press goes back

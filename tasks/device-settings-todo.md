@@ -247,14 +247,16 @@ and `test-interface.js reset` take the done erase or reset as done.
 
 ## Phase 4 - knob and T-Encoder Pro
 
-### K1 - Main page and test pattern, round
+### K1 - Main page and test pattern, round ✓
 **Description:** painter through `CanvasPresenter`, round layout, one
 touch point on the pattern; `WiFiSupervisor` replaces the blocking 30 s
 connect and the AP on failure; USB taps.
 **Acceptance:**
-- [ ] erased knob: main page, no AP; WiFi off at the router: main page, project back when it returns
-**Verification:** `hil/tencoder/status-screen.js` and the knob equivalent (new)
-**Dependencies:** F1, F9. **Files:** `src/main.cpp`, `src/CanvasDisplayAdapter.*`, `src/settings/CanvasPainter.h`, HIL. **Scope:** M.
+- [x] a knob with no project: main page, no AP (LittleFS erased over USB); with no WiFi credentials at all the same path opens them (`WiFi.mode(WIFI_STA)`, no AP) - run end to end from an erased chip in K2's first setup
+- [x] WiFi missing at boot (held back 45 s, the stand-in for the router off): main page, «Connecting to …», not on the network; the project back by itself when it comes
+**Verification:** done 2026-11-28 on the Knob (COM4, .114) and the LiliGo (COM9, .58), both green: `hil/waveshare4v3b/status-screen.js` and `test-pattern.js` made round-aware (no frame, one finger held by the board for less than the long press), new `hil/settings-wifi-late.js` (`?set=latewifi` on the knob firmware too); steps `knob-*`, `tenc-*` in test:quick, before the MQTT deploy check (the erase takes the recovery copy, that deploy leaves a new one). `test/test_device_ui`: round main page inside the circle, the worst case (no project, test interface on, a long version) too. `hil/waveshare/verify-smoke-test.js`: its last section was the setup portal reached by the hold; now the hold opens the device settings, the test interface keeps answering, «Close» goes back (`?set=settings` returns the page as `hil-ui` does). MQTT deploy check and the knob's smoke test green on the new firmware.
+**Built:** the knob's `main.cpp` got the rgbpanel boards' settings code (all pages - WiFi, MQTT, Display, PIN, test interface line - since it is the same core; K2 and K3 test them on the round screen), the hold and both action ids open them (K3 tests it), values and motion wait while they are open. No `CanvasPainter.h`: the knob's canvas is a `ClippedCanvas16` too, so `PanelPainter.h` and `TestPattern.h` draw it unchanged. The round main page has a layout of its own (`layoutMainRound`): each row as wide as the circle at its height, the name alone (the IP is in «WiFi»), a long text on two lines (`Item::lines`) - the LiliGo's smallest DDF face is 13 px against the knob's 8, and the square inside the circle had cut three lines. The knob's own WiFi supervision (2026-08) is now `WiFiSupervisor`, with its `/api/debug` counters kept.
+**Dependencies:** F1, F9. **Files:** `src/main.cpp`, `src/settings/DeviceUi.*`, `src/settings/PanelPainter.h`, `src/WiFiSupervisor.h`, HIL. **Scope:** M.
 
 ### K2 - Pages with keyboard, ring and key
 **Description:** WiFi, MQTT, Display with the keyboard on the round

@@ -84,6 +84,10 @@ const PAPERS3_DEVICE = process.env.HIL_PAPERS3_DEVICE || "192.168.1.118"
 // knob's smoke fixture and layout screens are the knob's. Its inputs are
 // checked by hand (hil/tencoder/input-check.js), nobody turns a ring here.
 const TENCODER_DEVICE = process.env.HIL_TENCODER_DEVICE || "192.168.1.58"
+// The round boards' USB ports, for the device settings' scripts, which tap
+// and read the page over USB (tasks/device-settings-todo.md K1).
+const WAVESHARE_PORT = process.env.HIL_WAVESHARE_PORT || "COM4"
+const TENCODER_PORT = process.env.HIL_TENCODER_PORT || "COM9"
 // The boards on the round firmware (schaltli-firmware src/main.cpp), which
 // leaves out the checks that firmware does not report on.
 const ROUND_FIRMWARE = new Set(["knob", "tenc"])
@@ -550,6 +554,31 @@ async function main() {
     }
     summary.push({ name: `${board.name}-layout`, status: ok ? "PASS" : "FAIL", detail, report: `hil/${board.report}/index.html` })
   })
+
+  // The device settings on the round boards (tasks/device-settings-todo.md
+  // K1): the status screen with no project (erased over USB), the test
+  // pattern with one finger, and a WiFi missing at boot - the settings, no
+  // access point, the project back when it comes. Before the MQTT deploy
+  // check below: the erase takes the recovery copy with the project, and that
+  // deploy leaves a new one for the next run's verify-smoke-test.js.
+  for (const [lane, device, port, label] of [["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "360×360"], ["tenc", TENCODER_DEVICE, TENCODER_PORT, "390×390"]]) {
+    for (const [script, name, what] of [
+      ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, round"],
+      ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, one finger, the long press back"],
+      ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+    ]) {
+      step(lane, async () => {
+        console.log(`
+=== ${lane} ${name} (device: ${device}, port: ${port}) ===`)
+        const exitCode = await run("node", [script, "--device", device, "--port", port], { cwd: REPO_ROOT })
+        summary.push({
+          name: `${lane}-${name}`,
+          status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+          detail: exitCode === 2 ? `device unreachable at ${device}` : exitCode === 0 ? `${what}, at ${label}` : `exit code ${exitCode} - see output above`,
+        })
+      }, { quick: true })
+    }
+  }
 
   // Separate from the orchestrator above because it covers a different code
   // path entirely: the orchestrator installs projects over HTTP

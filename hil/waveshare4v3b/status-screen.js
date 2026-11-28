@@ -5,7 +5,11 @@
 // the colour frame round all four edges - and the MQTT line turns red when
 // the broker cannot be reached and green again when it can.
 //
+// Any board: the 4" (F10), and the round Knob and LiliGo (K1), which have no
+// colour frame - there the page is checked white just inside the edge.
+//
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/status-screen.js --device 192.168.1.117 --port COM3
+//   node -r ./hil/device-auth.js hil/waveshare4v3b/status-screen.js --device 192.168.1.114 --port COM4
 //
 // It erases the board's project over USB (hil/usb-erase.js) - a later suite
 // installs whatever it needs - and moves the board to an unreachable broker
@@ -114,7 +118,9 @@ async function main() {
   result(page?.page === "main", `the settings' main page is open: ${page?.page}`)
   result(!!item(page, "Schaltli is running"), "«Schaltli is running»")
   result(!!item(page, "No project yet - build a screen in the designer and deploy it."), "what to do with no project")
-  result(page?.items.some((i) => i.kind === "text" && i.label.endsWith(` - ${DEVICE}`)), "its name and IP")
+  // On a round screen the name stands alone; its IP is in the WiFi entry (K1).
+  result(page?.items.some((i) => i.kind === "text" && (board.round ? i.label.startsWith(`${board.deviceId}-`) : i.label.endsWith(` - ${DEVICE}`))),
+    board.round ? "its name" : "its name and IP")
   const wifi = item(page, "WiFi")
   result(wifi?.detailTone === "good" && wifi.detail.endsWith(` - ${DEVICE}`), `WiFi green with its IP: «${wifi?.detail}»`)
   const mqtt = item(page, "MQTT")
@@ -126,6 +132,11 @@ async function main() {
   // --- What it looks like: the colour frame, the white page inside
   const r = await fetch(`${BASE}/snapshot.bmp`, { signal: AbortSignal.timeout(30000) })
   const bmp = Buffer.from(await r.arrayBuffer())
+  if (board.round) {
+    // No frame on a round screen (deviceui::frameBand): the page white to its edge.
+    result(near(pixelOf(bmp, 3, H >> 1), [255, 255, 255]) && near(pixelOf(bmp, W >> 1, 3), [255, 255, 255]),
+      "no frame on the round screen, the page white to its edge")
+  } else {
   const bars = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255], [255, 255, 255], [0, 0, 0]]
   // deviceui::frameBand(w, h): max(4, min(w, h) / 60); a bar six bands
   // long. Every whole bar along the top; down the left all but the last.
@@ -140,6 +151,7 @@ async function main() {
   result(left === lefts, `the left edge's bars in their order: ${left}/${lefts}`)
   // Just inside the frame, in the margin no item reaches.
   result(near(pixelOf(bmp, band + 3, H >> 1), [255, 255, 255]), "the page inside the frame is white")
+  }
   // Every line whole: a text too wide for its box is drawn smaller, not cut
   // (settings/PanelPainter.h drawText) - so nothing of it reaches the box's
   // right edge. On the 4"'s 480 px the name and IP were cut mid-address

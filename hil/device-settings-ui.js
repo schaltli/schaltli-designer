@@ -99,12 +99,44 @@ const middle = (i) => [i.x + Math.floor(i.w / 2), i.y + Math.floor(i.h / 2)]
 // device id (a project installs only with it) and its panel. `empty` is a
 // spot outside the 360×360 smoke-test project the scripts install, where a
 // hold is a hold and nothing else - the 4.3B's 800×480 and the 4"'s 480×480
-// alike (tasks/device-settings-todo.md F10).
+// alike (tasks/device-settings-todo.md F10). `round`: the Knob and the
+// LiliGo, whose settings sit in the square inside the circle and have no
+// colour frame (K1).
 async function boardOf(device) {
   const { loadDdf } = require("./conformance/ddf")
   const ddf = await loadDdf(device)
   const { width, height } = ddf.screen
-  return { deviceId: ddf.deviceId, width, height, empty: [width - 40, height - 40] }
+  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", empty: [width - 40, height - 40] }
 }
 
-module.exports = { forPort, item, middle, sleep, boardOf }
+// The smoke test's six screens (hil/waveshare/fixtures/smoke-test.zip) as the
+// board's project, `mutate(project)` applied first; resolves once the board
+// is back with it after the restart an install ends with.
+async function installSmokeProject(base, deviceId, mutate = null) {
+  const fs = require("fs")
+  const path = require("path")
+  const JSZip = require("jszip")
+  const zip = await JSZip.loadAsync(fs.readFileSync(path.join(__dirname, "waveshare", "fixtures", "smoke-test.zip")))
+  const project = JSON.parse(await zip.file("project.json").async("string"))
+  project.deviceId = deviceId
+  if (mutate) mutate(project)
+  zip.file("project.json", JSON.stringify(project))
+  const form = new FormData()
+  form.append("file", new Blob([await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" })]), "smoke.zip")
+  const res = await fetch(`${base}/api/project`, { method: "POST", body: form, signal: AbortSignal.timeout(120000) })
+  if (!res.ok) throw new Error(`the project was refused: ${res.status} ${(await res.text()).slice(0, 120)}`)
+  await sleep(8000)
+  const deadline = Date.now() + 120000
+  for (;;) {
+    try {
+      const s = await (await fetch(`${base}/api/device-settings`, { signal: AbortSignal.timeout(5000) })).json()
+      if (s.screens?.some((x) => x.id === "screen-6")) break
+    } catch {}
+    if (Date.now() > deadline) throw new Error("the board did not come back with the project")
+    await sleep(3000)
+  }
+  await sleep(3000)
+  return project
+}
+
+module.exports = { forPort, item, middle, sleep, boardOf, installSmokeProject }

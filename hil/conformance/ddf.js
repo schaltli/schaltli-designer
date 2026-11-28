@@ -107,6 +107,7 @@ function shape(deviceJson, fonts, testInterface, origin, zipBase64) {
       width: screen.width,
       height: screen.height,
       colorDepth: screen.colorDepth || "24bit",
+      shape: screen.shape || "rectangle",
     },
     supportedObjectTypes,
     supportedFeatures: deviceJson.supportedFeatures || [],

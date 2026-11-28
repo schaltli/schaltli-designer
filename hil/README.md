@@ -255,6 +255,19 @@ board's device id and panel size from its DDF (`boardOf` in
 run on the 4.3B (COM3) and the 4" (COM10, `HIL_WAVESHARE_4_PORT`), steps
 `4v3b-*` and `ws4-*`.
 
+On the round boards - the Knob (COM4, `HIL_WAVESHARE_PORT`) and the LiliGo
+(COM9, `HIL_TENCODER_PORT`) - `status-screen.js` and `test-pattern.js` run
+too (steps `knob-*` and `tenc-*`): no colour frame there, one finger on the
+pattern (their touch chips report one). `boardOf` says `round` from the
+DDF's `screen.shape`.
+
+`hil/settings-wifi-late.js` (steps `knob-settings-wifi-late`,
+`tenc-settings-wifi-late`) restarts a board with its WiFi held back
+(`/api/debug?set=latewifi=<s>`, longer than the boot waits) and checks the
+settings' main page shows meanwhile, no access point, and that the project
+comes back by itself with the WiFi - the stand-in for a router switched off.
+Any board with that hook; the 4.3B has had it since 2026-09-14.
+
 ### Touch over USB
 
 A finger on a board through its serial port, with no network and no
