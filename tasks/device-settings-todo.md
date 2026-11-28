@@ -191,8 +191,14 @@ HIL already switched on over USB. Handbook (verbindungen.md
 settings; the 5 s hold only in a project without the action; DDF feature
 `device-settings`.
 **Acceptance:**
-- [ ] button opens the settings; hold does nothing in that project
-- [ ] in a project without the button the hold opens them
+- [x] button opens the settings; hold does nothing in that project
+- [x] in a project without the button the hold opens them
+**Done 2026-11-28:** the loader marks a project whose actions (any button,
+key, energy node) open the settings; the hold and its countdown only where
+none does. While open over a project, values wait and the motions (energy,
+needles, camera, pulses, pull tabs) pause, as with the keyboard; closing
+draws it all. The 4.3B DDF declares `device-settings` (before F9's PIN -
+same release). Conformance: the icon-only specimen carries the action.
 **Verification:** `hil/waveshare4v3b/settings-open.js` (new); conformance specimen for the action in `hil/conformance/specimens.js`
 **Dependencies:** F7, D1, D3. **Files:** `src/boards/rgbpanel/main.cpp`, `src/boards/waveshare4v3b/ddf_zip.h` (regenerated, memory «DDF-Header von Hand»), HIL. **Scope:** S.
 

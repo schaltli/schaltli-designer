@@ -1169,6 +1169,25 @@ async function main() {
     })
   }, { quick: true })
 
+  // Opened from the project (tasks/device-settings-todo.md F8): the DDF
+  // declares device-settings; «Open device settings» and the old
+  // goto-setup-mode open them; the hold only in a project with neither.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b settings opened from the project (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/settings-open.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-open",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "the button opens them (both ids), the hold does nothing there; with no button the hold opens them"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Touch over USB (tasks/device-settings-todo.md F2): a tap over the serial
   // port comes down and up where /api/touch's does, five fingers hold, a
   // release lifts them - how HIL drives a first setup, before any network.

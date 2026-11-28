@@ -896,9 +896,12 @@ const SPECIMENS = {
           // Beside it, a button with an icon and no text: the icon alone,
           // centred and large (designer lib/button-shape.ts isIconOnlyButton,
           // 2026-11-27). The designer exports clipW 0, so a device draws no
-          // label - not «Button» over the icon.
+          // label - not «Button» over the icon. Its action opens the device
+          // settings, as the starter's gear does (docs/2026-11-18-device-
+          // settings.md decision 6): a project with it installs and draws
+          // like any other. Not tapped here - settings-open.js taps one.
           { ...button("button-outlined", 2, { text: "Licht", buttonStyle: "outlined" }), width: c.square.width - h - gap },
-          { ...button("button-icon", 2, { text: "", buttonStyle: "tonal", iconAssetId: RING.id }), x: c.square.x + c.square.width - h, width: h },
+          { ...button("button-icon", 2, { text: "", buttonStyle: "tonal", iconAssetId: RING.id, action: { type: "open-device-settings" } }), x: c.square.x + c.square.width - h, width: h },
         ],
       };
     },
