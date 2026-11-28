@@ -289,9 +289,10 @@ touch points on the pattern; replaces «kein Projekt installiert» and
 **Built:** the settings block of the knob in `src/boards/papers3/main.cpp`, every page (P2 and P3 test the rest), drawn with `panelpainter::paper()` (black on white, a colour is only a grey there) and no frame; a new page painted clean, a change on the same page partially, the panel's idle clean-up through them too; the pattern repainted at most every 300 ms. They open with no project or no WiFi at boot and close by themselves when both are there; no credentials start the radio for the scan, no AP. MQTT wired with no broker. USB touch (two fingers) and `hil-ui`. «kein Projekt installiert», «WLAN nicht erreichbar» gone, the other German texts English (decision 12) except the hold's countdown, which P3 changes with the hold. The 10 s hold still opens the AP until P3.
 **Dependencies:** F1, F9. **Files:** `src/boards/papers3/main.cpp`, `src/boards/papers3/PanelDisplayAdapter.h`, painter, HIL. **Scope:** M.
 
-### P2 - Pages with keyboard
-**Acceptance:** [ ] erased PaperS3 to WiFi and broker through the settings alone
-**Verification:** `hil/papers3/settings-wifi-mqtt.js` (new)
+### P2 - Pages with keyboard ✓
+**Acceptance:** [x] erased PaperS3 to WiFi and broker through the settings alone
+**Verification:** done 2026-11-28 on the PaperS3 (COM5, .118), all green: `hil/waveshare4v3b/first-setup.js --device-id m5stack-papers3` (chip erased, factory image, WiFi and broker typed, a deploy over MQTT), `settings-wifi.js`, `settings-mqtt.js`; steps `papers3-settings-wifi`, `-mqtt` in test:quick, `papers3-first-setup` armed. A key from tap to glass 222 ms (the whole canvas, partially). The Display page's script opens the settings by the hold, which on this board opened the AP until P3: it runs there. `test/test_device_ui`: the Display page with `goesDark` off.
+**Built:** P1 brought the pages. The Display page on a display that never goes dark (`DisplayForm::goesDark`): «Keyboard» alone - e-paper keeps its picture, so «Display off after» and «Start screen» (where a dark display goes back to) would do nothing on it. `factory-flash/run.js`: `read_mac` and `erase_flash` stay in the bootloader (`--after no_reset`), and a write whose hash was verified counts as written - the PaperS3's USB re-enumerates on the reset, and pySerial failed the calls after the chip had done them (it was left erased once, then written by the rerun).
 **Dependencies:** P1. **Scope:** M.
 
 ### P3 - Opened from the project, PIN, test interface line (hold: 10 s, top-left quarter)

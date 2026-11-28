@@ -162,7 +162,10 @@ step("image", true, `${imageName} (${(image.length / 1048576).toFixed(2)} MB, ma
 // the hardware can settle - all three boards are ESP32-S3 - so a cable in some
 // other chip stops here rather than after a board fails to boot. No --chip, so
 // esptool says what it really found instead of being told what to expect.
-const identity = run([esptool, "--port", port, "read_mac"], `asking ${port} what it is`)
+// Left in the bootloader (--after no_reset), the erase comes next anyway: a
+// reset here re-enumerates the PaperS3's USB, and pySerial then failed the
+// call after the chip had answered (2026-11-28).
+const identity = run([esptool, "--port", port, "--after", "no_reset", "read_mac"], `asking ${port} what it is`)
 const chip = ((identity.output.match(/^Chip is (.+)$/m) || [])[1] || "").trim()
 const mac = ((identity.output.match(/^MAC: (.+)$/m) || [])[1] || "").trim()
 if (!identity.ok) {
@@ -180,7 +183,7 @@ step("chip", true, `${chip}, MAC ${mac}`)
 
 // --- 3. erase -------------------------------------------------------------
 // Everything after this depends only on what this script writes.
-const erased = run([esptool, "--chip", "esp32s3", "--port", port, "erase_flash"], `erasing ${port} completely`)
+const erased = run([esptool, "--chip", "esp32s3", "--port", port, "--after", "no_reset", "erase_flash"], `erasing ${port} completely`)
 if (!step("erase_flash", erased.ok, erased.ok ? "the chip is now as empty as a new one" : "see the output above")) {
   finish("fail", "the chip could not be erased - is the port right, and is anything else using it?")
 }
@@ -190,7 +193,11 @@ const written = run(
   [esptool, "--chip", "esp32s3", "--port", port, "--baud", "921600", "write_flash", "0x0", imageName],
   `writing the factory image at 0x0`,
 )
-if (!step("write_flash", written.ok, written.ok ? "one file at 0x0" : "see the output above")) {
+// The reset after it boots the image; on the PaperS3 it re-enumerates the
+// USB and pySerial fails the call once the image is written and verified -
+// written all the same.
+const writtenOk = written.ok || /Hash of data verified/.test(written.output)
+if (!step("write_flash", writtenOk, writtenOk ? "one file at 0x0" : "see the output above")) {
   finish("fail", "the image could not be written")
 }
 

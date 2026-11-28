@@ -601,6 +601,9 @@ async function main() {
     ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, black on white, no frame"],
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, two fingers, the long press back"],
     ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+    // P2: the WiFi and MQTT pages, typed on its keyboard.
+    ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "a wrong password kept the old network, with none back through the page"],
+    ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "a broker out of reach not taken, one set through the page"],
   ]) {
     step("papers3", async () => {
       console.log(`
@@ -2179,13 +2182,15 @@ async function main() {
   // The same first setup on the round boards (tasks/device-settings-todo.md
   // K2), by the ring alone: the knob confirms with a tap beside the items,
   // the T-Encoder Pro with its key. Armed as the 4.3B's.
+  // The PaperS3 too (P2), by taps.
   for (const [lane, device, port, deviceId, ring] of [
     ["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "waveshare-knob-1v8", "tap"],
     ["tenc", TENCODER_DEVICE, TENCODER_PORT, "lilygo-t-encoder-pro", "key"],
+    ["papers3", PAPERS3_DEVICE, PAPERS3_PORT, "m5stack-papers3", null],
   ]) {
     step(lane, async () => {
       console.log(`
-=== ${lane} first setup from an erased chip, by the ring (device: ${device}, port: ${port}) ===`)
+=== ${lane} first setup from an erased chip${ring ? ", by the ring" : ""} (device: ${device}, port: ${port}) ===`)
       if (process.env.SCHALTLI_FIRST_SETUP !== "1" || !process.env.SCHALTLI_FIRST_SETUP_BROKER) {
         console.warn(`SKIPPED - destructive: set SCHALTLI_FIRST_SETUP=1 and SCHALTLI_FIRST_SETUP_BROKER=<host:port> to run it`)
         summary.push({ name: `${lane}-first-setup`, status: "SKIPPED", detail: `not armed (erases the ${lane})` })
@@ -2193,7 +2198,7 @@ async function main() {
       }
       const exitCode = await run(
         "node",
-        ["hil/waveshare4v3b/first-setup.js", "--device", device, "--port", port, "--device-id", deviceId, "--ring", ring, "--broker", process.env.SCHALTLI_FIRST_SETUP_BROKER],
+        ["hil/waveshare4v3b/first-setup.js", "--device", device, "--port", port, "--device-id", deviceId, ...(ring ? ["--ring", ring] : []), "--broker", process.env.SCHALTLI_FIRST_SETUP_BROKER],
         { cwd: REPO_ROOT, env: { ...process.env, SCHALTLI_FACTORY_FLASH: "1" } },
       )
       summary.push({
@@ -2203,7 +2208,7 @@ async function main() {
           exitCode === 2
             ? "skipped - see output above"
             : exitCode === 0
-              ? "erased chip to WiFi, broker and project by the ring alone, no access point"
+              ? `erased chip to WiFi, broker and project${ring ? " by the ring alone" : ""}, no access point`
               : `exit code ${exitCode} - see output above`,
       })
     })

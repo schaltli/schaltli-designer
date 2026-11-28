@@ -266,7 +266,10 @@ On the PaperS3 (COM5, `HIL_PAPERS3_PORT`) `status-screen.js`,
 settings are black on white with no colour frame (`boardOf` says `paper`
 from the DDF's `colorDepth`), two fingers on the pattern. `/snapshot.bmp`
 reads the canvas, so the pattern's colours are checked there as on any board;
-the glass shows them as greys.
+the glass shows them as greys. `settings-wifi.js` and `settings-mqtt.js` (steps
+`papers3-settings-wifi`, `-mqtt`) type on its keyboard by taps;
+`first-setup.js --device-id m5stack-papers3` (step `papers3-first-setup`,
+armed as the others) sets it up from an erased chip.
 
 `hil/settings-wifi-late.js` (steps `knob-settings-wifi-late`,
 `tenc-settings-wifi-late`) restarts a board with its WiFi held back

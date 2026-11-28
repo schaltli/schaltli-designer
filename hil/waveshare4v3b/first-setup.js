@@ -26,6 +26,10 @@
 //   ... first-setup.js --device 192.168.1.114 --port COM4 --device-id waveshare-knob-1v8 --ring tap
 //   ... first-setup.js --device 192.168.1.58 --port COM9 --device-id lilygo-t-encoder-pro --ring key
 //
+// The PaperS3 by taps (P2):
+//
+//   ... first-setup.js --device 192.168.1.118 --port COM5 --device-id m5stack-papers3
+//
 // Armed by SCHALTLI_FACTORY_FLASH like factory-flash/run.js, and for the
 // same reason: it throws away the board's credentials and settings. Without
 // it, exit 2. The broker is the one the board has before (read over USB),
