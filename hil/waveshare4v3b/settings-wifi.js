@@ -149,7 +149,7 @@ async function main() {
   page = await until((p) => item(p, "MQTT")?.detailTone === "good", 30000)
   result(/ - connected$/.test(item(page, "MQTT")?.detail ?? ""), `MQTT connected again: «${item(page, "MQTT")?.detail}»`)
 
-  console.log(failed ? "FAIL - the 4.3B's WiFi page" : "PASS - the 4.3B's WiFi page: a wrong password kept the old network, a board with none got back through the page")
+  console.log(failed ? "FAIL - the board's WiFi page" : "PASS - the board's WiFi page: a wrong password kept the old network, a board with none got back through the page")
   process.exit(failed ? 1 : 0)
 }
 

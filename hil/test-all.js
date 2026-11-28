@@ -69,6 +69,7 @@ const WAVESHARE_4V3B_PORT = process.env.HIL_WAVESHARE_4V3B_PORT || "COM3"
 // firmware on a 480 x 480 square, so the 4.3B's suites, in a lane of its
 // own ("ws4").
 const WAVESHARE_4_DEVICE = process.env.HIL_WAVESHARE_4_DEVICE || "192.168.1.122"
+const WAVESHARE_4_PORT = process.env.HIL_WAVESHARE_4_PORT || "COM10"
 // The RGB boards, for the suites written for the 4.3B that run on both: the
 // lane, the address, the name in a heading, and what the pixel-clock check
 // compares the default with (the 4"'s link drops altogether at 16 MHz).
@@ -1185,6 +1186,39 @@ async function main() {
           : exitCode === 0
             ? "the button opens them (both ids), the hold does nothing there; with no button the hold opens them"
             : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
+  // The device settings on the 4" (tasks/device-settings-todo.md F10): the
+  // 4.3B's scripts, the board, its device id and its panel read from its DDF.
+  for (const [script, name] of [
+    ["hil/waveshare4v3b/status-screen.js", "status-screen"],
+    ["hil/waveshare4v3b/test-pattern.js", "test-pattern"],
+    ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi"],
+    ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt"],
+    ["hil/waveshare4v3b/settings-display.js", "settings-display"],
+    ["hil/waveshare4v3b/settings-open.js", "settings-open"],
+    ["hil/waveshare4v3b/settings-pin.js", "settings-pin"],
+  ]) {
+    step("ws4", async () => {
+      console.log(`
+=== ws4 ${name} (device: ${WAVESHARE_4_DEVICE}, port: ${WAVESHARE_4_PORT}) ===`)
+      const exitCode = await run("node", [script, "--device", WAVESHARE_4_DEVICE, "--port", WAVESHARE_4_PORT], { cwd: REPO_ROOT })
+      summary.push({
+        name: `ws4-${name}`,
+        status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+        detail: exitCode === 2 ? `device unreachable at ${WAVESHARE_4_DEVICE}` : exitCode === 0 ? "as on the 4.3B, at 480×480" : `exit code ${exitCode} - see output above`,
+      })
+    }, { quick: true })
+  }
+  step("ws4", async () => {
+    console.log(`
+=== ws4 test interface on over USB only (device: ${WAVESHARE_4_DEVICE}, port: ${WAVESHARE_4_PORT}) ===`)
+    const exitCode = await run("node", ["hil/test-interface.js", "usb-only", "--device", WAVESHARE_4_DEVICE, "--port", WAVESHARE_4_PORT, "--hold", "440,440"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "ws4-test-interface-usb-only",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail: exitCode === 2 ? `no answer over USB on ${WAVESHARE_4_PORT}` : exitCode === 0 ? "on over USB, none over the network, off from the main page" : `exit code ${exitCode} - see output above`,
     })
   }, { quick: true })
 

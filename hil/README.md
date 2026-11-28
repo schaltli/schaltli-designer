@@ -247,6 +247,14 @@ interface on»; a tap switches it off. A device with it on says where it answers
 `schaltli/<id>/test-interface` topic, which is how the suites find a board's
 or the phone's address now that a hello names none (`hil/device-mqtt.js`).
 
+### The device settings' scripts on any rgbpanel board
+
+`hil/waveshare4v3b/{status-screen,test-pattern,settings-*}.js` read the
+board's device id and panel size from its DDF (`boardOf` in
+`hil/device-settings-ui.js`) and scale what they tap and look at to it. They
+run on the 4.3B (COM3) and the 4" (COM10, `HIL_WAVESHARE_4_PORT`), steps
+`4v3b-*` and `ws4-*`.
+
 ### Touch over USB
 
 A finger on a board through its serial port, with no network and no

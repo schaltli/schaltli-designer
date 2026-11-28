@@ -241,7 +241,13 @@ function main() {
       .map((d) => path.join(os.homedir(), ".platformio", "packages", d, "esptool.py"))
       .find((f) => fs.existsSync(f))
     if (!esptool) throw new Error("PlatformIO's esptool was not found")
-    execFileSync(python(), [esptool, "--port", port, "--after", "hard_reset", "read_mac"], { stdio: "ignore" })
+    try {
+      execFileSync(python(), [esptool, "--port", port, "--after", "hard_reset", "read_mac"], { encoding: "utf8", stdio: "pipe" })
+    } catch (e) {
+      // Reset, but the 4" leaves the USB as it restarts and pySerial on
+      // Windows reports that as «Cannot configure port» (2026-11-28).
+      if (!/Hard resetting/i.test(`${e.stdout ?? ""}${e.stderr ?? ""}`)) throw e
+    }
     console.log(`ok   ${BENCH[port] ?? "board"} on ${port}: reset`)
     process.exit(0)
   }

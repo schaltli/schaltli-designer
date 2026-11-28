@@ -21,7 +21,7 @@ const fs = require("fs")
 const path = require("path")
 const JSZip = require("jszip")
 const { tap, hold } = require("../usb-touch")
-const { forPort, item, sleep } = require("../device-settings-ui")
+const { forPort, item, sleep, boardOf } = require("../device-settings-ui")
 const { loadDdf } = require("../conformance/ddf")
 
 const args = process.argv.slice(2)
@@ -31,10 +31,9 @@ const opt = (name, fallback) => {
 }
 const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
-const DEVICE_ID = opt("device-id", "waveshare-touch-lcd-4v3b")
+let DEVICE_ID = opt("device-id", null) // the board's own, from its DDF
 const BASE = `http://${DEVICE}`
-// Outside the 360×360 project, where nothing of it lies.
-const EMPTY = [700, 400]
+let EMPTY = null // outside the project: boardOf()
 // «SENDEN» on screen 2: x 40, y 240, 280×46 - drawn at the panel's top left.
 const BUTTON = [180, 263]
 
@@ -104,6 +103,10 @@ async function main() {
     console.warn(`SKIPPED - ${DEVICE} unreachable (switched on? node hil/test-interface.js on)`)
     process.exit(2)
   }
+  const board = await boardOf(DEVICE)
+  DEVICE_ID = DEVICE_ID ?? board.deviceId
+  EMPTY = board.empty
+  console.log(`  ${DEVICE_ID}, ${board.width}×${board.height}`)
 
   // --- 1. The DDF says so
   const ddf = await loadDdf(DEVICE)
@@ -140,7 +143,7 @@ async function main() {
   result(page?.page === "main", `the hold opens the settings: «${page?.page}»`)
   await closeSettings()
 
-  console.log(failed ? "FAIL - the 4.3B's settings opened from the project" : "PASS - the 4.3B's settings: the button opens them, the hold only where there is none")
+  console.log(failed ? "FAIL - the board's settings opened from the project" : "PASS - the board's settings: the button opens them, the hold only where there is none")
   process.exit(failed ? 1 : 0)
 }
 

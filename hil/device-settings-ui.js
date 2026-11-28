@@ -95,4 +95,16 @@ function forPort(port) {
 const item = (page, label) => page?.items.find((i) => i.label === label)
 const middle = (i) => [i.x + Math.floor(i.w / 2), i.y + Math.floor(i.h / 2)]
 
-module.exports = { forPort, item, middle, sleep }
+// What the scripts need of the board under test, from its own DDF: its
+// device id (a project installs only with it) and its panel. `empty` is a
+// spot outside the 360×360 smoke-test project the scripts install, where a
+// hold is a hold and nothing else - the 4.3B's 800×480 and the 4"'s 480×480
+// alike (tasks/device-settings-todo.md F10).
+async function boardOf(device) {
+  const { loadDdf } = require("./conformance/ddf")
+  const ddf = await loadDdf(device)
+  const { width, height } = ddf.screen
+  return { deviceId: ddf.deviceId, width, height, empty: [width - 40, height - 40] }
+}
+
+module.exports = { forPort, item, middle, sleep, boardOf }

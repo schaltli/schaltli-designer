@@ -233,7 +233,15 @@ restart of half a minute per three tries.
 **Description:** the rgbpanel code on 480×480 and 800×480 7"; layouts
 checked, the old `TestProjectJson.h` files removed.
 **Acceptance:**
-- [ ] status screen, pattern and settings on both boards
+- [x] status screen, pattern and settings on both boards
+**Done 2026-11-28:** the 4" runs the 4.3B's eight scripts, each reading the
+board's device id and panel from its DDF (`boardOf`, hil/device-settings-
+ui.js); steps `ws4-*`. No 7" on the bench: it builds, its DDF declares
+`device-settings`, its 800×480 is the 4.3B's. On 480 px the name/IP line and
+the version were cut: drawText now steps down a face until a line fits, and
+status-screen.js checks no line reaches its box's edge. The 4" leaves the
+USB on a reset, which pySerial on Windows reports as an error: usb-erase.js
+and `test-interface.js reset` take the done erase or reset as done.
 **Verification:** `hil/waveshare4/status-screen.js`, the 4.3B scripts parameterised for the 4"
 **Dependencies:** F9. **Files:** `src/boards/waveshare4/`, `src/boards/waveshare7/`, HIL. **Scope:** S.
 

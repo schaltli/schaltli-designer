@@ -16,6 +16,7 @@
 const { execFileSync } = require("child_process")
 const path = require("path")
 const { send } = require("../usb-touch")
+const { boardOf } = require("../device-settings-ui")
 const { eraseProjectOverUsb } = require("../usb-erase")
 
 const args = process.argv.slice(2)
@@ -100,6 +101,9 @@ async function main() {
     console.warn(`SKIPPED - ${DEVICE} unreachable (switched on? node hil/test-interface.js on)`)
     process.exit(2)
   }
+  const board = await boardOf(DEVICE)
+  const W = board.width, H = board.height
+  console.log(`  ${board.deviceId}, ${W}×${H}`)
 
   console.log(`  erasing the project over USB (${PORT})`)
   eraseProjectOverUsb(PORT)
@@ -123,15 +127,29 @@ async function main() {
   const r = await fetch(`${BASE}/snapshot.bmp`, { signal: AbortSignal.timeout(30000) })
   const bmp = Buffer.from(await r.arrayBuffer())
   const bars = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [0, 255, 255], [255, 0, 255], [255, 255, 255], [0, 0, 0]]
-  const band = 8 // deviceui::frameBand(800, 480): min(w, h) / 60
+  // deviceui::frameBand(w, h): max(4, min(w, h) / 60); a bar six bands
+  // long. Every whole bar along the top; down the left all but the last.
+  const band = Math.max(4, Math.floor(Math.min(W, H) / 60))
   const seg = band * 6
+  const tops = Math.floor(W / seg), lefts = Math.floor(H / seg) - 1
   let top = 0
-  for (let i = 0; i < 16; i++) if (near(pixelOf(bmp, i * seg + seg / 2, band / 2), bars[i % 8])) top++
-  result(top === 16, `the top edge's bars in their order: ${top}/16`)
+  for (let i = 0; i < tops; i++) if (near(pixelOf(bmp, i * seg + seg / 2, band / 2), bars[i % 8])) top++
+  result(top === tops, `the top edge's bars in their order: ${top}/${tops}`)
   let left = 0
-  for (let i = 0; i < 9; i++) if (near(pixelOf(bmp, band / 2, i * seg + seg / 2), bars[(i + 2) % 8])) left++
-  result(left === 9, `the left edge's bars in their order: ${left}/9`)
-  result(near(pixelOf(bmp, 400, 150), [255, 255, 255]), "the page inside the frame is white")
+  for (let i = 0; i < lefts; i++) if (near(pixelOf(bmp, band / 2, i * seg + seg / 2), bars[(i + 2) % 8])) left++
+  result(left === lefts, `the left edge's bars in their order: ${left}/${lefts}`)
+  // Just inside the frame, in the margin no item reaches.
+  result(near(pixelOf(bmp, band + 3, H >> 1), [255, 255, 255]), "the page inside the frame is white")
+  // Every line whole: a text too wide for its box is drawn smaller, not cut
+  // (settings/PanelPainter.h drawText) - so nothing of it reaches the box's
+  // right edge. On the 4"'s 480 px the name and IP were cut mid-address
+  // until 2026-11-28, and the version too.
+  for (const line of page.items.filter((i) => i.kind === "text" || i.kind === "corner")) {
+    let inked = 0
+    for (let y = line.y; y < line.y + line.h; y++)
+      for (let x = line.x + line.w - 3; x < line.x + line.w; x++) if (!near(pixelOf(bmp, x, y), [255, 255, 255], 60)) inked++
+    result(inked === 0, `«${line.label}» whole, not cut at its box's edge${inked ? ` (${inked} px at the edge)` : ""}`)
+  }
 
   // --- MQTT red when the broker cannot be reached, green when it can again
   const [host, port] = broker.split(":")
@@ -155,7 +173,7 @@ async function main() {
   const green = item(page, "MQTT")
   result(green?.detail === `${broker} - connected`, `the broker back: green, «${green?.detail}»`)
 
-  console.log(failed ? "FAIL - the 4.3B's status screen" : "PASS - the 4.3B's status screen with no project")
+  console.log(failed ? "FAIL - the board's status screen" : "PASS - the board's status screen with no project")
   process.exit(failed ? 1 : 0)
 }
 

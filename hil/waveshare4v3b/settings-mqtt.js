@@ -121,7 +121,7 @@ async function main() {
   result(item(page, "MQTT")?.detail === `${host}:${port} - connected`, `through the page alone: «${item(page, "MQTT")?.detail}»`)
   result(uptimeMs() > t1, "connected without a restart")
 
-  console.log(failed ? "FAIL - the 4.3B's MQTT page" : "PASS - the 4.3B's MQTT page: a broker out of reach not taken, one set through the page")
+  console.log(failed ? "FAIL - the board's MQTT page" : "PASS - the board's MQTT page: a broker out of reach not taken, one set through the page")
   process.exit(failed ? 1 : 0)
 }
 

@@ -13,6 +13,7 @@
 // Exit 2 when the board cannot be reached.
 
 const { send, tap, hold, touch, release } = require("../usb-touch")
+const { boardOf } = require("../device-settings-ui")
 const { eraseProjectOverUsb } = require("../usb-erase")
 
 const args = process.argv.slice(2)
@@ -69,13 +70,18 @@ const show = (p) => `rgb(${p.join(",")})`
 
 // The finger colours of settings/TestPattern.h, in the chip's order.
 const FINGERS = [[255, 0, 0], [0, 255, 0], [0, 0, 255], [255, 255, 0], [255, 0, 255]]
-const FINGER_RADIUS = 34 // deviceui::fingerRadius(800, 480)
+// deviceui::fingerRadius(w, h): max(10, min(w, h) / 14) - 34 on the 4.3B.
+let FINGER_RADIUS = 34
 
 async function main() {
   if (!(await reachable())) {
     console.warn(`SKIPPED - ${DEVICE} unreachable (switched on? node hil/test-interface.js on)`)
     process.exit(2)
   }
+  const board = await boardOf(DEVICE)
+  const W = board.width, H = board.height
+  FINGER_RADIUS = Math.max(10, Math.floor(Math.min(W, H) / 14))
+  console.log(`  ${board.deviceId}, ${W}×${H}`)
   let page = ui()
   if (page?.page !== "main") {
     console.log(`  the settings are not open (${page?.page}): erasing the project over USB (${PORT})`)
@@ -129,7 +135,8 @@ async function main() {
   result(!page.items.some((i) => i.label.startsWith("box ")), "no boxes of the old built-in project any more")
 
   // --- Three fingers at once, each a circle in its colour where it lies
-  const points = [[150, 330], [400, 240], [650, 330]]
+  // Where they lay on the 4.3B (150,330 / 400,240 / 650,330), scaled to the panel.
+  const points = [[Math.round(W * 0.19), Math.round(H * 0.69)], [W >> 1, H >> 1], [Math.round(W * 0.81), Math.round(H * 0.69)]]
   touch(PORT, points)
   await sleep(700)
   bmp = await snapshot()
@@ -146,16 +153,16 @@ async function main() {
   await sleep(400)
 
   // --- A tap stays, a long press goes back
-  tap(PORT, 400, 240)
+  tap(PORT, W >> 1, H >> 1)
   await sleep(800)
   page = ui()
   result(page?.page === "test-pattern", `a tap does not leave it: ${page?.page}`)
-  hold(PORT, 400, 240, 2600)
+  hold(PORT, W >> 1, H >> 1, 2600)
   await sleep(3400)
   page = ui()
   result(page?.page === "main", `a long press goes back to the main page: ${page?.page}`)
 
-  console.log(failed ? "FAIL - the 4.3B's test pattern" : "PASS - the 4.3B's test pattern, its fingers and its way back")
+  console.log(failed ? "FAIL - the board's test pattern" : "PASS - the board's test pattern, its fingers and its way back")
   process.exit(failed ? 1 : 0)
 }
 

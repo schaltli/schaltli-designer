@@ -30,9 +30,14 @@ function eraseProjectOverUsb(port) {
   let last
   for (let i = 0; i < 3; i++) {
     try {
-      execFileSync(python, [esptool, "--port", port, "erase_region", LITTLEFS_OFFSET, LITTLEFS_SIZE], { stdio: "ignore", timeout: 120000 })
+      execFileSync(python, [esptool, "--port", port, "erase_region", LITTLEFS_OFFSET, LITTLEFS_SIZE], { encoding: "utf8", stdio: "pipe", timeout: 120000 })
       return
     } catch (e) {
+      // The erase done, only the reset after it failed: the 4" leaves the USB
+      // as it restarts, and pySerial on Windows reports that as «Cannot
+      // configure port» (2026-11-28). The board restarts all the same.
+      const out = `${e.stdout ?? ""}${e.stderr ?? ""}`
+      if (/Erase completed successfully/i.test(out) && /Hard resetting/i.test(out)) return
       last = e
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 3000)
     }
