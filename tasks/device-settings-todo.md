@@ -175,9 +175,14 @@ with R1); `hil-on` over USB stays the only way on. The main page shows a
 red line «Test interface on» while it is; a tap switches it off (no PIN).
 The HIL helpers that switch it on over HTTP move to USB.
 **Acceptance:**
-- [ ] no route over the network switches it on
-- [ ] red line shown while on; a tap switches it off and the line goes
-- [ ] `test:quick` still arms the boards (over USB)
+- [x] no route over the network switches it on
+- [x] red line shown while on; a tap switches it off and the line goes
+- [x] `test:quick` still arms the boards (over USB)
+**Done 2026-11-27:** `TestInterfaceServer` never had the route; the only
+one was the setup portal's (`WiFiSetupServer`, all boards), behind an AP
+whose password is in every firmware - removed now rather than with R1. The
+HIL already switched on over USB. Handbook (verbindungen.md
+#test-schnittstelle, einrichten.md) with H1.
 **Verification:** `hil/test-interface.js` extended (on over USB, refused over HTTP, off from the main page)
 **Dependencies:** F3, F2. **Files:** `src/TestInterfaceServer.cpp`, `src/TestInterfaceSwitch.cpp`, `src/boards/rgbpanel/main.cpp`, `hil/test-interface.js`, `hil/README.md`. **Scope:** S.
 

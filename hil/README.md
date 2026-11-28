@@ -236,11 +236,14 @@ Switched on once per device, by someone who has it in hand:
 ```
 node hil/test-interface.js on            # the boards, over USB (COM3, COM5, COM10); writes HIL_PASSWORD if there is none
 node hil/test-interface.js check --device 192.168.1.117   # 401 without it and with a wrong one, 200 with it
+node hil/test-interface.js usb-only --device 192.168.1.117 --port COM3   # on over USB only, off from the main page
 node hil/android/test-interface.js on    # the app, over the cable
 ```
 
-A board's setup portal and the app's settings offer the same switch. A
-device with it on says where it answers on its retained
+On a board, USB is the only way on since 2026-11-27
+(docs/2026-11-18-device-settings.md decision 15): the setup portal's switch
+is gone. While it is on, the device settings' main page shows a red «Test
+interface on»; a tap switches it off. A device with it on says where it answers on its retained
 `schaltli/<id>/test-interface` topic, which is how the suites find a board's
 or the phone's address now that a hello names none (`hil/device-mqtt.js`).
 

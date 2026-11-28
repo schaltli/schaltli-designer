@@ -11,6 +11,12 @@
 //   node hil/test-interface.js reset --port COM4         a hard reset, the reset button's
 //   node hil/test-interface.js check --device <ip[:port]> 401 without the password
 //                                                     and with a wrong one, 200 with it
+//   node hil/test-interface.js usb-only --device <ip> --port COM3
+//        on over USB only (designer docs/2026-11-18-device-settings.md
+//        decision 15): on over USB, no switch over the network, the red
+//        «Test interface on» on the settings' main page switches it off, on
+//        again over USB. --hold x,y: where a hold opens the settings over a
+//        project (default 700,400, outside the 4.3B's smoke project).
 //
 // Without --port: every board of this bench (hil/README.md: 4.3B COM3,
 // PaperS3 COM5, the 4" COM10 - in the USB port the knob had until
@@ -124,9 +130,101 @@ async function check(device) {
   process.exit(failed ? 1 : 0)
 }
 
+// Waits until the test interface answers with the password (true) or, with
+// `answering` false, until nothing answers on its port.
+async function waitAnswer(device, answering, ms) {
+  const { HIL_PASSWORD } = require("./device-auth")
+  const deadline = Date.now() + ms
+  while (Date.now() < deadline) {
+    const got = await rawStatus(device, "/api/debug", `Bearer ${HIL_PASSWORD}`)
+    if (answering ? got === 200 : got === null) return true
+    await new Promise((r) => setTimeout(r, 2000))
+  }
+  return false
+}
+
+async function usbOnly(device, port, holdAt) {
+  const { HIL_PASSWORD } = require("./device-auth")
+  const { tap, hold } = require("./usb-touch")
+  const { forPort, item, sleep } = require("./device-settings-ui")
+  const { ui, until, tapItem } = forPort(port)
+  let failed = 0
+  const result = (ok, what) => {
+    if (!ok) failed++
+    console.log(`  ${ok ? "PASS" : "FAIL"} ${what}`)
+  }
+  // The settings' main page: open by themselves with no project, by the
+  // hold over one (a tap first - a contact on a dark display only wakes it).
+  const mainPage = async () => {
+    let page = await until((p) => p.page !== undefined, 8000)
+    if (page?.page === "none") {
+      tap(port, ...holdAt)
+      await sleep(800)
+      hold(port, ...holdAt, 6000)
+    }
+    page = await until((p) => p.page === "main", 15000)
+    if (page?.page !== "main") {
+      // On another settings page: back to the main one.
+      if (item(page, "Back")) await tapItem(page, "Back")
+      page = await until((p) => p.page === "main", 6000)
+    }
+    return page
+  }
+
+  // 1. On over USB
+  const on = send(port, `hil-on ${ensurePassword()}`)
+  if (!/test interface on/.test(on)) {
+    console.warn(`SKIPPED - no answer to hil-on on ${port}: ${on.trim().slice(0, 80)}`)
+    process.exit(2)
+  }
+  if (!(await waitAnswer(device, true, 90000))) {
+    console.warn(`SKIPPED - ${device} did not come back on its network after hil-on`)
+    process.exit(2)
+  }
+  result(true, `on over USB: ${device} answers with its password`)
+
+  // 2. No switch over the network: the route is gone, with the password too
+  for (const [method, path] of [["GET", "/api/test-interface"], ["POST", "/api/test-interface?on=1&password=over-the-network"]]) {
+    const r = await fetch(`http://${device}${path}`, { method, headers: { Authorization: `Bearer ${HIL_PASSWORD}` }, signal: AbortSignal.timeout(8000) })
+    result(r.status === 404, `${method} /api/test-interface over the network: ${r.status} (no such route)`)
+  }
+
+  // 3. The red line on the main page, a tap switches it off
+  let page = await mainPage()
+  const line = item(page, "Test interface on")
+  result(line?.tone === "alarm", `the main page shows «Test interface on» in red${line ? "" : " - it does not"}`)
+  if (line) {
+    await tapItem(page, "Test interface on", 500)
+    result(await waitAnswer(device, false, 30000), "a tap on it: nothing answers on the port any more")
+    await sleep(8000)
+    result(/test interface off/.test(send(port, "hil?")), "the board says off (hil?)")
+    page = await mainPage()
+    result(page?.page === "main" && !item(page, "Test interface on"), "the red line is gone from the main page")
+  }
+
+  // 4. On again over USB, as the bench needs it
+  send(port, `hil-on ${ensurePassword()}`)
+  result(await waitAnswer(device, true, 90000), "on again over USB")
+  page = await until((p) => p.page !== undefined, 8000)
+  if (page?.page === "main") result(!!item(page, "Test interface on"), "the red line is back")
+  console.log(failed ? `FAIL - ${device}: the test interface is not on over USB only` : `PASS - ${device}: the test interface goes on over USB only, off from the main page`)
+  process.exit(failed ? 1 : 0)
+}
+
 function main() {
   const args = process.argv.slice(2)
   const what = args[0]
+  if (what === "usb-only") {
+    const at = (name, fallback) => {
+      const i = args.indexOf(`--${name}`)
+      return i >= 0 && args[i + 1] ? args[i + 1] : fallback
+    }
+    const holdAt = at("hold", "700,400").split(",").map(Number)
+    return usbOnly(at("device", "192.168.1.117"), at("port", "COM3"), holdAt).catch((e) => {
+      console.error(`FAIL - ${e.message}`)
+      process.exit(1)
+    })
+  }
   if (what === "reset") {
     // Through esptool, as hil/README.md's PaperS3 note does it by hand.
     const i = args.indexOf("--port")

@@ -1052,6 +1052,25 @@ async function main() {
     }, { quick: true })
   }
 
+  // On over USB only (tasks/device-settings-todo.md F7a, decision 15): on
+  // over USB, no switch over the network, off from the settings' main page,
+  // on again over USB.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b test interface on over USB only (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/test-interface.js", "usb-only", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-test-interface-usb-only",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `no answer over USB on ${WAVESHARE_4V3B_PORT}, or the board not back on ${WAVESHARE_4V3B_DEVICE}`
+          : exitCode === 0
+            ? "on over USB, no route over the network, off from the main page's red line, on again"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // The status screen (tasks/device-settings-todo.md F3, issue #80): with no
   // project the board shows its settings' main page - the lines, the colour
   // frame - and MQTT turns red with the broker out of reach, green again with

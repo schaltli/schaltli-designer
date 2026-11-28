@@ -2375,8 +2375,8 @@ Only used by `hil/*/orchestrator.js`, never by the designer app itself.
 
 **Off from the factory, on with a password** (2026-10-14, #70). The test
 interface is an HTTP server, and in normal operation no device has one
-open. It is switched on at the device - a board in its setup portal's
-device tab, the app in its settings - together with a password, and stays
+open. It is switched on at the device - a board over USB, the app in its
+settings - together with a password, and stays
 on across restarts until switched off. While it is off nothing listens on
 its port, and its retained `test-interface` topic is empty. While it is on,
 every request carries `Authorization: Bearer <password>` - or `?pw=` for
@@ -2384,11 +2384,13 @@ what a person types into a browser, the signal mode say - and is refused
 with `401` otherwise; an upload's bytes are dropped before they reach the
 filesystem.
 
-A board is switched in its setup portal's device tab («Test interface»,
-taking effect with the restart that ends setup mode) or over USB, one line
-at 115200 baud: `hil-on <password>`, `hil-off`, `hil?`
-(schaltli-firmware `TestInterfaceSwitch.h`). Both need the device in
-someone's hands. The password is 4 to 64 characters. HIL takes it from
+A board is switched over USB only (since 2026-11-27,
+docs/2026-11-18-device-settings.md decision 15), one line at 115200 baud:
+`hil-on <password>`, `hil-off`, `hil?` (schaltli-firmware
+`TestInterfaceSwitch.h`). That needs the device in someone's hands; the
+setup portal's switch sat behind an access point whose password is in every
+firmware, and is gone. While it is on, the device settings' main page shows
+a red «Test interface on», and a tap there switches it off. The password is 4 to 64 characters. HIL takes it from
 `HIL_PASSWORD` in `.env.local` (`hil/device-auth.js` adds it to every
 request; `hil/test-interface.js on` switches the bench's boards on with
 it). The device settings a board offered at `/settings` stay in its setup
