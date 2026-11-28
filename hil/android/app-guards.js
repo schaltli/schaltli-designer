@@ -17,8 +17,6 @@
 // Exit 0 pass, 1 fail, 2 no phone.
 const fs = require("fs")
 const path = require("path")
-const http = require("http")
-const crypto = require("crypto")
 const mqtt = require("mqtt")
 // The phone through the app's test interface, not adb (phone.js, #70).
 const phoneApi = require("./phone")
@@ -33,71 +31,9 @@ const arg = (flag) => {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-// The phone on this broker: an online android-* hello.
-async function findPhone(client) {
-  const hellos = new Map()
-  const online = new Set()
-  client.on("message", (topic, payload) => {
-    const m = /^schaltli\/(android-[^/]+)\/(hello|status)$/.exec(topic)
-    if (!m || payload.length === 0) return
-    if (m[2] === "hello") hellos.set(m[1], JSON.parse(payload.toString()))
-    else if (payload.toString() === "online") online.add(m[1])
-    else online.delete(m[1])
-  })
-  client.subscribe(["schaltli/+/hello", "schaltli/+/status"])
-  await sleep(2500)
-  const id = [...online].find((i) => hellos.has(i))
-  return id ? { instanceId: id, hello: hellos.get(id) } : null
-}
-
-// A zip served to the phone over its WiFi.
-async function serve(serial, bytes) {
-  const server = http.createServer((_req, res) => {
-    res.writeHead(200, { "Content-Type": "application/zip", "Content-Length": bytes.length })
-    res.end(bytes)
-  })
-  await new Promise((r) => server.listen(0, "0.0.0.0", r))
-  const port = server.address().port
-  // Over the phone's WiFi, as from a designer (since 2026-10-14).
-  const host = await phoneApi.addressTowardPhone(MQTT_URL)
-  return {
-    url: `http://${host}:${port}/bundle.zip`,
-    close: async () => server.close(),
-  }
-}
-
-// Sends a deploy and returns the last state the phone reports for it.
-async function deploy(client, serial, instanceId, bytes) {
-  const served = await serve(serial, bytes)
-  const deployId = crypto.randomUUID()
-  const statusTopic = `schaltli/${instanceId}/deploy-status`
-  try {
-    return await new Promise((resolve) => {
-      let last = { state: "nothing" }
-      const timer = setTimeout(() => done(), 60000)
-      function onMessage(topic, payload) {
-        if (topic !== statusTopic) return
-        const status = JSON.parse(payload.toString())
-        if (status.deployId !== deployId) return
-        last = status
-        if (["applied", "error", "busy", "up_to_date"].includes(status.state)) done()
-      }
-      function done() {
-        clearTimeout(timer)
-        client.removeListener("message", onMessage)
-        resolve(last)
-      }
-      client.on("message", onMessage)
-      client.subscribe(statusTopic, () => {
-        const crc32 = require("zlib").crc32 ? require("zlib").crc32(bytes) : undefined
-        client.publish(`schaltli/${instanceId}/deploy`, JSON.stringify({ deployId, url: served.url, crc32 }), { retain: true, qos: 1 })
-      })
-    })
-  } finally {
-    client.publish(`schaltli/${instanceId}/deploy`, "", { retain: true, qos: 1 })
-    await served.close()
-  }
-}
+const bundles = require("./bundle-deploy")
+const findPhone = bundles.findPhone
+const deploy = (client, _serial, instanceId, bytes) => bundles.deploy(client, MQTT_URL, instanceId, bytes)
 
 // What the app's window asks of the backlight: 0 off (ScreenSleep's dark),
 // -1 the system's own (/api/debug, screenBrightness).

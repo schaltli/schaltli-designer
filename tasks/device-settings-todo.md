@@ -339,9 +339,17 @@ places), `/api/type` and `/api/forget` on the app's test interface.
 
 ### A2 - Opened from the project, PIN
 **Acceptance:**
-- [ ] action and hold rule as on the boards; PIN with lock
-- [ ] test interface on over adb only; the switch leaves `SettingsScreen`; red line on the main page
-**Verification:** Android HIL extended
+- [x] action and hold rule as on the boards; PIN with lock
+  (2026-11-28: both ids open them; `SetupHold` only where no button or
+  swipe carries the action; `settings/PinPad.kt` the boards' rule with a
+  unit test, the pad kept while the app runs; «Cancel» back to the project.
+  The designer's Android export carries `settingsPin` now, e2e in
+  `android-export.spec.ts`.)
+- [x] test interface on over adb only; the switch leaves `SettingsScreen`; red line on the main page
+  (done with A1)
+**Verification:** `hil/android/settings-open.js` (new, an android step in
+test:quick; deploys go through `hil/android/bundle-deploy.js`, now shared
+with `app-guards.js`)
 **Dependencies:** A1, D1-D3. **Files:** `MainActivity.kt`, `ui/SetupHold.kt`, project loader. **Scope:** M.
 
 ### Checkpoint 6

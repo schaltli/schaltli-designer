@@ -1,5 +1,6 @@
 import JSZip from "jszip"
 import { withExportedGuard } from "@/lib/guard"
+import { exportedSettingsPin } from "@/lib/device-settings"
 import { exportedInstrumentPng, instrumentFeature, isStyledInstrument } from "@/lib/instrument-export"
 import { whenInstrumentFontsReady } from "@/lib/instrument-fonts"
 import { assertCombinedExportable } from "./combined-topics"
@@ -765,6 +766,9 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
     ...((project.combinedTopics ?? []).length > 0 ? { combinedTopics: evaluationOrder(project.combinedTopics ?? []).order } : {}),
     decimalSeparator: projectSeparators(project.settings).decimal,
     thousandsSeparator: projectSeparators(project.settings).thousands,
+    // The PIN that guards the app's settings, as in the device zip (device
+    // contract §2.16, lib/device-settings.ts); absent for none.
+    ...(exportedSettingsPin(project.settings.settingsPin) ? { settingsPin: exportedSettingsPin(project.settings.settingsPin) } : {}),
     screens: resolvedScreens.map(({ screen, masterScreen, jsonObjects, backgroundColor, backgroundColorDark }) => {
 
       // Every button the screen or its master says anything about. The

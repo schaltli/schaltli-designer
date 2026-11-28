@@ -264,6 +264,17 @@ test.describe("Android-Export", () => {
     expect(out.project.deviceName).toBe("HUAWEI P20 Pro")
   })
 
+  // The settings PIN (docs/2026-11-18-device-settings.md decision 8): the
+  // app asks for it as the boards do, so it travels as in the device zip.
+  test("carries the settings PIN, and none when it is empty or not valid", async ({ page }) => {
+    const withPin = await exportAndroid(page, { settings: { colorDepth: "24bit", settingsPin: "4711" } })
+    expect(withPin.project.settingsPin).toBe("4711")
+    const none = await exportAndroid(page, { settings: { colorDepth: "24bit", settingsPin: "" } })
+    expect(none.project.settingsPin).toBeUndefined()
+    const bad = await exportAndroid(page, { settings: { colorDepth: "24bit", settingsPin: "12" } })
+    expect(bad.project.settingsPin).toBeUndefined()
+  })
+
   test("a font's vertical measure travels with it", async ({ page }) => {
     // The app lays a level indicator's header line out from the font's own
     // measure and nothing else - one line of it, with the text standing on a

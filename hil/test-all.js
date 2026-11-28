@@ -2103,6 +2103,23 @@ async function main() {
     })
   }, { quick: true })
 
+  // Opened from a project (A2): the button through the PIN and its lock, the
+  // hold only with no button, the old id, a project without a PIN.
+  step("android", async () => {
+    console.log("\n=== android device settings from a project ===")
+    const exitCode = await run("node", ["hil/android/settings-open.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-settings-open",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone online on the broker"
+          : exitCode === 0
+            ? "the button asks the PIN, three wrong lock it a minute, the hold only with no button, the old id, no PIN with a project without one"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   step("android", async () => {
     console.log("\n=== android HIL ===")
     if (!fs.existsSync(ANDROID_PROJECT)) {
