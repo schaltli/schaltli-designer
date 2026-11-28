@@ -14,7 +14,7 @@
 //      screen untouched, and a repaint puts the screen back exactly
 //   2. a hold shows nothing before three seconds
 //   3. after three seconds the countdown is up, painted partially
-//   4. letting go takes it down without opening setup mode, partially
+//   4. letting go takes it down, partially, and the board answers on
 //   5. the panel cleans itself ten seconds after the finger lets go, even
 //      with fewer partials behind it than the rule normally waits for - the
 //      box leaves more of a trace than its count says
@@ -106,7 +106,6 @@ async function main() {
 
   try {
     const probe = await request("GET", `${base}/api/debug`, 4000)
-    if (probe.status === 302) throw new Error("the board is in setup mode right now")
     if (probe.status !== 200) throw new Error(`status ${probe.status}`)
   } catch (e) {
     console.warn(`SKIPPED - PaperS3 test interface not reachable at ${base}/api/debug (${e.message}); set HIL_PAPERS3_DEVICE to override`)
@@ -184,7 +183,7 @@ async function main() {
   await press(false)
   await sleep(1500)
   const released = await request("GET", `${base}/api/debug`)
-  check(released.status === 200, `4a. letting go did not open setup mode (status ${released.status})`)
+  check(released.status === 200, `4a. the board still answers after letting go (status ${released.status})`)
   s = parseState(released.body)
   check(!s.countdown && s.heldMs === null, "4b. the countdown is down and the contact is over")
   check(!s.lastFull, "4c. taken down partially")

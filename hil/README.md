@@ -49,16 +49,15 @@ results are directly comparable:
   at a release directory (a `manifest.json` plus `bin/`) serves one without
   touching `firmware/`. Needs the dev server and the broker; on a missing
   "Rebooting" it saves a screenshot of the dialog.
-- `papers3/refresh-rule.js`, `papers3/setup-screen.js`,
-  `papers3/hold-countdown.js` - the M5Stack PaperS3's e-ink refresh rule, its
-  AP setup screen and the setup hold's countdown, none of which any pixel
-  comparison can see. See their section below.
-- `waveshare4v3b/setup-screen.js` - the same setup-screen check for the
-  4.3B, which is an LCD and so has no refresh rule to assert; instead it
-  checks the text fits beside the code and a countdown redraw changes only
-  its own line. Also in the section below. Since 2026-10-30 for the 4" as
-  well (`--device`), whose square is too narrow for text beside the code and
-  stacks it underneath; the code it expects follows the board's device id.
+- `papers3/refresh-rule.js`, `papers3/hold-countdown.js` - the M5Stack
+  PaperS3's e-ink refresh rule and the setup hold's countdown, neither of
+  which any pixel comparison can see. See their section below.
+- `waveshare4v3b/hold-countdown.js` - the setup hold's countdown on the 4.3B
+  and the 4" (`--device`): it fits the panel and lights a dark one. Also in
+  the section below. Until 2026-11-28 it was `setup-screen.js` and checked
+  the access point's setup screen and its QR code too, as
+  `papers3/setup-screen.js` did on the PaperS3; both went with the access
+  point (docs/2026-11-18-device-settings.md decision 1).
 - `touch-corners.js --device <ip>` - with a person in it, so not in
   `test:all`: five buttons, the four corners and the middle, each sending
   its name over MQTT, tapped by hand in order; each must arrive in its turn.
@@ -495,7 +494,7 @@ For trying a design by hand on the camper's real broker, then bringing the
 boards back for the suites here. It finds each board by the retained hello it
 left on either broker (the camper's is reached over Tailscale), checks with
 `GET /api/scan` that the board can hear the target network - one sent to a
-network it cannot reach ends up in its setup portal - and then sets the
+network it cannot reach ends up in its device settings - and then sets the
 broker (`POST /api/mqtt`) and the network (`POST /api/wifi`, which reboots).
 A board counts as arrived when its status or hello comes in live on the
 target broker. The WiFi passwords come from `.env.local`
@@ -1137,11 +1136,10 @@ the way back an assertion too.
 `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe` location if adb lives
 somewhere else. `--report-only` works the same as the e-paper script.
 
-## PaperS3 refresh rule and setup screen
+## PaperS3 refresh rule and setup hold
 
 ```
 node hil/papers3/refresh-rule.js --device <ip>     # default 192.168.1.118, or HIL_PAPERS3_DEVICE
-node hil/papers3/setup-screen.js --device <ip>
 node hil/papers3/hold-countdown.js --device <ip>
 ```
 
@@ -1160,14 +1158,9 @@ Non-destructive: it switches to screen 0 but leaves the project alone. It
 needs no broker and no dev server. Whether the glass then actually *looks*
 clean is still a manual check.
 
-`setup-screen.js` draws the real AP setup screen into the canvas through
-`/api/debug?set=setupscreen=<seconds left>` - setup mode itself stops the
-test interface, so this is the only way to get it into `/snapshot.bmp`. It
-asserts that the first paint is clean, that the next second's countdown
-redraw is partial (the text-only fallback it replaced flashed the panel every
-second), and that the snapshot's QR code decodes, via `jsqr`, to the AP's
-`WIFI:` URI. It puts the project back with `POST /api/screen` afterwards.
-"tap to cancel" cannot be pressed from here and stays a manual check.
+`setup-screen.js` checked the access point's setup screen here - its QR
+code, and a countdown that redrew partially - until the access point went
+(2026-11-28).
 
 `hold-countdown.js` checks the setup hold's countdown box (2026-09-15): ten
 seconds in the top left used to show nothing at all. It draws the box through
@@ -1175,24 +1168,24 @@ seconds in the top left used to show nothing at all. It draws the box through
 `?set=repaint=1` puts the screen back exactly. Then it holds for real through
 `POST /api/touch`, re-posted every 400ms since an injected touch lasts two
 seconds, and follows `/api/debug`: nothing before three seconds, the countdown
-up and painted partially after, gone on release without setup mode opening,
-and a full clean-up ten seconds after the release even with fewer than ten
-partials behind it. The last snapshot must equal the one taken before. No
+up and painted partially after, gone on release with the board still
+answering, and a full clean-up ten seconds after the release even with fewer
+than ten partials behind it. The last snapshot must equal the one taken before. No
 snapshot is taken during the hold - it would block the loop past the touch's
 two seconds. How the box reads on the glass stays a manual check.
 
 ```
-node hil/waveshare4v3b/setup-screen.js --device <ip>   # default 192.168.1.117, or HIL_WAVESHARE_4V3B_DEVICE
+node hil/waveshare4v3b/hold-countdown.js --device <ip>   # default 192.168.1.117, or HIL_WAVESHARE_4V3B_DEVICE
 ```
 
-The 4.3B got its QR code on 2026-09-15 through the same debug hook. On this
-board the hook holds the screen until `?set=aspect=0`, so an arriving MQTT
-value cannot paint the project over it before the snapshot. It asserts that
-the QR code decodes to the AP's `WIFI:` URI, that nothing is drawn within
-16px of the panel's edge (a text line too wide for its column would run off
-the right-hand side and lose the end of the SSID), and that a countdown
-redraw changes one line's worth of rows, all of them right of the code. Tap
-to cancel is a manual check here too.
+On the 4.3B and the 4" the setup hold's countdown is a whole screen of text.
+`?set=holdcountdown=<s>` draws it and holds it until `?set=aspect=0`, so an
+arriving MQTT value cannot paint the project over it before the snapshot.
+It asserts that nothing is drawn within 16px of the panel's edge (its second
+line ran off both sides of the 4"'s 480 on 2026-10-31) and, when the board
+blanks within 30 s, that drawing it on a dark panel turns the backlight on.
+Until 2026-11-28 this was `setup-screen.js`, which checked the access
+point's setup screen and its QR code as well.
 
 ## Conformance (generated from the DDF)
 
@@ -1347,8 +1340,11 @@ from PlatformIO's own packages; no separate install.
 What each step proves, in order: the merged image carries this board's marker
 and nothing else; `erase_flash` leaves a chip as empty as a new one;
 `write_flash 0x0` takes one file at one address; the boot output names the
-firmware; and the access point `<device-id>-setup` appears, which only happens
-if the firmware really ran and found no credentials. The verdict lands in
+firmware; and the board, asked over USB (`hil-ui`), shows the device
+settings' main page, which it opens by itself only when the firmware really
+ran and found no credentials and no project. Until 2026-11-28 that last step
+looked for the access point `<device-id>-setup` in a WiFi scan; the access
+point went on every board. The verdict lands in
 `hil/factory-flash/results.json`.
 
 Run it after changing how the image is merged. It is not a check that wants

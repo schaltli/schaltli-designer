@@ -27,24 +27,25 @@ Die App wird direkt als Installationsdatei (APK) verteilt, nicht über den Googl
 
 ## Mit dem Broker verbinden
 
-Beim ersten Start zeigt die App <span class="ui fw">This phone has no project yet.</span> Wie die Boards ist sie englisch beschriftet. Solange sie noch kein Projekt hat, dreht sich dieser Bildschirm mit dem Handy.
+Beim ersten Start zeigt die App ihre Einstellungen, dieselben wie auf den Boards, siehe [WLAN und MQTT einrichten](/geraete/einrichten). Oben steht <span class="ui fw">Schaltli is running</span> und darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Wie die Boards ist die App englisch beschriftet.
 
-1. Tippe auf <span class="ui fw">Set up MQTT connection…</span>.
-2. Trag unter <span class="ui fw">Host</span> die IP-Adresse deines Pekaway-Systems ein. <span class="ui fw">Port</span> bleibt bei 1883. Benutzername und Passwort brauchst du nur, wenn dein Broker welche verlangt; ein Pekaway-System tut das nicht.
-3. <span class="ui fw">Test</span> prüft die Verbindung und meldet <span class="ui fw">Connected to</span> mit Adresse und Port.
-4. <span class="ui fw">Save & Connect</span> speichert die Einstellungen und verbindet.
+1. Tippe auf <span class="ui fw">MQTT</span>.
+2. Trag unter <span class="ui fw">Host</span> die IP-Adresse deines Pekaway-Systems ein. <span class="ui fw">Port</span> bleibt bei 1883. Benutzername und Passwort unter <span class="ui fw">More</span> brauchst du nur, wenn dein Broker welche verlangt; ein Pekaway-System tut das nicht.
+3. <span class="ui fw">Save</span> verbindet sich zuerst. Erst wenn das klappt, behält die App den neuen Broker, sonst bleibt sie beim bisherigen und meldet das.
 
-Das Handy erscheint jetzt im Designer unter <span class="ui">Announced Devices</span>, wenn du mit <span class="ui">New Project...</span> ein Projekt anlegst. Leg dort ein Projekt dafür an, gestalte deine Screens und schick sie mit <span class="ui">Deploy to Device</span> aufs Handy.
+Auf der Hauptseite steht unter MQTT jetzt grün <span class="ui fw">connected</span>. Das Handy erscheint im Designer unter <span class="ui">Announced Devices</span>, wenn du mit <span class="ui">New Project...</span> ein Projekt anlegst. Leg dort ein Projekt dafür an, gestalte deine Screens und schick sie mit <span class="ui">Deploy to Device</span> aufs Handy.
+
+<span class="ui fw">WiFi</span> zeigt nur, in welchem Netz das Handy ist, mit Adresse und Signal. Das WLAN gehört auf dem Handy Android: <span class="ui fw">Change the WiFi connection in Android settings</span>. Oft steht dort nur «WiFi» statt des Netznamens, weil Android ihn nur Apps mit Zugriff auf den Standort verrät, und den verlangt Schaltli nicht.
 
 Reisst die Verbindung zum Broker ab, verbindet sich die App von selbst wieder. Was du in der Zwischenzeit antippst, schickt sie nicht und hebt es auch nicht für später auf. Kurz erscheint <span class="ui fw">Not connected - nothing was sent</span>. So schaltet nicht Stunden später eine Pumpe ein, die du längst vergessen hast. Die Boards halten es genauso, nur ohne Meldung.
 
-Später kommst du wieder in diese Einstellungen, indem du den Finger fünf Sekunden auf den Bildschirm hältst. Nach einer Sekunde erscheint ein Countdown. Lässt du vorher los, passiert nichts. Die Geste gilt, sobald ein Projekt läuft; davor führt der Knopf <span class="ui fw">Set up MQTT connection…</span> in die Einstellungen.
+Später öffnest du die Einstellungen mit einem Button, der im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen, hältst du einen Finger fünf Sekunden auf den Bildschirm. Nach einer Sekunde erscheint ein Countdown. Lässt du vorher los, passiert nichts. Hat das Projekt eine [PIN](/geraete/einrichten#pin), fragt die App zuerst danach.
 
-Oben in den Einstellungen steht, ob die App mit dem Broker verbunden ist, und unter welchem Namen das Handy im Designer erscheint. Unten unter <span class="ui fw">Project</span> lädt <span class="ui fw">Load project from file…</span> eine Projektdatei, auch wenn schon ein Projekt läuft. Nimm dafür eine Datei, die der Designer für dieses Handy exportiert hat. Ein Export für ein Board lehnt die App ab und sagt, wofür er gemacht ist: Wähl im Designer unter <span class="ui">Settings</span> › <span class="ui">Device</span> dieses Handy, oder stell das Projekt in <span class="ui">Deploy to Device</span> mit <span class="ui">Switch this project to</span> um. Ein Projekt für ein anderes Handy lädt sie, weist aber darauf hin, dass es nicht passen könnte.
+Auf der Hauptseite lädt <span class="ui fw">Load project from file…</span> eine Projektdatei, auch wenn schon ein Projekt läuft. Nimm dafür eine Datei, die der Designer für dieses Handy exportiert hat. Ein Export für ein Board lehnt die App ab und sagt, wofür er gemacht ist: Wähl im Designer unter <span class="ui">Settings</span> › <span class="ui">Device</span> dieses Handy, oder stell das Projekt in <span class="ui">Deploy to Device</span> mit <span class="ui">Switch this project to</span> um. Ein Projekt für ein anderes Handy lädt sie, weist aber darauf hin, dass es nicht passen könnte.
 
 Wechselt das Handy das WLAN, meldet es sich mit seiner neuen Adresse neu an. Das geht ab Version 0.8.0 der App; davor musste man die App einmal schliessen und neu öffnen. Ab Version 0.12.0 gilt das für jedes Netz, auch am Kabel oder über einen USB-Adapter, etwa bei einem Android-Autoradio.
 
-Ganz unten in den Einstellungen steht die <span class="ui fw">Test interface</span>, ab Version 0.13.0 der App. Sie ist ab Werk aus und nur für automatische Tests gedacht, siehe [Test-Schnittstelle](/betrieb/verbindungen#test-schnittstelle).
+Steht auf der Hauptseite rot <span class="ui fw">Test interface on</span>, ist die [Test-Schnittstelle](/betrieb/verbindungen#test-schnittstelle) an. Ein Tippen darauf schaltet sie aus. Einschalten lässt sie sich nur über USB, mit adb.
 
 Neue Versionen installierst du genauso, über die bestehende App hinweg. Deine Einstellungen bleiben dabei erhalten, weil jede Version mit demselben Schlüssel signiert ist.
 
@@ -81,16 +82,16 @@ Der Startbildschirm ist die App, die Android nach dem Einschalten und bei der Ho
 
 ::: tip Zuerst den Weg zurück kennen
 Als Startbildschirm verdeckt Schaltli alles andere. Zurück kommst du so:
-- **In Schaltli:** Finger fünf Sekunden auf den Bildschirm halten, bis die Einstellungen erscheinen, ganz nach unten scrollen und <span class="ui fw">Choose home app…</span> tippen. Android zeigt dann die Auswahl der Startbildschirme, und du wählst deinen gewohnten.
+- **In Schaltli:** die Einstellungen öffnen, auf <span class="ui fw">Display</span> und dann auf <span class="ui fw">Home app</span> tippen. Android zeigt dann die Auswahl der Startbildschirme, und du wählst deinen gewohnten.
 - **Über Android:** vom oberen Bildschirmrand nach unten wischen, bis die Leiste erscheint, noch einmal wischen und auf das Zahnrad tippen. Das sind die normalen Einstellungen.
 :::
 
-1. Öffne die Android-Einstellungen, meist Apps › Standard-Apps › Startbildschirm. Du kommst auch aus Schaltli dorthin: Finger fünf Sekunden halten, dann <span class="ui fw">Choose home app…</span>.
+1. Öffne die Android-Einstellungen, meist Apps › Standard-Apps › Startbildschirm. Du kommst auch aus Schaltli dorthin: in den Einstellungen unter <span class="ui fw">Display</span> › <span class="ui fw">Home app</span>.
 2. Wähle Schaltli.
 
 Wähle den Startbildschirm über diese Einstellung. Andere Wege, etwa Befehle über USB, übernehmen manche Hersteller beim nächsten Neustart nicht.
 
-Die Einstellungen in Schaltli zeigen danach <span class="ui fw">Schaltli is this phone's home app</span>. Als Startbildschirm heftet sich die App nicht mehr selbst an. Android würde sonst nach jedem Neustart fragen, ob sie angeheftet werden soll, und im leeren Van tippt niemand auf Bestätigen.
+Unter <span class="ui fw">Home app</span> steht danach «Schaltli». Als Startbildschirm heftet sich die App nicht mehr selbst an. Android würde sonst nach jedem Neustart fragen, ob sie angeheftet werden soll, und im leeren Van tippt niemand auf Bestätigen.
 
 ### 3. PIN entfernen
 
@@ -104,7 +105,7 @@ Manche Handys zeigen auch ohne PIN noch einen Sperrbildschirm, den man nach oben
 
 Nach einer Weile ohne Berührung wird das Display schwarz und so dunkel wie möglich. Die nächste Berührung weckt es wieder und tut sonst nichts: Wer nachts nach dem dunklen Handy greift, schaltet damit nicht versehentlich das Licht. So halten es auch die Boards.
 
-Wie lange es dauert, stellst du in den Einstellungen der App ein, unter <span class="ui fw">Turn the display off after (seconds)</span>. Voreingestellt sind 60 Sekunden, 0 lässt das Display immer an. Werte, die über MQTT ankommen, zählen nicht als Berührung. Das geht ab Version 0.4.0 der App.
+Wie lange es dauert, stellst du in den Einstellungen der App unter <span class="ui fw">Display</span> › <span class="ui fw">Display off after</span> ein. Voreingestellt sind 60 Sekunden, <span class="ui fw">Never</span> lässt das Display immer an. Unter <span class="ui fw">Start screen</span> wählst du den Screen, zu dem die App beim Dunkelwerden zurückgeht. Werte, die über MQTT ankommen, zählen nicht als Berührung. Das geht ab Version 0.4.0 der App.
 
 Ganz aus schaltet die App das Display dabei nicht. Ein ausgeschaltetes Display bemerkt keine Berührung, dann wäre nur noch die Power-Taste ein Weg zurück. Sie schaltet aber die Beleuchtung so weit ab, wie das Gerät es zulässt. Auf Handys mit OLED-Display ist Schwarz praktisch aus, und es brennt sich nichts ein. Ein Tablet mit LCD wurde bis Version 0.7.0 im Dunkeln nur grau; ab 0.8.0 geht auch dort die Beleuchtung aus, soweit das Gerät es erlaubt.
 

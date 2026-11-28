@@ -2,8 +2,9 @@
 // (schaltli-firmware TestInterfaceSwitch.h; docs/device-contract.md §6, #70).
 //
 // Since 2026-10-14 the test interface is off from the factory and, once on,
-// wants a password. A person switches it in the setup portal; the bench's
-// boards hang on USB anyway, so this sends the same over the serial port:
+// wants a password. Since 2026-11-27 it goes on over USB only (the setup
+// portal's switch went, docs/2026-11-18-device-settings.md decision 15);
+// the bench's boards hang on USB anyway, so this sends it over the serial port:
 //
 //   node hil/test-interface.js on  [--port COM5 ...]   hil-on <HIL_PASSWORD>, then a restart
 //   node hil/test-interface.js off [--port COM5 ...]   hil-off, then a restart

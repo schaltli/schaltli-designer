@@ -26,7 +26,7 @@
 //
 // How it moves one: it asks the board which networks it can hear (GET
 // /api/scan) and leaves it where it is if the target is not among them - a
-// board sent to a network it cannot reach is stranded in its setup portal.
+// board sent to a network it cannot reach is stranded in its device settings.
 // Then POST /api/mqtt with the target broker, and POST /api/wifi, which
 // stores the network and reboots onto it. Both need the firmware from
 // 2026-09-27 on (schaltli-firmware's TestInterfaceServer); older firmware

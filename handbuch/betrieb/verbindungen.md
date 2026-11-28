@@ -75,7 +75,7 @@ Vor Firmware fw-2026.10.14.1 und App 0.12.0 holte der Designer die Beschreibung 
 ## Einmal beim Einrichten
 
 - **Firmware flashen:** Der [Flasher](/geraete/flashen) läuft im Browser und kommt aus dem Internet. Er spricht über USB direkt mit dem Board, ein Netz braucht es dafür nicht.
-- **WLAN eintragen:** Ein Board ohne WLAN öffnet ein eigenes WLAN. Du verbindest dich mit dem Handy und trägst dort WLAN und Broker ein, siehe [WLAN und MQTT einrichten](/geraete/einrichten).
+- **WLAN eintragen:** WLAN und Broker trägst du auf dem Display des Geräts selbst ein, siehe [WLAN und MQTT einrichten](/geraete/einrichten).
 
 ## Designer in einer VM {#vm}
 
@@ -111,10 +111,12 @@ Der Broker auf einem Pekaway-System verlangt keine Anmeldung, siehe [MQTT-Broker
 
 Verlangt dein Broker Benutzer und Passwort, trägst du sie einmal im Designer ein: in <span class="ui">Listen to Broker</span> oben rechts. Lehnt der Broker ab, sagt das Fenster das und zeigt die Felder für Benutzer und Passwort. Sobald die Verbindung damit klappt, behält der Designer die Anmeldung, für jeden Browser und für alles, was mit dem Broker spricht: Geräte finden, Vorschau, Übertragen. Ein leeres Feld löscht sie wieder. Wer den Designer öffnen kann, bekommt damit auch Zugang zum Broker; der Designer selbst hat keine Anmeldung.
 
-Die Geräte bekommen Benutzer und Passwort bei der Einrichtung: ein Board in seiner [Einrichtungsseite](/geraete/einrichten), die Android-App in ihren [Einstellungen](/geraete/android#mit-dem-broker-verbinden).
+Die Geräte bekommen Benutzer und Passwort bei der Einrichtung: in ihren Einstellungen unter <span class="ui fw">MQTT</span> › <span class="ui fw">More</span>, siehe [Broker eintragen](/geraete/einrichten#broker-eintragen).
 
 Verschlüsselt (TLS) spricht Schaltli nicht mit dem Broker, weder der Designer noch die Geräte. Im Van schützt das WLAN-Passwort die Verbindung.
 
 ## Test-Schnittstelle {#test-schnittstelle}
 
-Jedes Gerät hat eine Test-Schnittstelle für automatische Tests auf dem Werktisch: Bild abholen, tippen, Projekt und Firmware einspielen. Sie ist ab Werk aus. Wer sie einschaltet, braucht das Gerät in der Hand, auf der [Einrichtungsseite](/geraete/einrichten#geraet) des Boards oder in den Einstellungen der App, und vergibt dabei ein Passwort. Lass sie im Van aus.
+Jedes Gerät hat eine Test-Schnittstelle für automatische Tests auf dem Werktisch: Bild abholen, tippen, Projekt und Firmware einspielen. Sie ist ab Werk aus. Einschalten lässt sie sich nur über das USB-Kabel: beim Board mit der Zeile `hil-on <Passwort>` über die serielle Schnittstelle, bei der App über adb. Das Passwort vergibst du dabei. Über das Netz lässt sie sich nicht einschalten.
+
+Solange sie an ist, steht auf der Hauptseite der [Geräteeinstellungen](/geraete/einrichten) rot <span class="ui fw">Test interface on</span>. Ein Tippen darauf schaltet sie aus. Lass sie im Van aus.

@@ -13,7 +13,7 @@ Ein kleines rundes AMOLED-Display, 1.2 Zoll und 390 × 390 Pixel, in einem Ring,
 | Strom | USB-C |
 | Schriften | Roboto, Inter und Roboto Condensed, mit 16 Graustufen, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «LilyGO T-Encoder Pro» |
-| Einrichtungs-WLAN | `lilygo-t-encoder-pro-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger fünf Sekunden still auf das Display halten |
 
 ## Welche Ausführung
 
@@ -36,11 +36,13 @@ Wie beim Knob: Du wischst zu den Nachbarn eines Screens, nach links und rechts d
 
 Nach 15 Sekunden ohne Berührung, Drehen oder Drücken geht das Display aus. Die erste Raste oder der erste Druck weckt es nur, ausgelöst wird dabei nichts.
 
-Ein AMOLED leuchtet Pixel für Pixel selbst, eine Hintergrundbeleuchtung hat es nicht. Ausgeschaltet ist es ganz schwarz. Steht derselbe Screen über Monate stundenlang an, können sich helle Flächen mit der Zeit einbrennen. Lass das Display deshalb ausgehen: Unter <span class="ui fw">Turn the display off after</span> in der [Einrichtung](/geraete/einrichten#geraet) ist 0, also immer an, beim T-Encoder Pro keine gute Wahl.
+Ein AMOLED leuchtet Pixel für Pixel selbst, eine Hintergrundbeleuchtung hat es nicht. Ausgeschaltet ist es ganz schwarz. Steht derselbe Screen über Monate stundenlang an, können sich helle Flächen mit der Zeit einbrennen. Lass das Display deshalb ausgehen: <span class="ui fw">Never</span> unter <span class="ui fw">Display off after</span> in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ist beim T-Encoder Pro keine gute Wahl.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger fünf Sekunden still irgendwo auf das Display. Nach drei Sekunden erscheint ein Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts. Danach zeigt der T-Encoder Pro wieder den QR-Code und öffnet sein Einrichtungs-WLAN.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button oder eine Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger fünf Sekunden still irgendwo auf das Display. Nach drei Sekunden erscheint ein Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
+
+In den Einstellungen schiebt jede Raste einen Rahmen zum nächsten Eintrag, und ein Druck auf den Ring wählt den umrandeten aus, ebenso ein Tippen neben die Einträge. Ohne Projekt und ohne WLAN zeigt der T-Encoder Pro seine Einstellungen von selbst.
 
 ## Beim Flashen
 

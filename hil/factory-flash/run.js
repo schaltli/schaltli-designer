@@ -19,12 +19,12 @@
 //   3. erase_flash - now nothing on the chip can be what makes it work
 //   4. write_flash 0x0 <image> - one file, one address, the way the page does it
 //   5. reads the boot output, which has to name this device and this firmware
-//   6. looks for the setup access point <device-id>-setup, which only appears if
-//      the firmware really ran and found no credentials
+//   6. asks the board over USB what its screen shows (`hil-ui`): the device
+//      settings' main page, which a board opens by itself only when the
+//      firmware really ran and found no credentials and no project
 //
 // Options: --device <id> (required), --port <COM7|/dev/ttyUSB0> (required),
-// --image <path>, --firmware <repo path>, --seconds <serial read time>,
-// --no-ap (skip the access point scan, for a machine with no WiFi adapter).
+// --image <path>, --firmware <repo path>, --seconds <serial read time>.
 
 const fs = require("fs")
 const os = require("os")
@@ -34,6 +34,7 @@ const { spawnSync } = require("child_process")
 const HERE = __dirname
 const REPO_ROOT = path.join(HERE, "..", "..")
 const { mergeFactoryImage, verifyFactoryImage, findDeviceMarkers, refuseChip } = require(path.join(REPO_ROOT, "lib", "factory-image.mjs"))
+const { send } = require(path.join(REPO_ROOT, "hil", "usb-touch.js"))
 
 // Which PlatformIO environment builds which device.
 const ENVS = {
@@ -53,7 +54,6 @@ const device = arg("--device")
 const port = arg("--port")
 const seconds = Number(arg("--seconds", "25"))
 const firmwareRepo = arg("--firmware", process.env.SCHALTLI_FIRMWARE_REPO || path.join(REPO_ROOT, "..", "schaltli-firmware"))
-const scanForAp = !process.argv.includes("--no-ap")
 const resultsPath = path.join(HERE, "results.json")
 
 const results = { status: "skipped", device, port, steps: [], when: new Date().toISOString() }
@@ -213,43 +213,55 @@ const boot = run(
 const bootText = boot.output
 // «[settings]»: a board with no access point any more (designer
 // docs/2026-11-18-device-settings.md) says it by drawing its device settings.
-const bootSaysDevice = bootText.includes(device) || bootText.includes("Schaltli") || /\[(4v3b|ws4|knob|papers3|WiFiSetupServer|settings)\]/.test(bootText)
+const bootSaysDevice = bootText.includes(device) || bootText.includes("Schaltli") || /\[(4v3b|ws4|knob|papers3|settings)\]/.test(bootText)
 step("boot output", bootSaysDevice, bootSaysDevice ? "the firmware announced itself over serial" : "nothing recognisable came out of the port")
 results.boot = bootText.split("\n").slice(-40).join("\n")
 
-// --- 6. the setup access point -------------------------------------------
-// A device with no credentials opens <device-id>-setup (WiFiSetupServer.cpp).
-// Seeing it means the firmware really ran, found an empty NVS and got as far as
-// asking to be configured - which is exactly the state a buyer should meet.
-let apSeen = null
-if (scanForAp) {
-  const ssid = `${device}-setup`
-  const scan = () => {
-    if (process.platform === "win32") {
-      const r = spawnSync("netsh", ["wlan", "show", "networks"], { encoding: "utf8" })
-      return `${r.stdout || ""}`
-    }
-    const r = spawnSync("nmcli", ["--terse", "--fields", "SSID", "device", "wifi", "list", "--rescan", "yes"], { encoding: "utf8" })
-    return `${r.stdout || ""}`
-  }
-  const until = Date.now() + 90_000
-  console.log(`[factory-flash] looking for the access point ${ssid} (up to 90s)…`)
+// --- 6. the device settings' main page -----------------------------------
+// A board with no credentials and no project opens its device settings by
+// itself, on the main page (designer docs/2026-11-18-device-settings.md
+// decision 5). Seeing that page means the firmware really ran, found an empty
+// NVS and got as far as asking to be set up - which is exactly the state a
+// buyer should meet. Asked over USB (`hil-ui`, schaltli-firmware
+// TestInterfaceSwitch.h), which needs no network and no test interface.
+//
+// Until 2026-11-28 this step looked for the access point <device-id>-setup in
+// a WiFi scan instead; the access point went on every board
+// (tasks/device-settings-todo.md R1).
+{
+  const until = Date.now() + 60_000
+  let page = null
+  let last = ""
+  console.log(`[factory-flash] asking ${port} for the device settings' main page (up to 60s)…`)
   while (Date.now() < until) {
-    const networks = scan()
-    if (!networks.trim()) {
-      apSeen = null
-      break
+    // A port still busy or re-enumerating after the boot read throws; asked
+    // again on the next turn rather than failing the step on it.
+    try {
+      last = send(port, "hil-ui", 4000)
+    } catch (e) {
+      last = String(e.stderr || e.message || e).trim().split(/\r?\n/).pop()
     }
-    if (networks.includes(ssid)) {
-      apSeen = true
-      break
+    if (last === "[hil] ui none") page = { page: "none" }
+    else {
+      try {
+        page = JSON.parse(last.slice("[hil] ui ".length))
+      } catch {
+        page = null
+      }
     }
+    if (page?.page === "main") break
     // A plain synchronous wait: this script is a sequence of hardware steps,
-    // there is nothing else for it to do while the radio settles.
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5000)
+    // there is nothing else for it to do while the board comes up.
+    settle(3000)
   }
-  if (apSeen === null) step("setup access point", true, "no WiFi scan available on this machine - not checked")
-  else step("setup access point", apSeen, apSeen ? `${ssid} is on the air` : `${ssid} never appeared`)
+  results.settingsPage = page?.page ?? null
+  step(
+    "device settings",
+    page?.page === "main",
+    page?.page === "main"
+      ? "the board shows the device settings' main page"
+      : `no main page - the board answered ${page ? `«${page.page}»` : `«${last.slice(0, 80) || "nothing"}»`}`,
+  )
 }
 
 const failed = results.steps.filter((s) => !s.ok)

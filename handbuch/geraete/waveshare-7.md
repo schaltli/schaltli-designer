@@ -17,7 +17,7 @@ Ein 7" steht nicht auf dem Testtisch. Zwei Leser aus dem Pekaway-Forum haben Sch
 | Strom | 5 V über USB-C |
 | Schriften | Roboto, Inter und Roboto Condensed, mit 16 Graustufen, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «Waveshare ESP32-S3-Touch-LCD-7» |
-| Einrichtungs-WLAN | `waveshare-touch-lcd-7-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger fünf Sekunden still auf das Display halten |
 
 ## Welches Board
 
@@ -37,14 +37,14 @@ Das 7" hat keine Klemmen fürs Bordnetz wie der 4.3B. Es braucht 5 V über USB-C
 
 Bedient wird es wie der 4.3B. Wischgesten belegst du im Designer in den Eigenschaften des Screens unter <span class="ui">Swipe navigation</span>, und die Seite folgt beim Wischen dem Finger. Das Display erkennt zwei Finger, du kannst also auch <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> belegen. Ein [Diagramm](/objekte/anzeigen#chart) mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit.
 
-Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt, stellst du in der [Einrichtung](/geraete/einrichten#geraet) ein.
+Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein.
 
 ## Ein Projekt vom 4.3B
 
 Ein Projekt, das du für den 4.3B gemacht hast, stellst du unter <span class="ui">Settings</span> › <span class="ui">Device</span> auf das 7" um, siehe [Ein anderes Gerät](/designer/deploy#ein-anderes-gerat). Beide haben 800 × 480 Pixel, deine Objekte bleiben also, wo sie sind. Die Schriften kommen danach vom 7" und sind auf sein grösseres Glas abgestimmt.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Setup in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button oder eine Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Settings in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
 
-Hat es noch kein Projekt, zeigt es einen eingebauten Test-Screen.
+Hat es noch kein Projekt oder findet es sein WLAN nicht, zeigt es seine Einstellungen. Ob Display und Touch richtig arbeiten, zeigt dort das [Testbild](/geraete/einrichten#testbild).

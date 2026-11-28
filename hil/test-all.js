@@ -1362,23 +1362,23 @@ async function main() {
     }
   })
 
-  // The 4.3B's AP setup screen, which had no QR code until 2026-09-15 - the
-  // PaperS3's gap of the day before, left open here because nobody had
-  // looked past LVGL for a generator. Setup screens have no designer
-  // counterpart, so nothing else here would ever render one. Draws it
-  // through a debug hook and puts the project back afterwards.
+  // The setup hold's countdown on the RGB boards: it fits the panel (its
+  // second line ran off the 4"'s 480, 2026-10-31) and lights a dark one.
+  // Until 2026-11-28 this step was the access point's setup screen and its
+  // QR code too, gone with the access point (docs/2026-11-18-device-settings.md
+  // decision 1). Draws it through a debug hook and puts the project back.
   for (const [lane, device, label] of RGB_BOARDS) step(lane, async () => {
-    console.log(`\n=== Waveshare ${label} setup screen (device: ${device}) ===`)
+    console.log(`\n=== Waveshare ${label} setup hold countdown (device: ${device}) ===`)
     {
-      const exitCode = await run("node", ["hil/waveshare4v3b/setup-screen.js", "--device", device], { cwd: REPO_ROOT })
+      const exitCode = await run("node", ["hil/waveshare4v3b/hold-countdown.js", "--device", device], { cwd: REPO_ROOT })
       summary.push({
-        name: `waveshare-${lane}-setup`,
+        name: `waveshare-${lane}-hold-countdown`,
         status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
         detail:
           exitCode === 2
             ? `device unreachable at ${device}`
             : exitCode === 0
-              ? "QR decodes to the AP, text fits, countdown changes only its line"
+              ? "the countdown fits the panel and lights a dark one"
               : `exit code ${exitCode} - see output above`,
       })
     }
@@ -1800,27 +1800,6 @@ async function main() {
           name: "papers3-refresh",
           status: exitCode === 0 ? "PASS" : "FAIL",
           detail: exitCode === 0 ? "no ceiling, cleaned 10s after the last touch, not before" : `exit code ${exitCode} - see output above`,
-        })
-      }
-    }
-  })
-
-  // The PaperS3's AP setup screen, from the same manual check on the same
-  // day: no QR code, and a clean paint for every second of the countdown -
-  // two minutes of flashing. Setup screens have no designer counterpart, so
-  // nothing else here would ever render one. Draws it through a debug hook
-  // and puts the project back afterwards.
-  step("papers3", async () => {
-    console.log(`\n=== PaperS3 setup screen (device: ${PAPERS3_DEVICE}) ===`)
-    {
-      const exitCode = await run("node", ["hil/papers3/setup-screen.js", "--device", PAPERS3_DEVICE], { cwd: REPO_ROOT })
-      if (exitCode === 2) {
-        summary.push({ name: "papers3-setup", status: "SKIPPED", detail: `device unreachable at ${PAPERS3_DEVICE}` })
-      } else {
-        summary.push({
-          name: "papers3-setup",
-          status: exitCode === 0 ? "PASS" : "FAIL",
-          detail: exitCode === 0 ? "QR decodes to the AP, countdown redraws partially" : `exit code ${exitCode} - see output above`,
         })
       }
     }

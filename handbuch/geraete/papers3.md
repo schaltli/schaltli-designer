@@ -13,7 +13,7 @@ Ein E-Paper-Display mit 960 × 540 Pixeln in 16 Graustufen und Touch. E-Paper is
 | Strom | USB-C |
 | Schriften | Helvetica, Lucida Sans, Logisoso, FreeUniversal und Sieben-Segment-Ziffern, scharfkantig, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «M5Stack PaperS3» |
-| Einrichtungs-WLAN | `m5stack-papers3-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger zehn Sekunden still auf das obere linke Viertel halten |
 
 ## Farben werden Grau
 
@@ -31,12 +31,12 @@ Bewegung gibt es auf E-Paper nicht. Ein [Energy diagram](/objekte/anzeigen#energ
 
 Auch das PaperS3 erkennt zwei Finger, <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> wirken wie auf dem 4.3B. In einem [Chart](/objekte/anzeigen#chart) sind Bänder und Balken schraffiert und Linien gestrichelt, damit sich die Datenreihen in Grau unterscheiden. Ein Chart mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit. Es folgt dem Finger nicht, sondern springt beim Loslassen dorthin, wo du losgelassen hast, ab 24 Stunden auf ganze Tage.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger zehn Sekunden still auf das obere linke Viertel des Displays. Nach drei Sekunden erscheint ein Kasten mit <span class="ui fw">Setup in</span> und einem Countdown. Lässt du vorher los, passiert nichts, auch das Tippen darunter wird nicht ausgelöst.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button, der im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger zehn Sekunden still auf das obere linke Viertel des Displays. Nach drei Sekunden erscheint ein Kasten mit <span class="ui fw">Settings in</span> und einem Countdown. Lässt du vorher los, passiert nichts, auch das Tippen darunter wird nicht ausgelöst.
 
 Die Geste ist länger als bei den anderen Boards und auf eine Ecke beschränkt, damit sie beim normalen Bedienen nicht versehentlich passiert.
 
 ## Was es anzeigt
 
-Ohne Projekt zeigt der PaperS3 <span class="ui fw">kein Projekt installiert</span>. Findet er sein WLAN nicht, zeigt er <span class="ui fw">WLAN nicht erreichbar</span> und den Namen des Netzes.
+Ohne Projekt zeigt der PaperS3 seine Einstellungen, schwarz auf weiss, mit <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Findet er sein WLAN nicht, zeigt er sie auch, mit dem Netz in der Zeile <span class="ui fw">WiFi</span>, und versucht es weiter. Ist das WLAN zurück, kommt das Projekt wieder. Unter <span class="ui fw">Display</span> gibt es auf dem PaperS3 nur die Tastatur.

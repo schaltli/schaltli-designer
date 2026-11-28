@@ -46,4 +46,4 @@ So siehst du, ob die VanPi-Brücke Werte liefert, ob sich ein Gerät meldet und 
 
 ## Ein anderer Broker
 
-Du kannst Schaltli auch mit einem anderen Broker betreiben, siehe [Ohne Pekaway](/installieren/ohne-pekaway). Er braucht dann ebenfalls einen WebSocket-Zugang auf Port 9001, auf demselben Rechner wie der Designer. Die Geräte trägst du in ihrer [Einrichtung](/geraete/einrichten) auf diesen Broker um.
+Du kannst Schaltli auch mit einem anderen Broker betreiben, siehe [Ohne Pekaway](/installieren/ohne-pekaway). Er braucht dann ebenfalls einen WebSocket-Zugang auf Port 9001, auf demselben Rechner wie der Designer. Die Geräte trägst du in ihren [Einstellungen](/geraete/einrichten#broker-eintragen) auf diesen Broker um.

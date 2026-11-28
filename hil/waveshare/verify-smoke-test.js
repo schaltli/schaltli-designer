@@ -1137,11 +1137,9 @@ async function main() {
     ).success === false,
   )
 
-  // The Device tab is the same form in both shells - the running device's
-  // /settings and the setup portal's config page (DeviceSettingsHTML.h).
-  // Only the former is reachable without putting the device into setup
-  // mode, so that is the one asserted here; that the two share a string is
-  // what makes it evidence about both.
+  // The Device tab of the running device's /settings (DeviceSettingsHTML.h).
+  // Until 2026-11-28 the setup portal's config page served the same form;
+  // it went with the access point.
   const settingsPage = curl(["-s", "-m", "10", `http://${ip}/settings`], { allowFailure: true }).toString()
   check(
     "the settings page carries both fields",

@@ -20,7 +20,7 @@ Der Flasher ist englisch beschriftet, wie der Designer.
 2. **<span class="ui fw">Which firmware?</span>** Vorausgewählt ist die neueste Version. Die beiden älteren stehen für den Fall bereit, dass eine neue Version Ärger macht.
 3. **<span class="ui fw">Connect and write</span>** Steck das Board an und klick auf den Knopf. Der Browser fragt, welcher Anschluss es ist. Wähle den neu aufgetauchten. Der Flasher schreibt die Firmware und startet das Board neu.
 
-Danach zeigt das Board einen Einrichtungsbildschirm mit QR-Code. Weiter geht es mit [WLAN und MQTT einrichten](/geraete/einrichten).
+Danach zeigt das Board seine Einstellungen, oben <span class="ui fw">Schaltli is running</span>. Weiter geht es mit [WLAN und MQTT einrichten](/geraete/einrichten).
 
 ## Wenn es nicht klappt
 

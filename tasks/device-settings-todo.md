@@ -364,8 +364,17 @@ operation. `hil/factory-flash/run.js` checks for the main page instead
 of `<device-id>-setup`; `hil/*/setup-screen.js` and
 `hil/papers3/hold-countdown.js` retired or rewritten.
 **Acceptance:**
-- [ ] no firmware contains the AP; no device opens it
-- [ ] factory flash HIL green
+- [x] no firmware contains the AP; no device opens it
+  (2026-11-29, firmware 46435b7: WiFiSetupServer gone whole - its STA page
+  was reached by nothing; QR code and LV_USE_QRCODE gone; flash 10-16 KB
+  smaller. With it MqttClient's backoff no longer grows while WiFi is down:
+  checkpoint 6 found knob and LiliGo MQTT red up to a minute after a WiFi
+  set through the page. Last German device texts in English.)
+- [x] factory flash HIL green
+  (on the 4": erased, the main page over `hil-ui`, then `first-setup.js`
+  to WiFi, broker and project, all green; `setup-screen.js` retired, the
+  hold's countdown check lives on in `hil/waveshare4v3b/hold-countdown.js`,
+  green on the 4", `hil/papers3/hold-countdown.js` green)
 **Verification:** `hil/factory-flash/run.js`; `npm run test:quick`
 **Dependencies:** Checkpoint 6. **Files:** `src/WiFiSetupServer.*`, `src/WiFiSetupServerHTML.h`, three `main.cpp`, HIL. **Scope:** M.
 
@@ -381,7 +390,11 @@ the red line on the main page (wherever the handbook describes switching
 it on today). Device labels `<span class="ui fw">`,
 designer labels `<span class="ui">`. Through `maettel-humanizer`.
 **Acceptance:**
-- [ ] no AP left in the handbook
+- [x] no AP left in the handbook
+  (2026-11-29: einrichten.md rewritten, device pages, erste-schritte,
+  android, flashen, verbindungen, deploy, projekte. Left for the user:
+  betrieb/fehlersuche.md lines 24-28 still name «WLAN nicht erreichbar» -
+  the file holds the user's own unsaved changes.)
 - [ ] `e2e/handbook-labels.spec.ts` green
 **Verification:** `npm run test:e2e:prod`
 **Dependencies:** R1. **Scope:** M.

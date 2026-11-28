@@ -13,7 +13,7 @@ Ein quadratisches Farbdisplay mit 480 × 480 Pixeln und Touch. Es ist kleiner al
 | Strom | 7–36 V an den Schraubklemmen auf der Rückseite, oder USB-C |
 | Schriften | Roboto, Inter und Roboto Condensed, mit 16 Graustufen, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «Waveshare ESP32-S3-Touch-LCD-4» |
-| Einrichtungs-WLAN | `waveshare-touch-lcd-4-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger fünf Sekunden still auf das Display halten |
 
 ## Welches Board
 
@@ -27,7 +27,7 @@ Der grüne Klemmenblock auf der Rückseite nimmt 7 bis 36 Volt. Das 12-V-Netz de
 
 Bedient wird es wie der 4.3B. Wischgesten belegst du im Designer in den Eigenschaften des Screens unter <span class="ui">Swipe navigation</span>, und die Seite folgt beim Wischen dem Finger. Das Display erkennt zwei Finger, du kannst also auch <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> belegen. Ein [Diagramm](/objekte/anzeigen#chart) mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit.
 
-Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt, stellst du in der [Einrichtung](/geraete/einrichten#geraet) ein.
+Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein.
 
 ## Der Starter {#starter}
 
@@ -45,14 +45,14 @@ Unten liegt der [Navigator](/objekte/anordnen#navigator), oben die Kopfzeile mit
 
 Der Starter liest nur Topics unter `schaltli/`, also nur, was die [VanPi-Brücke](/betrieb/vanpi-bruecke) liefert. Was bei dir nicht angeschlossen ist, bleibt leer. Die Camera auf Ablassen hat noch keine Adresse, die trägst du bei ihr unter <span class="ui">URL</span> ein. Danach passt du das Projekt an deinen Van an wie jedes andere.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Setup in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button oder eine Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Settings in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
 
 ## WLAN
 
 Das WLAN dieses Boards ist schwächer als das des 4.3B und hängt davon ab, wie das Board liegt. Am Schreibtisch kamen die Daten fast neunmal schneller an, nachdem es nur umgedreht worden war. Für Werte und Schalter reicht der Empfang, ein Projekt hochzuladen dauert aber länger. Bau es nicht hinter Metall ein, und probier bei schwachem Empfang zuerst eine andere Lage aus, bevor du es festschraubst.
 
-Findet das Board sein WLAN nicht, zeigt es <span class="ui fw">WLAN nicht erreichbar</span> mit dem Namen des Netzes und versucht es weiter. In die Einrichtung wechselt es dabei nicht von selbst. Hat sich das WLAN geändert, nimm die Geste oben.
+Findet das Board sein WLAN nicht, zeigt es seine Einstellungen, mit dem Netz in der Zeile <span class="ui fw">WiFi</span>, und versucht es weiter. Ist das WLAN wieder da, kommt auch das Projekt zurück. Hat sich das WLAN geändert, trägst du dort das neue ein.
 
-Hat es noch kein Projekt, zeigt es einen eingebauten Test-Screen.
+Hat es noch kein Projekt, zeigt es seine Einstellungen mit <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Ob Display und Touch richtig arbeiten, zeigt dort das [Testbild](/geraete/einrichten#testbild).

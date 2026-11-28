@@ -13,7 +13,7 @@ Ein Farbdisplay mit 800 × 480 Pixeln und Touch, gross genug für eine ganze Üb
 | Strom | 7–36 V an den Schraubklemmen auf der Rückseite, oder USB-C |
 | Schriften | Roboto, Inter und Roboto Condensed, mit 16 Graustufen, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «Waveshare ESP32-S3-Touch-LCD-4.3B» |
-| Einrichtungs-WLAN | `waveshare-touch-lcd-4v3b-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger fünf Sekunden still auf das Display halten |
 
 ## Strom aus dem Bordnetz
 
@@ -25,14 +25,16 @@ Wischgesten belegst du im Designer in den Eigenschaften des Screens unter <span 
 
 Der 4.3B erkennt zwei Finger, also kannst du auch <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> belegen. Ein [Diagramm](/objekte/anzeigen#chart) mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit. Es folgt dem Finger und rastet beim Loslassen ab 24 Stunden auf ganze Tage ein. Ein Wisch, der auf einem solchen Diagramm beginnt, wechselt den Screen nicht.
 
-Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wer nachts nach dem dunklen Display greift, löst also nicht versehentlich etwas aus. Wie lange das Display an bleibt und welcher Screen danach kommt, stellst du in der [Einrichtung](/geraete/einrichten#geraet) ein.
+Nach einer Weile ohne Berührung geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wer nachts nach dem dunklen Display greift, löst also nicht versehentlich etwas aus. Wie lange das Display an bleibt und welcher Screen danach kommt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Setup in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button oder eine Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint <span class="ui fw">Settings in</span> mit einem Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
 
 ## Wenn das WLAN fehlt
 
-Findet der 4.3B sein WLAN nicht, zeigt er <span class="ui fw">WLAN nicht erreichbar</span> und den Namen des Netzes, und er versucht es weiter. In die Einrichtung wechselt er dabei nicht von selbst. Hat sich das WLAN geändert, nimm die Geste oben.
+Findet der 4.3B sein WLAN nicht, zeigt er seine Einstellungen, mit dem Netz in der Zeile <span class="ui fw">WiFi</span>, und versucht es weiter. Ist das WLAN wieder da, kommt auch das Projekt zurück. Hat sich das WLAN geändert, trägst du dort das neue ein.
 
-Hat er noch kein Projekt, zeigt er einen eingebauten Test-Screen.
+## Ohne Projekt
+
+Hat der 4.3B noch kein Projekt, zeigt er seine Einstellungen mit <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Ob Display und Touch richtig arbeiten, zeigt dort das [Testbild](/geraete/einrichten#testbild).

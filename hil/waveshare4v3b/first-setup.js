@@ -99,7 +99,7 @@ async function main() {
 
   // --- 1. Erased, the factory image written
   console.log("  1. the whole chip erased, the factory image written")
-  const flash = spawnSync(process.execPath, [path.join(REPO_ROOT, "hil", "factory-flash", "run.js"), "--device", DEVICE_ID, "--port", PORT, "--no-ap"], {
+  const flash = spawnSync(process.execPath, [path.join(REPO_ROOT, "hil", "factory-flash", "run.js"), "--device", DEVICE_ID, "--port", PORT], {
     stdio: "inherit",
     env: process.env,
   })

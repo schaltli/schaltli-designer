@@ -1,63 +1,71 @@
 # WLAN und MQTT einrichten
 
-Ein frisch geflashtes Board kennt weder dein WLAN noch deinen Broker. Beides trägst du einmal ein, über ein kleines WLAN, das das Board selbst aufmacht. Für die [Android-App](/geraete/android#mit-dem-broker-verbinden) geht es anders, direkt in der App.
+Ein frisch geflashtes Gerät kennt weder dein WLAN noch deinen Broker. Beides trägst du auf seinem eigenen Display ein, in den Einstellungen des Geräts. Ein Handy oder einen Computer brauchst du dazu nicht. Die [Android-App](/geraete/android#mit-dem-broker-verbinden) hat dieselben Einstellungen, nur gehört das WLAN dort Android.
 
-## Das Einrichtungs-WLAN
+## Die Hauptseite
 
-Im Einrichtungsmodus zeigt das Board einen QR-Code und öffnet ein eigenes WLAN:
+Hat ein Gerät kein WLAN oder noch kein Projekt, öffnet es seine Einstellungen von selbst. Oben steht gross <span class="ui fw">Schaltli is running</span>. Fehlt das Projekt, folgt darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Dann kommen der Name des Geräts, unter dem es im Designer erscheint, seine IP-Adresse und klein <span class="ui fw">Version: …</span> mit der Firmware. Auf den runden Displays steht die IP-Adresse im Eintrag WiFi.
 
-| Board | WLAN | Passwort |
-|---|---|---|
-| Knob | `waveshare-knob-1v8-setup` | `schaltli12345` |
-| 4.3B | `waveshare-touch-lcd-4v3b-setup` | `schaltli12345` |
-| 4" | `waveshare-touch-lcd-4-setup` | `schaltli12345` |
-| 7" | `waveshare-touch-lcd-7-setup` | `schaltli12345` |
-| T-Encoder Pro | `lilygo-t-encoder-pro-setup` | `schaltli12345` |
-| PaperS3 | `m5stack-papers3-setup` | `schaltli12345` |
+Es folgen vier Einträge. Die ersten beiden zeigen gleich, ob alles läuft, grün oder rot:
 
-Scanne den QR-Code mit der Kamera deines Handys. Das Handy bietet dann an, sich mit dem WLAN zu verbinden, und öffnet danach die Einrichtungsseite von selbst. Tut es das nicht, öffne im Browser `http://192.168.4.1`.
+- <span class="ui fw">WiFi</span>: das WLAN und die IP-Adresse, grün, wenn das Gerät verbunden ist. Rot steht dort <span class="ui fw">Not set up</span>, solange keines eingetragen ist, oder dass das gespeicherte WLAN nicht antwortet.
+- <span class="ui fw">MQTT</span>: Broker und Port, grün mit <span class="ui fw">connected</span>, rot mit <span class="ui fw">Not set up</span> oder <span class="ui fw">not reachable</span>.
+- <span class="ui fw">Display</span>: wann das Display ausgeht, welcher Screen dann kommt, und die Tastatur.
+- <span class="ui fw">Test pattern</span>: ein [Testbild](#testbild).
 
-Verbindet sich zwei Minuten lang niemand, startet das Board neu. Solange ein Handy verbunden ist, wartet es.
+Ganz unten startet <span class="ui fw">Restart</span> das Gerät neu. <span class="ui fw">Close</span> geht zurück ins Projekt; ohne Projekt gibt es den Knopf nicht. Auf den eckigen Displays läuft ein schmaler Rahmen aus Farbbalken um alle vier Kanten. Ist das Bild verschoben oder sind Farben vertauscht, siehst du es dort beim ersten Start.
 
-## Die Einrichtungsseite
+Ein Tippen öffnet einen Eintrag, jede Seite führt mit <span class="ui fw">Back</span> oben links zurück. Auf dem Knob und dem T-Encoder Pro geht es auch mit dem Drehring: Jede Raste schiebt einen Rahmen zum nächsten Eintrag, und ein Tippen neben die Einträge wählt den umrandeten aus. Beim T-Encoder Pro tut das auch ein Druck auf den Ring. Tippst du direkt auf einen Eintrag, wirkt dieser.
 
-Die Seite hat drei Tabs.
+## WLAN eintragen
 
-### WiFi Setup
+<span class="ui fw">WiFi</span> listet die WLANs, die das Gerät findet, mit ihrer Signalstärke. Das aktuelle ist markiert. Fehlt deines, sucht <span class="ui fw">Scan</span> noch einmal. Tippe auf dein WLAN und gib das Passwort auf der Tastatur ein. Bei <span class="ui fw">OK</span> verbindet sich das Gerät, ohne Neustart. Klappt das, behält es das neue WLAN und zeigt wieder die Hauptseite. Stimmt das Passwort nicht, steht dort <span class="ui fw">Could not connect to</span> mit dem Namen des Netzes, und das Gerät bleibt im bisherigen WLAN.
 
-Unter <span class="ui fw">Available Networks</span> listet das Board die WLANs, die es sieht. Tippe auf deines, gib unter <span class="ui fw">Password</span> das Passwort ein und tippe auf <span class="ui fw">Save WiFi Settings</span>.
+## Broker eintragen
 
-### MQTT Connection
+<span class="ui fw">MQTT</span> hat die Felder <span class="ui fw">Host</span> und <span class="ui fw">Port</span>. Ein Tippen auf ein Feld öffnet die Tastatur. Unter Host trägst du die IP-Adresse deines Pekaway-Systems ein, Port bleibt bei 1883. <span class="ui fw">More</span> zeigt <span class="ui fw">User</span> und <span class="ui fw">Password</span>. Die brauchst du nur, wenn dein Broker eine Anmeldung verlangt; ein Pekaway-System tut das nicht.
 
-Trag unter <span class="ui fw">Host</span> die IP-Adresse deines Pekaway-Systems ein. <span class="ui fw">Port</span> bleibt bei 1883, Benutzername und Passwort bleiben leer, wenn dein Broker keine verlangt. Ein Pekaway-System verlangt keine. Tippe auf <span class="ui fw">Save MQTT Settings</span>.
+<span class="ui fw">Save</span> verbindet sich zuerst mit dem Broker. Erst wenn das klappt, behält das Gerät die neuen Angaben. Sonst steht dort <span class="ui fw">Could not connect to</span> mit Adresse und Port, und es bleibt beim bisherigen Broker. Der Broker muss also laufen, während du ihn einträgst. Verschlüsselt (TLS) spricht ein Gerät nicht mit dem Broker.
 
-<span class="ui fw">Test MQTT Connection</span> funktioniert hier noch nicht. Der Test braucht dein WLAN, und das Board hängt gerade im eigenen. Er meldet dann nur, dass keine WLAN-Verbindung besteht.
+Danach erscheint das Gerät im Designer: beim Anlegen eines Projekts (<span class="ui">New Project...</span>) unter <span class="ui">Announced Devices</span> und im Dialog <span class="ui">Deploy to Device</span>. Mit dem ersten Deploy zeigt es dein Projekt.
 
-### Device {#geraet}
+## Display {#geraet}
 
-Hier stellst du ein, wie sich das Display und die Tastatur verhalten. Die Einstellungen gehören zum Gerät, nicht zum Projekt, und bleiben bei jedem neuen Projekt erhalten.
+Diese Einstellungen gehören zum Gerät, nicht zum Projekt, und bleiben bei jedem neuen Projekt erhalten. Ein Tippen auf eine Zeile schaltet zum nächsten Wert.
 
-- <span class="ui fw">Turn the display off after</span>: Sekunden ohne Berührung, bis das Display ausgeht. Voreingestellt sind 15, 0 lässt es immer an. Werte, die über MQTT ankommen, zählen nicht als Aktivität.
-- <span class="ui fw">When it goes dark, return to</span>: der Screen, den das Board beim Ausgehen und nach jedem Start zeigt. Nimm dafür etwas Harmloses, zum Beispiel die Übersicht, damit ein versehentlicher Griff ans Display nichts Wichtiges auslöst.
-- <span class="ui fw">Keyboard</span>: die Tasten, die ein [Text field](/objekte/bedienen#text-field) auf diesem Board öffnet. <span class="ui fw">German (Switzerland)</span> hat QWERTZ mit ü, ö, ä und mit Shift è, é, à, <span class="ui fw">German (Germany)</span> QWERTZ mit ß, <span class="ui fw">English (US)</span> QWERTY. Solange du nichts wählst, nimmt das Board die Sprache des Browsers, mit dem du diese Seite zum ersten Mal öffnest. Hat es noch keinen gesehen, gilt <span class="ui fw">English (US)</span>.
+- <span class="ui fw">Display off after</span>: so lange ohne Berührung, bis das Display ausgeht. Zur Wahl stehen 15 s (voreingestellt), 30 s, 1 min, 5 min, 15 min, 1 h und <span class="ui fw">Never</span>. Werte, die über MQTT ankommen, zählen nicht als Berührung.
+- <span class="ui fw">Start screen</span>: der Screen, den das Gerät beim Ausgehen und nach jedem Start zeigt. Nimm dafür etwas Harmloses, zum Beispiel die Übersicht, damit ein versehentlicher Griff ans Display nichts Wichtiges auslöst.
+- <span class="ui fw">Keyboard</span>: die Tastatur, die ein [Text field](/objekte/bedienen#text-field) öffnet, und auch die der Einstellungen selbst. <span class="ui fw">de-CH</span> ist QWERTZ mit ü, ö, ä und mit Shift è, é, à, <span class="ui fw">de-DE</span> QWERTZ mit ß, <span class="ui fw">en-US</span> QWERTY. Voreingestellt ist en-US. Stell sie zuerst um, wenn du dein WLAN-Passwort lieber auf QWERTZ tippst.
 
-Tippe auf <span class="ui fw">Save Device Settings</span>.
+Auf dem PaperS3 steht hier nur <span class="ui fw">Keyboard</span>. E-Paper behält sein Bild und geht nicht aus, deshalb fehlen die beiden anderen Zeilen.
 
-Darunter steht die <span class="ui fw">Test interface</span>, ab Werk aus. Sie ist nur für automatische Tests auf dem Werktisch, siehe [Test-Schnittstelle](/betrieb/verbindungen#test-schnittstelle). Lass sie im Van aus.
+## Testbild {#testbild}
 
-## Einrichtung beenden
+<span class="ui fw">Test pattern</span> zeigt ein Testbild wie früher im Fernsehen: Kreis und Gitter, Farbbalken, Verläufe in Rot, Grün und Blau, Graustufen und feine Streifen. Daran siehst du, ob das Display alles richtig zeichnet.
 
-Tippe unten auf <span class="ui fw">Finish and restart</span>. Das Board behält, was du gespeichert hast, verlässt den Einrichtungsmodus, startet neu und verbindet sich mit deinem WLAN und dem Broker.
+Jeder Finger auf dem Glas bekommt einen Kreis mit seiner Nummer und seinen Koordinaten, solange er liegt. So prüfst du, ob der Touch überhaupt reagiert, ob die Richtungen stimmen und ob du bis in die Ecken kommst. Der Knob und der T-Encoder Pro erkennen einen Finger, der PaperS3 zwei, die übrigen Boards bis zu fünf.
 
-Danach erscheint das Board im Designer, beim Anlegen eines Projekts (<span class="ui">New Project...</span>) unter <span class="ui">Announced Devices</span> und im Dialog <span class="ui">Deploy to Device</span>.
+Zurück kommst du, wie es auf dem Bild steht, mit <span class="ui fw">Long press to go back</span>: einen Finger zwei Sekunden still halten. Ein kurzes Tippen zeichnet nur einen Kreis.
 
-## Später wieder in die Einrichtung {#spaeter-wieder-in-die-einrichtung}
+## Später wieder in die Einstellungen {#spaeter-wieder-in-die-einrichtung}
 
-Jedes Board kommt mit einer Geste zurück in den Einrichtungsmodus, etwa wenn sich das WLAN geändert hat:
+Über einem Projekt öffnest du die Einstellungen mit einem Button oder einer Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Im «VanPi-Starter (4")» ist das das Zahnrad in der Kopfzeile.
 
-- **Knob, T-Encoder Pro, 4.3B, 4" und 7":** einen Finger fünf Sekunden irgendwo auf das Display halten.
+Hat das Projekt keinen solchen Button, öffnet eine Geste die Einstellungen:
+
+- **Knob, T-Encoder Pro, 4.3B, 4", 7" und Android:** einen Finger fünf Sekunden still irgendwo auf das Display halten.
 - **PaperS3:** einen Finger zehn Sekunden still auf das obere linke Viertel halten.
 
-Ein Countdown zeigt, dass die Geste läuft. Lässt du vorher los, passiert nichts.
+Ein Countdown mit <span class="ui fw">Settings in</span> und <span class="ui fw">Let go to cancel</span> zeigt, dass die Geste läuft. Lässt du vorher los, passiert nichts. In einem Projekt mit dem Button gilt die Geste nicht. Einen Regler darfst du dort also lange halten, ohne dass die Einstellungen aufgehen. Hat ein Projekt keinen solchen Button, warnt der Designer beim [Übertragen](/designer/deploy#ubertragen).
 
-Du kannst auch einen Button oder eine Taste im Designer mit <span class="ui">Open device settings</span> belegen.
+Findet das Gerät sein WLAN nicht mehr, öffnet es die Einstellungen von selbst und versucht es im Hintergrund weiter. Ist das WLAN zurück, zeigt es auch das Projekt wieder. Hat sich das WLAN geändert, trägst du unter <span class="ui fw">WiFi</span> das neue ein.
+
+## PIN {#pin}
+
+Hat das Projekt eine [Settings PIN](/designer/projekte#projekteinstellungen), fragt das Gerät mit <span class="ui fw">Enter the PIN</span> danach, bevor es die Einstellungen über dem Projekt öffnet, egal ob über den Button oder die Geste. Nach drei falschen PINs ist die Eingabe eine Minute gesperrt, das Gerät zeigt dann <span class="ui fw">Locked - try again in</span> mit den verbleibenden Sekunden.
+
+Ohne Projekt gibt es keine PIN, die erste Einrichtung ist also immer frei. Hast du die PIN vergessen, schau im Designer in den Einstellungen des Projekts nach oder übertrag das Projekt noch einmal. Über USB lässt sie sich nicht zurücksetzen.
+
+## Test interface on
+
+Steht auf der Hauptseite rot <span class="ui fw">Test interface on</span>, ist die [Test-Schnittstelle](/betrieb/verbindungen#test-schnittstelle) eingeschaltet. Ein Tippen darauf schaltet sie aus. Wieder einschalten lässt sie sich nur über das USB-Kabel.

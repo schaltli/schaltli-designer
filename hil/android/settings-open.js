@@ -104,7 +104,11 @@ async function main() {
     // 1. The button and a PIN.
     let status = await deploy(client, MQTT_URL, found.instanceId, await bundle(fixture, project, { type: "open-device-settings" }, PIN))
     if (status.state !== "applied") throw new Error(`the first deploy: ${JSON.stringify(status)}`)
-    await until("the project shown", (x) => x.page === null || x.page === undefined, 20_000)
+    // Settings left open (settings-main.js ends on the main page) stay open
+    // over a project that arrives (the spec's edge cases): closed first.
+    await until("the project behind the settings", (x) => !x.page || !!item(x, "Close"), 20_000)
+    if ((await settings()).page === "main") await tapItem("Close")
+    await until("the project shown", (x) => !x.page, 20_000)
     await sleep(1500)
     await hold()
     await sleep(800)

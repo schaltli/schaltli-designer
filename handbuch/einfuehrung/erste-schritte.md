@@ -14,13 +14,12 @@ Das Installationsskript richtet auch die VanPi-Brücke ein. Sie legt die Werte d
 
 Ein neues Board bespielst du einmal über USB mit dem <a href="/flasher/" target="_self">Flasher</a>. Du brauchst dafür Chrome oder Edge auf einem Computer, die Einzelheiten stehen unter [Firmware flashen](/geraete/flashen).
 
-Danach zeigt das Board einen QR-Code und öffnet ein eigenes WLAN, beim 4.3B heisst es `waveshare-touch-lcd-4v3b-setup`, das Passwort ist `schaltli12345`. Scanne den QR-Code mit dem Handy, dann verbindet es sich mit diesem WLAN und öffnet die Einrichtungsseite von selbst.
+Danach zeigt das Board seine Einstellungen, oben <span class="ui fw">Schaltli is running</span>. WLAN und Broker trägst du direkt auf dem Display ein:
 
-1. Wähle im Tab <span class="ui fw">WiFi Setup</span> das WLAN im Van, gib das Passwort ein und tippe auf <span class="ui fw">Save WiFi Settings</span>.
-2. Trag im Tab <span class="ui fw">MQTT Connection</span> unter <span class="ui fw">Host</span> die IP-Adresse deines Pekaway-Systems ein, <span class="ui fw">Port</span> bleibt bei 1883. Tippe auf <span class="ui fw">Save MQTT Settings</span>.
-3. Tippe unten auf <span class="ui fw">Finish and restart</span>. Das Board behält deine Einstellungen, verlässt den Einrichtungsmodus und startet neu.
+1. Tippe auf <span class="ui fw">WiFi</span>, wähle das WLAN im Van, gib das Passwort auf der Tastatur ein und tippe auf <span class="ui fw">OK</span>. Das Board verbindet sich und zeigt wieder die erste Seite, die Zeile unter WiFi ist jetzt grün.
+2. Tippe auf <span class="ui fw">MQTT</span>, trag unter <span class="ui fw">Host</span> die IP-Adresse deines Pekaway-Systems ein, <span class="ui fw">Port</span> bleibt bei 1883. Tippe auf <span class="ui fw">Save</span>. Steht unter MQTT grün <span class="ui fw">connected</span>, ist das Board beim Broker angemeldet.
 
-Mehr zu den Einstellungen, etwa wann das Display ausgeht, steht unter [WLAN und MQTT einrichten](/geraete/einrichten). Das Board verbindet sich jetzt mit deinem WLAN und meldet sich beim Broker an. Es zeigt noch kein Projekt, das kommt im nächsten Schritt.
+Mehr zu den Einstellungen, etwa wann das Display ausgeht, steht unter [WLAN und MQTT einrichten](/geraete/einrichten). Ein Projekt zeigt das Board noch nicht, das kommt im nächsten Schritt.
 
 ## 3. Ein Projekt anlegen
 
@@ -63,6 +62,8 @@ Tippst du in der Vorschau auf den Schalter, geht das Licht im Van tatsächlich a
 Öffne <span class="ui">File</span> › <span class="ui">Deploy to Device</span>. Der Dialog zeigt alle Geräte, die sich beim Broker gemeldet haben, die für dieses Projekt passenden zuoberst. Sie heissen nach Gerätetyp und einer Kennung, etwa `waveshare-touch-lcd-4v3b-0a1b2c3d4e5f`. Wähle deines aus.
 
 Unter <span class="ui">Firmware</span> siehst du, welche Firmware das Board hat und ob der Designer eine neuere mitbringt. Stimmen beide überein, steht dort <span class="ui">Up to date with the release.</span>
+
+Darunter weist der Dialog darauf hin, dass dein Screen keinen Button für die Einstellungen des Boards hat. Für den Anfang ist das in Ordnung: Die Einstellungen öffnest du dann mit einem Finger, den du fünf Sekunden auf das Display hältst, siehe [Später wieder in die Einstellungen](/geraete/einrichten#spaeter-wieder-in-die-einrichtung).
 
 <Screenshot narrow name="deploy-dialog" alt="Der Dialog Deploy to Device mit dem ausgewählten Board" />
 

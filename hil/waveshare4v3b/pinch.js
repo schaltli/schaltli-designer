@@ -90,7 +90,6 @@ async function main() {
 
   try {
     const probe = await get(`${base}/api/debug`, 4000)
-    if (probe.status === 302) throw new Error("the board is in setup mode right now")
     if (probe.status !== 200) throw new Error(`status ${probe.status}`)
   } catch (e) {
     console.warn(`SKIPPED - 4.3B test interface not reachable at ${base}/api/debug (${e.message}); set HIL_WAVESHARE_4V3B_DEVICE to override`)

@@ -13,7 +13,7 @@ Ein rundes Farbdisplay mit 360 × 360 Pixeln in einem Drehring. Der Ring ist ein
 | Strom | USB-C |
 | Schriften | Roboto, Inter und Roboto Condensed, mit 16 Graustufen, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «Waveshare Knob-Touch LCD 1.8» |
-| Einrichtungs-WLAN | `waveshare-knob-1v8-setup`, Passwort `schaltli12345` |
+| Einstellungen | ohne Button dafür: einen Finger fünf Sekunden still auf das Display halten |
 
 ## Der Drehring
 
@@ -33,17 +33,19 @@ Du wischst zu den Nachbarn eines Screens: nach links und rechts durch die Hauptr
 
 Sobald sich der Finger ein Stück bewegt, zeigt der Knob am Rand, wohin eine Wischgeste führt: Icon und Name des Nachbarn, oben, unten, links oder rechts. Die Hinweise verblassen, während der Screen dem Finger folgt, und verschwinden beim Loslassen. Ein Tipp zeigt keine.
 
-**Die Karte:** Wischst du und hältst den Finger am Ende kurz still, öffnet sich eine Karte aller Screens, angeordnet wie in <span class="ui">Manage Screens</span>. Die Hauptreihe liegt quer, ein Verlauf darunter, dein Screen ist in der Mitte umrandet. Der Finger bleibt auf dem Glas und dient als Zeiger. Die Kachel darunter leuchtet, und lässt du dort los, springt der Knob zu diesem Screen. Lässt du über deinem Screen oder neben allen Kacheln los, bleibt alles, wie es war. Am runden Rand verschiebt sich die Karte, so erreichst du auch Screens weiter weg. Versteckte Screens, Popups und Master stehen nicht darauf. Während die Karte offen ist, zählt das Halten für die Einrichtung nicht.
+**Die Karte:** Wischst du und hältst den Finger am Ende kurz still, öffnet sich eine Karte aller Screens, angeordnet wie in <span class="ui">Manage Screens</span>. Die Hauptreihe liegt quer, ein Verlauf darunter, dein Screen ist in der Mitte umrandet. Der Finger bleibt auf dem Glas und dient als Zeiger. Die Kachel darunter leuchtet, und lässt du dort los, springt der Knob zu diesem Screen. Lässt du über deinem Screen oder neben allen Kacheln los, bleibt alles, wie es war. Am runden Rand verschiebt sich die Karte, so erreichst du auch Screens weiter weg. Versteckte Screens, Popups und Master stehen nicht darauf. Während die Karte offen ist, zählt das Halten für die Einstellungen nicht.
 
 Die Icons wählst du im Designer in den Eigenschaften jedes Screens. Ein eigenes Screen-Menü hat der Knob nicht mehr, siehe [Das Screen-Menü gibt es nicht mehr](/designer/tasten#screen-menue).
 
 ## Display und Energie
 
-Nach 15 Sekunden ohne Berührung und ohne Drehen geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt und welcher Screen danach kommt, stellst du in der [Einrichtung](/geraete/einrichten#geraet) ein. Werte, die über MQTT ankommen, halten das Display nicht wach.
+Nach 15 Sekunden ohne Berührung und ohne Drehen geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt und welcher Screen danach kommt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein. Werte, die über MQTT ankommen, halten das Display nicht wach.
 
-## Zurück in die Einrichtung
+## Die Einstellungen öffnen
 
-Halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint ein Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts. Danach zeigt der Knob wieder den QR-Code und öffnet sein Einrichtungs-WLAN.
+Die [Einstellungen](/geraete/einrichten) öffnet ein Button oder eine Taste, die im Designer mit <span class="ui">Open device settings</span> belegt ist. Hat das Projekt keinen solchen Button, halte einen Finger fünf Sekunden still irgendwo auf den Bildschirm. Nach drei Sekunden erscheint ein Countdown. Bewegt sich der Finger, beginnt die Zeit von vorn, und lässt du vorher los, passiert nichts.
+
+In den Einstellungen schiebt jede Raste des Rings einen Rahmen zum nächsten Eintrag, und ein Tippen neben die Einträge wählt den umrandeten aus. Ein Tippen direkt auf einen Eintrag geht auch. So tippst du WLAN-Passwort und Broker auch Taste für Taste mit dem Ring ein. Ohne Projekt und ohne WLAN zeigt der Knob seine Einstellungen von selbst.
 
 ## Beim Flashen
 
