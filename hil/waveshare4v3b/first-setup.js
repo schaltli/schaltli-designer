@@ -18,6 +18,14 @@
 //
 //   SCHALTLI_FACTORY_FLASH=1 node -r ./hil/device-auth.js hil/waveshare4v3b/first-setup.js --device 192.168.1.117 --port COM3 [--broker 192.168.1.50:1883]
 //
+// The knob and the T-Encoder Pro (tasks/device-settings-todo.md K2): their
+// device id, and the ring for every tap and every key typed - confirmed by a
+// tap beside the items on the knob, which has no key, by the key on the
+// T-Encoder Pro (hil/device-settings-ui.js):
+//
+//   ... first-setup.js --device 192.168.1.114 --port COM4 --device-id waveshare-knob-1v8 --ring tap
+//   ... first-setup.js --device 192.168.1.58 --port COM9 --device-id lilygo-t-encoder-pro --ring key
+//
 // Armed by SCHALTLI_FACTORY_FLASH like factory-flash/run.js, and for the
 // same reason: it throws away the board's credentials and settings. Without
 // it, exit 2. The broker is the one the board has before (read over USB),
@@ -28,8 +36,8 @@
 const fs = require("fs")
 const path = require("path")
 const { spawnSync, execFileSync } = require("child_process")
-const { send, tap } = require("../usb-touch")
-const { forPort, item, middle, sleep } = require("../device-settings-ui")
+const { send } = require("../usb-touch")
+const { forPort, item, sleep } = require("../device-settings-ui")
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
@@ -115,7 +123,7 @@ async function main() {
   page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 40000)
   const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
   if (!row) throw new Error(`«${SSID}» is not in the list`)
-  tap(PORT, ...middle(row))
+  await tapItem(page, SSID, 0)
   await sleep(1000)
   await type(PASSWORD)
   await tapItem(ui(), "OK", 1500)
@@ -155,7 +163,7 @@ async function main() {
   page = await until((p) => p.page === "none", 20000)
   result(page?.page === "none", `the board runs the project, the settings closed: «${page?.page}»`)
 
-  console.log(failed ? "FAIL - the 4.3B's first setup" : "PASS - the 4.3B's first setup: erased to WiFi, broker and project with no phone and no access point")
+  console.log(failed ? `FAIL - the first setup of ${DEVICE_ID}` : `PASS - the first setup of ${DEVICE_ID}: erased to WiFi, broker and project with no phone and no access point`)
   process.exit(failed ? 1 : 0)
 }
 

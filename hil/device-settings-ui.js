@@ -3,12 +3,27 @@
 // deviceui::describe), taps on its items by their labels, typing on the
 // screen's keyboard. Shared by the settings' HIL scripts
 // (hil/waveshare4v3b/settings-*.js); everything works with no network.
+//
+// With `--ring tap` or `--ring key` on a script's command line (the knob and
+// the T-Encoder Pro, tasks/device-settings-todo.md K2) every tap on an item
+// and every key typed goes by the ring instead: `hil-turn` moves the focus
+// onto it, then a tap beside every item (the knob, which has no key) or
+// `hil-press` (the T-Encoder Pro's key) confirms it.
 
 const { send, tap } = require("./usb-touch")
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
-function forPort(port) {
+function ringFromArgs(argv = process.argv) {
+  const i = argv.indexOf("--ring")
+  if (i < 0) return null
+  const how = argv[i + 1]
+  if (how !== "tap" && how !== "key") throw new Error("--ring tap|key: what confirms the focus")
+  return how
+}
+
+function forPort(port, { ring = ringFromArgs() } = {}) {
+  if (ring) console.log(`  by the ring: hil-turn to an item, ${ring === "key" ? "hil-press" : "a tap beside every item"} to confirm it`)
   // The open settings page, or { page: "none" } when none is open, or null
   // when the board's answer could not be read.
   // A line that does not parse - a byte lost on the USB now and then - is
@@ -39,8 +54,52 @@ function forPort(port) {
   async function tapItem(page, label, wait = 900) {
     const it = item(page, label)
     if (!it) throw new Error(`no «${label}» on the ${page?.page} page`)
-    tap(port, ...middle(it))
+    await act(page, it)
     await sleep(wait)
+  }
+
+  // A tap on the item - or, by the ring, the focus moved onto it and
+  // confirmed. An item that does nothing (a title tapped to wake the
+  // display) is tapped either way.
+  async function act(page, it) {
+    if (!ring || it.action === "none") {
+      tap(port, ...middle(it))
+      return
+    }
+    await ringTo(page, it)
+    if (ring === "key") {
+      const answer = send(port, "hil-press")
+      if (!/\[hil\] press/.test(answer)) throw new Error(`hil-press not taken: ${answer.trim().slice(0, 80)}`)
+    } else {
+      tap(port, ...beside(page))
+    }
+  }
+
+  // The focus onto `it` the short way round: the items that act, in the
+  // page's order, as deviceui::moveFocus steps over them.
+  async function ringTo(page, it) {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const acting = page.items.filter((i) => i.action !== "none")
+      const same = (i) => i.label === it.label && i.kind === it.kind && i.index === it.index
+      const target = acting.findIndex(same)
+      if (target < 0) throw new Error(`«${it.label}» is not on the ${page.page} page any more`)
+      const at = acting.findIndex((i) => i.focused)
+      if (at === target) return
+      const n = acting.length
+      let delta
+      if (at < 0) {
+        delta = target + 1 <= n - target ? target + 1 : -(n - target)
+      } else {
+        delta = target - at
+        if (delta > n / 2) delta -= n
+        if (delta < -n / 2) delta += n
+      }
+      const answer = send(port, `hil-turn ${delta}`)
+      if (!/\[hil\] turn/.test(answer)) throw new Error(`hil-turn not taken: ${answer.trim().slice(0, 80)}`)
+      await sleep(350)
+      page = ui() ?? page
+    }
+    throw new Error(`the ring did not reach «${it.label}»`)
   }
 
   // A tap on the page's title: wakes a dark display, does nothing else.
@@ -62,7 +121,7 @@ function forPort(port) {
         const page = ui()
         const key = page?.items.find((i) => i.kind === "key" && i.label === ch)
         if (key) {
-          tap(port, ...middle(key))
+          await act(page, key)
           await sleep(350)
           typed = true
           break
@@ -89,7 +148,18 @@ function forPort(port) {
     }
   }
 
-  return { ui, until, tapItem, wake, type, clearLine }
+  return { ui, until, tapItem, wake, type, clearLine, ring }
+}
+
+// A spot beside every item that acts, on the top edge above the page's
+// middle: inside the knob's circle and in the 4.3B's colour frame alike.
+function beside(page) {
+  const xs = page.items.flatMap((i) => [i.x, i.x + i.w])
+  const x = Math.round((Math.min(...xs) + Math.max(...xs)) / 2)
+  for (const y of [4, 8, 12]) {
+    if (!page.items.some((i) => i.action !== "none" && x >= i.x && x < i.x + i.w && y >= i.y && y < i.y + i.h)) return [x, y]
+  }
+  throw new Error(`no spot beside the items on the ${page.page} page`)
 }
 
 const item = (page, label) => page?.items.find((i) => i.label === label)

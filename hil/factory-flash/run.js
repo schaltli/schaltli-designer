@@ -41,6 +41,7 @@ const ENVS = {
   "waveshare-touch-lcd-4v3b": "waveshare-touch-lcd-4v3b",
   "waveshare-touch-lcd-4": "waveshare-touch-lcd-4",
   "m5stack-papers3": "m5stack-papers3",
+  "lilygo-t-encoder-pro": "lilygo-t-encoder-pro",
 }
 
 const arg = (name, fallback = null) => {
@@ -203,7 +204,9 @@ const boot = run(
   { settleFirst: false },
 )
 const bootText = boot.output
-const bootSaysDevice = bootText.includes(device) || bootText.includes("Schaltli") || /\[(4v3b|ws4|knob|papers3|WiFiSetupServer)\]/.test(bootText)
+// «[settings]»: a board with no access point any more (designer
+// docs/2026-11-18-device-settings.md) says it by drawing its device settings.
+const bootSaysDevice = bootText.includes(device) || bootText.includes("Schaltli") || /\[(4v3b|ws4|knob|papers3|WiFiSetupServer|settings)\]/.test(bootText)
 step("boot output", bootSaysDevice, bootSaysDevice ? "the firmware announced itself over serial" : "nothing recognisable came out of the port")
 results.boot = bootText.split("\n").slice(-40).join("\n")
 

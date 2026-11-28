@@ -20,8 +20,7 @@
 const fs = require("fs")
 const path = require("path")
 const { execFileSync } = require("child_process")
-const { tap } = require("../usb-touch")
-const { forPort, item, middle, sleep } = require("../device-settings-ui")
+const { forPort, item, sleep } = require("../device-settings-ui")
 const { eraseProjectOverUsb } = require("../usb-erase")
 
 const args = process.argv.slice(2)
@@ -79,7 +78,7 @@ async function joinThroughThePage(password) {
   page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network"), 30000)
   const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
   if (!row) throw new Error(`«${SSID}» is not in the list: ${page?.items.filter((i) => i.kind === "network").map((i) => i.label).join(", ")}`)
-  tap(PORT, ...middle(row))
+  await tapItem(page, SSID, 0)
   await sleep(1000)
   page = ui()
   if (page?.page !== "wifi-password") throw new Error(`picking «${SSID}» did not open its password: ${page?.page}`)

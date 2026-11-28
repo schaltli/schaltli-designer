@@ -55,9 +55,15 @@ while time.time() < end:
     if b"[hil]" in out and b"\\n" in out.split(b"[hil]", 1)[1]:
         break
 s.close()
-sys.stdout.write(out.decode("utf-8", "replace"))
+sys.stdout.buffer.write(out)  # the bytes as they came: a str through a cp1252 console turned «ü» into U+FFFD
 `
-  const out = execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
+  let out = execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
+  // Not one byte back, not even a log line: taken as the line not having
+  // reached the board (the knob, now and then right after a POST to
+  // /api/device-settings, 2026-11-28 - the next line went through, no
+  // restart). Once more; a board that answers anything at all is never sent
+  // a line twice.
+  if (out === "") out = execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8" })
   const answer = out.split(/\r?\n/).find((l) => l.includes("[hil]"))
   return answer ? answer.slice(answer.indexOf("[hil]")).trim() : out.trim()
 }
@@ -97,7 +103,7 @@ out = b""
 while time.time() < end:
     out += s.read(1024)
 s.close()
-sys.stdout.write(out.decode("utf-8", "replace"))
+sys.stdout.buffer.write(out)  # the bytes as they came: a str through a cp1252 console turned «ü» into U+FFFD
 `
   return new Promise((resolve, reject) => {
     const child = spawn(python(), ["-c", script, port, String(ms / 1000), line])

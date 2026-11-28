@@ -63,6 +63,15 @@ async function settings() {
 async function debugText() {
   return (await fetch(`${BASE}/api/debug`, { signal: AbortSignal.timeout(8000) })).text()
 }
+// Whether the board's own timer and idle screen are these: the rgbpanel
+// boards' /api/debug says it in a line, the knob's in its JSON.
+async function inEffect(seconds, idleScreenId) {
+  const text = await debugText()
+  return (
+    text.includes(`${seconds} s, idle screen "${idleScreenId}"`) ||
+    (text.includes(`"displayOffAfterSeconds":${seconds},`) && text.includes(`"idleScreenId":"${idleScreenId}"`))
+  )
+}
 function uptimeMs() {
   const m = /uptime (\d+) ms/.exec(send(PORT, "hil-diag", 4000))
   return m ? Number(m[1]) : -1
@@ -148,7 +157,7 @@ async function run() {
   page = ui()
   let s = await settings()
   result(item(page, "Display off after")?.detail === "15 min" && s.displayOffAfterSeconds === 900, `a tap: «${item(page, "Display off after")?.detail}», saved ${s.displayOffAfterSeconds} s`)
-  result((await debugText()).includes(`900 s, idle screen ""`), "in effect at once (the board's own timer)")
+  result(await inEffect(900, ""), "in effect at once (the board's own timer)")
 
   result(item(page, "Start screen")?.detail === "None", `«Start screen» none yet: «${item(page, "Start screen")?.detail}»`)
   await tapItem(page, "Start screen")
@@ -159,7 +168,7 @@ async function run() {
   page = ui()
   s = await settings()
   result(item(page, "Start screen")?.detail === screens[1].name && s.idleScreenId === screens[1].id, `another: the next screen, «${item(page, "Start screen")?.detail}»`)
-  result((await debugText()).includes(`idle screen "${screens[1].id}"`), "in effect at once")
+  result(await inEffect(900, screens[1].id), "in effect at once")
 
   // Round to de-CH; its keyboard has «ü».
   for (let i = 0; i < 3 && item(page, "Keyboard")?.detail !== "de-CH"; i++) {

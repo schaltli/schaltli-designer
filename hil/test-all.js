@@ -561,20 +561,28 @@ async function main() {
   // access point, the project back when it comes. Before the MQTT deploy
   // check below: the erase takes the recovery copy with the project, and that
   // deploy leaves a new one for the next run's verify-smoke-test.js.
-  for (const [lane, device, port, label] of [["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "360×360"], ["tenc", TENCODER_DEVICE, TENCODER_PORT, "390×390"]]) {
-    for (const [script, name, what] of [
+  //
+  // K2: the 4.3B's WiFi, MQTT and Display pages on them too, every tap and
+  // every key typed by the ring (hil/device-settings-ui.js) - confirmed by a
+  // tap beside the items on the knob, which has no key, by the key on the
+  // T-Encoder Pro.
+  for (const [lane, device, port, label, ring] of [["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "360×360", "tap"], ["tenc", TENCODER_DEVICE, TENCODER_PORT, "390×390", "key"]]) {
+    for (const [script, name, what, byRing] of [
       ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, round"],
       ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, one finger, the long press back"],
       ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+      ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "the WiFi page by the ring: a wrong password kept the old network, with none back through the page", true],
+      ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "the MQTT page by the ring: a broker out of reach not taken, one set through the page", true],
+      ["hil/waveshare4v3b/settings-display.js", "settings-display", "the Display page by the ring, Restart and Close", true],
     ]) {
       step(lane, async () => {
         console.log(`
 === ${lane} ${name} (device: ${device}, port: ${port}) ===`)
-        const exitCode = await run("node", [script, "--device", device, "--port", port], { cwd: REPO_ROOT })
+        const exitCode = await run("node", [script, "--device", device, "--port", port, ...(byRing ? ["--ring", ring] : [])], { cwd: REPO_ROOT })
         summary.push({
           name: `${lane}-${name}`,
           status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
-          detail: exitCode === 2 ? `device unreachable at ${device}` : exitCode === 0 ? `${what}, at ${label}` : `exit code ${exitCode} - see output above`,
+          detail: exitCode === 2 ? `device unreachable at ${device}, or no SCHALTLI_HOME_WIFI_PASSWORD` : exitCode === 0 ? `${what}, at ${label}` : `exit code ${exitCode} - see output above`,
         })
       }, { quick: true })
     }
@@ -2141,6 +2149,39 @@ async function main() {
             : `exit code ${exitCode} - see output above`,
     })
   })
+
+  // The same first setup on the round boards (tasks/device-settings-todo.md
+  // K2), by the ring alone: the knob confirms with a tap beside the items,
+  // the T-Encoder Pro with its key. Armed as the 4.3B's.
+  for (const [lane, device, port, deviceId, ring] of [
+    ["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "waveshare-knob-1v8", "tap"],
+    ["tenc", TENCODER_DEVICE, TENCODER_PORT, "lilygo-t-encoder-pro", "key"],
+  ]) {
+    step(lane, async () => {
+      console.log(`
+=== ${lane} first setup from an erased chip, by the ring (device: ${device}, port: ${port}) ===`)
+      if (process.env.SCHALTLI_FIRST_SETUP !== "1" || !process.env.SCHALTLI_FIRST_SETUP_BROKER) {
+        console.warn(`SKIPPED - destructive: set SCHALTLI_FIRST_SETUP=1 and SCHALTLI_FIRST_SETUP_BROKER=<host:port> to run it`)
+        summary.push({ name: `${lane}-first-setup`, status: "SKIPPED", detail: `not armed (erases the ${lane})` })
+        return
+      }
+      const exitCode = await run(
+        "node",
+        ["hil/waveshare4v3b/first-setup.js", "--device", device, "--port", port, "--device-id", deviceId, "--ring", ring, "--broker", process.env.SCHALTLI_FIRST_SETUP_BROKER],
+        { cwd: REPO_ROOT, env: { ...process.env, SCHALTLI_FACTORY_FLASH: "1" } },
+      )
+      summary.push({
+        name: `${lane}-first-setup`,
+        status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+        detail:
+          exitCode === 2
+            ? "skipped - see output above"
+            : exitCode === 0
+              ? "erased chip to WiFi, broker and project by the ring alone, no access point"
+              : `exit code ${exitCode} - see output above`,
+      })
+    })
+  }
 
   // Flashing a blank chip over USB: the one proof a factory image really
   // boots (docs/2026-09-18-factory-image.md, decision 9). It erases the board

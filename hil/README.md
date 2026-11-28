@@ -268,6 +268,16 @@ settings' main page shows meanwhile, no access point, and that the project
 comes back by itself with the WiFi - the stand-in for a router switched off.
 Any board with that hook; the 4.3B has had it since 2026-09-14.
 
+`settings-wifi.js`, `settings-mqtt.js` and `settings-display.js` run on the
+round boards by the ring (steps `knob-settings-*`, `tenc-settings-*`): with
+`--ring tap` or `--ring key`, `hil/device-settings-ui.js` moves the focus
+onto each item and each key with `hil-turn n` over USB and confirms it - by
+a tap beside every item on the knob, which has no key, by `hil-press` on the
+LiliGo. `first-setup.js --device-id <id> --ring tap|key` does a first setup
+from an erased chip that way (steps `knob-first-setup`, `tenc-first-setup`,
+armed by `SCHALTLI_FIRST_SETUP=1` and `SCHALTLI_FIRST_SETUP_BROKER` like the
+4.3B's).
+
 ### Touch over USB
 
 A finger on a board through its serial port, with no network and no
