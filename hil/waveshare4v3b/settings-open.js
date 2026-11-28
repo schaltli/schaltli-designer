@@ -33,7 +33,8 @@ const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
 let DEVICE_ID = opt("device-id", null) // the board's own, from its DDF
 const BASE = `http://${DEVICE}`
-let EMPTY = null // outside the project: boardOf()
+let EMPTY = null // outside the project, where the hold lies: boardOf()
+let HOLD_MS = 6000 // how long it lasts: boardOf() (11 s on the PaperS3)
 // «SENDEN» on screen 2: x 40, y 240, 280×46 - drawn at the panel's top left.
 const BUTTON = [180, 263]
 
@@ -88,8 +89,8 @@ async function onScreenTwo() {
 async function holdOnce() {
   tap(PORT, ...EMPTY)
   await sleep(800)
-  hold(PORT, ...EMPTY, 6500)
-  await sleep(8000)
+  hold(PORT, ...EMPTY, HOLD_MS + 500)
+  await sleep(HOLD_MS + 2000)
   return ui()
 }
 
@@ -106,6 +107,7 @@ async function main() {
   const board = await boardOf(DEVICE)
   DEVICE_ID = DEVICE_ID ?? board.deviceId
   EMPTY = board.empty
+  HOLD_MS = board.holdMs
   console.log(`  ${DEVICE_ID}, ${board.width}×${board.height}`)
 
   // --- 1. The DDF says so
@@ -124,7 +126,7 @@ async function main() {
   await closeSettings()
   result(ui()?.page === "none", "«Close»: the project again")
   page = await holdOnce()
-  result(page?.page === "none", `a hold of 6.5 s does nothing in this project: «${page?.page}»`)
+  result(page?.page === "none", `a hold of ${(HOLD_MS + 500) / 1000} s does nothing in this project: «${page?.page}»`)
 
   // --- 3. The old id
   console.log("  3. the old id, goto-setup-mode")

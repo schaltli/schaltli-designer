@@ -15,7 +15,7 @@
 //        on over USB only (designer docs/2026-11-18-device-settings.md
 //        decision 15): on over USB, no switch over the network, the red
 //        «Test interface on» on the settings' main page switches it off, on
-//        again over USB. --hold x,y: where a hold opens the settings over a
+//        again over USB. --hold x,y (--hold-ms, 11000 on the PaperS3): where a hold opens the settings over a
 //        project (default 700,400, outside the 4.3B's smoke project).
 //
 // Without --port: every board of this bench (hil/README.md: 4.3B COM3,
@@ -149,7 +149,7 @@ async function waitAnswer(device, answering, ms) {
   return false
 }
 
-async function usbOnly(device, port, holdAt) {
+async function usbOnly(device, port, holdAt, holdMs = 6000) {
   const { HIL_PASSWORD } = require("./device-auth")
   const { tap, hold } = require("./usb-touch")
   const { forPort, item, sleep } = require("./device-settings-ui")
@@ -166,9 +166,14 @@ async function usbOnly(device, port, holdAt) {
     if (page?.page === "none") {
       tap(port, ...holdAt)
       await sleep(800)
-      hold(port, ...holdAt, 6000)
+      const held = Date.now()
+      hold(port, ...holdAt, holdMs)
+      page = await until((p) => p.page === "main", holdMs + 9000)
+      // Until the finger is up: a tap while it is held continues its contact.
+      const left = holdMs + 600 - (Date.now() - held)
+      if (left > 0) await sleep(left)
     }
-    page = await until((p) => p.page === "main", 15000)
+    page = await until((p) => p.page === "main", holdMs + 9000)
     if (page?.page !== "main") {
       // On another settings page: back to the main one.
       if (item(page, "Back")) await tapItem(page, "Back")
@@ -242,7 +247,7 @@ function main() {
       return i >= 0 && args[i + 1] ? args[i + 1] : fallback
     }
     const holdAt = at("hold", "700,400").split(",").map(Number)
-    return usbOnly(at("device", "192.168.1.117"), at("port", "COM3"), holdAt).catch((e) => {
+    return usbOnly(at("device", "192.168.1.117"), at("port", "COM3"), holdAt, Number(at("hold-ms", "6000"))).catch((e) => {
       console.error(`FAIL - ${e.message}`)
       process.exit(1)
     })

@@ -32,7 +32,8 @@ const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
 let DEVICE_ID = opt("device-id", null) // the board's own, from its DDF
 const BASE = `http://${DEVICE}`
-let EMPTY = null // outside the project: boardOf()
+let EMPTY = null // outside the project, where the hold lies: boardOf()
+let HOLD_MS = 6000 // how long it lasts: boardOf() (11 s on the PaperS3)
 const PIN = "4711"
 
 const { ui, until, tapItem } = forPort(PORT)
@@ -78,8 +79,15 @@ async function install(pin) {
 async function holdOpen() {
   tap(PORT, ...EMPTY)
   await sleep(800)
-  hold(PORT, ...EMPTY, 6000)
-  return until((p) => p.page !== "none", 12000)
+  const held = Date.now()
+  hold(PORT, ...EMPTY, HOLD_MS)
+  const page = await until((p) => p.page !== "none", HOLD_MS + 6000)
+  // Until the finger is up: a tap while it is still held continues its
+  // contact, and the settings swallow that one (the PaperS3's 11 s hold
+  // opens them at 10, 2026-11-28).
+  const left = HOLD_MS + 600 - (Date.now() - held)
+  if (left > 0) await sleep(left)
+  return page
 }
 
 const lineOf = (page) => page?.items.find((i) => i.kind === "text")
@@ -98,6 +106,7 @@ async function main() {
   const board = await boardOf(DEVICE)
   DEVICE_ID = DEVICE_ID ?? board.deviceId
   EMPTY = board.empty
+  HOLD_MS = board.holdMs
   console.log(`  ${DEVICE_ID}, ${board.width}×${board.height}`)
   // The display lit through the minute's wait - going dark closes the
   // settings (F7) - and the board's own value back at the end.

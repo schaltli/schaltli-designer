@@ -179,7 +179,12 @@ async function boardOf(device) {
   // `paper`: an e-paper panel (the PaperS3, P1), told by its DDF's few
   // greys - black on white, no colour frame either.
   const paper = /^(1|2|4)bit$/.test(ddf.screen.colorDepth ?? "")
-  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", paper, empty: [width - 40, height - 40] }
+  // The setup hold: where and how long. The PaperS3's is ten seconds in the
+  // top left quarter (P3) - there beside the 360×360 project, not in the
+  // corner below on the right where the others' lie.
+  const holdAt = paper ? [Math.round(width * 0.44), Math.round(height * 0.2)] : [width - 40, height - 40]
+  const holdMs = paper ? 11000 : 6000
+  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", paper, empty: holdAt, holdMs }
 }
 
 // The smoke test's six screens (hil/waveshare/fixtures/smoke-test.zip) as the

@@ -33,7 +33,11 @@ const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
 let DEVICE_ID = opt("device-id", null) // the board's own, from its DDF
 const BASE = `http://${DEVICE}`
-let EMPTY = null // outside the project: boardOf()
+let EMPTY = null // outside the project, where the hold lies: boardOf()
+let HOLD_MS = 6000 // how long it lasts: boardOf() (11 s on the PaperS3)
+// E-paper never goes dark: its Display page has «Keyboard» alone (P2), and
+// the darkness that closes the settings does not come.
+let PAPER = false
 
 const { ui, until, tapItem } = forPort(PORT)
 let failed = 0
@@ -105,8 +109,15 @@ async function install() {
 async function openByHold() {
   tap(PORT, ...EMPTY)
   await sleep(800)
-  hold(PORT, ...EMPTY, 6000)
-  return until((p) => p.page === "main", 12000)
+  const held = Date.now()
+  hold(PORT, ...EMPTY, HOLD_MS)
+  const page = await until((p) => p.page === "main", HOLD_MS + 6000)
+  // Until the finger is up: a tap while it is still held continues its
+  // contact, and the settings swallow that one (the PaperS3's 11 s hold
+  // opens them at 10, 2026-11-28).
+  const left = HOLD_MS + 600 - (Date.now() - held)
+  if (left > 0) await sleep(left)
+  return page
 }
 
 async function main() {
@@ -117,6 +128,8 @@ async function main() {
   const board = await boardOf(DEVICE)
   DEVICE_ID = DEVICE_ID ?? board.deviceId
   EMPTY = board.empty
+  HOLD_MS = board.holdMs
+  PAPER = board.paper
   console.log(`  ${DEVICE_ID}, ${board.width}×${board.height}`)
   const before = await settings()
   try {
@@ -139,7 +152,15 @@ async function run() {
   const screens = await install()
   // Long enough not to go dark while this runs.
   await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300", idleScreenId: "" }), signal: AbortSignal.timeout(8000) })
-  result(ui()?.page === "none", "the project runs, no settings open")
+  // Settings an earlier run left open stay open over the install (F7):
+  // closed first, so this run starts on the project.
+  let left = ui()
+  if (left?.page === "main" && item(left, "Close")) {
+    console.log("  (settings left open by an earlier run: closed)")
+    await tapItem(left, "Close", 1500)
+    left = await until((p) => p.page === "none", 8000)
+  }
+  result(left?.page === "none", "the project runs, no settings open")
 
   // --- 1. The hold opens them
   console.log("  1. the setup hold")
@@ -152,6 +173,10 @@ async function run() {
   await tapItem(page, "Display")
   page = await until((p) => p.page === "display", 8000)
   result(page?.page === "display", "«Display» opened its page")
+  if (PAPER) {
+    result(!item(page, "Display off after") && !item(page, "Start screen") && !!item(page, "Keyboard"),
+      "e-paper never goes dark: «Keyboard» alone, no «Display off after», no «Start screen»")
+  } else {
   result(item(page, "Display off after")?.detail === "5 min", `«Display off after» shows what is set: «${item(page, "Display off after")?.detail}»`)
   await tapItem(page, "Display off after")
   page = ui()
@@ -169,6 +194,7 @@ async function run() {
   s = await settings()
   result(item(page, "Start screen")?.detail === screens[1].name && s.idleScreenId === screens[1].id, `another: the next screen, «${item(page, "Start screen")?.detail}»`)
   result(await inEffect(900, screens[1].id), "in effect at once")
+  }
 
   // Round to de-CH; its keyboard has «ü».
   for (let i = 0; i < 3 && item(page, "Keyboard")?.detail !== "de-CH"; i++) {
@@ -201,6 +227,7 @@ async function run() {
   result(page?.page === "none", `«Close» shows the project: «${page?.page}»`)
 
   // --- 4. Dark closes them
+  if (!PAPER) {
   console.log("  4. the display going dark")
   await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "15" }), signal: AbortSignal.timeout(8000) })
   page = await openByHold()
@@ -210,6 +237,7 @@ async function run() {
   page = await until((p) => p.page === "none", 30000, 2000)
   result(page?.page === "none", `dark after 15 s: closed, «${page?.page}»`)
   await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300" }), signal: AbortSignal.timeout(8000) })
+  }
 
   // --- 5. Restart
   console.log("  5. «Restart»")

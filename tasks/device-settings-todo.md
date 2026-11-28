@@ -295,9 +295,10 @@ touch points on the pattern; replaces «kein Projekt installiert» and
 **Built:** P1 brought the pages. The Display page on a display that never goes dark (`DisplayForm::goesDark`): «Keyboard» alone - e-paper keeps its picture, so «Display off after» and «Start screen» (where a dark display goes back to) would do nothing on it. `factory-flash/run.js`: `read_mac` and `erase_flash` stay in the bootloader (`--after no_reset`), and a write whose hash was verified counts as written - the PaperS3's USB re-enumerates on the reset, and pySerial failed the calls after the chip had done them (it was left erased once, then written by the rerun).
 **Dependencies:** P1. **Scope:** M.
 
-### P3 - Opened from the project, PIN, test interface line (hold: 10 s, top-left quarter)
-**Acceptance:** [ ] as F7a, F8 and F9 on the PaperS3
-**Verification:** PaperS3 HIL extended
+### P3 - Opened from the project, PIN, test interface line (hold: 10 s, top-left quarter) ✓
+**Acceptance:** [x] as F7a, F8 and F9 on the PaperS3
+**Verification:** done 2026-11-28 on the PaperS3 (COM5), all green: `settings-open.js` (DDF `device-settings`, the button with both ids, an 11.5 s hold does nothing there, the hold opens them where there is none), `settings-pin.js`, `settings-display.js` (the keyboard alone, a deploy while open, Restart and Close), `test-interface.js usb-only --hold 422,108 --hold-ms 11000`, `hil/papers3/hold-countdown.js` (the box, now English); steps `papers3-settings-{display,open,pin}`, `papers3-test-interface-usb-only` in test:quick.
+**Built:** the hold opens the settings (only in a project without the button), both action ids do; settings opened by hand stay open over a deploy (`settingsKeepMagic`), decided before the project would be drawn so e-paper is not painted twice; a failed firmware update goes back to them; the countdown says «Settings in N s», «Let go to cancel»; `enterSetupMode()` reached by nothing (R1 removes it). `device-settings` in `ddf-source-papers3`, header and the designer's copy. HIL: `boardOf()` gives where and how long the hold lies (`empty`, `holdMs`; the PaperS3 422,108 for 11 s), and the hold helpers wait for the finger to be up before tapping on - the settings opened at 10 s and swallowed the next tap as part of the still-held contact; `settings-display.js` closes settings an earlier run left open.
 **Dependencies:** P2. **Scope:** S.
 
 ### Checkpoint 5

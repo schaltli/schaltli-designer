@@ -269,7 +269,11 @@ reads the canvas, so the pattern's colours are checked there as on any board;
 the glass shows them as greys. `settings-wifi.js` and `settings-mqtt.js` (steps
 `papers3-settings-wifi`, `-mqtt`) type on its keyboard by taps;
 `first-setup.js --device-id m5stack-papers3` (step `papers3-first-setup`,
-armed as the others) sets it up from an erased chip.
+armed as the others) sets it up from an erased chip. `settings-display.js`,
+`settings-open.js`, `settings-pin.js` and `test-interface.js usb-only
+--hold 422,108 --hold-ms 11000` too: its hold is ten seconds in the top left
+quarter, beside the 360×360 project (`boardOf().empty` and `.holdMs`), and
+its Display page has the keyboard alone.
 
 `hil/settings-wifi-late.js` (steps `knob-settings-wifi-late`,
 `tenc-settings-wifi-late`) restarts a board with its WiFi held back

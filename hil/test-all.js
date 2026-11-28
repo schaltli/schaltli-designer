@@ -597,18 +597,24 @@ async function main() {
   // the main page with no project, black on white and no colour frame; the
   // test pattern with two fingers; a WiFi missing at boot. Before the MQTT
   // deploy check, as on the round boards (the erase takes the project).
-  for (const [script, name, what] of [
+  for (const [script, name, what, extra = []] of [
     ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, black on white, no frame"],
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, two fingers, the long press back"],
     ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
     // P2: the WiFi and MQTT pages, typed on its keyboard.
     ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "a wrong password kept the old network, with none back through the page"],
     ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "a broker out of reach not taken, one set through the page"],
+    // P3: the Display page (the keyboard alone), opened from the project,
+    // the PIN, the red line - the hold ten seconds in the top left quarter.
+    ["hil/waveshare4v3b/settings-display.js", "settings-display", "the Display page with the keyboard alone, a deploy while open, Restart and Close"],
+    ["hil/waveshare4v3b/settings-open.js", "settings-open", "the button opens them (both ids), the 10 s hold only where there is none"],
+    ["hil/waveshare4v3b/settings-pin.js", "settings-pin", "the PIN asked, locked after three, given, gone with a project without one"],
+    [["hil/test-interface.js", "usb-only"], "test-interface-usb-only", "on over USB, none over the network, off from the main page", ["--hold", "422,108", "--hold-ms", "11000"]],
   ]) {
     step("papers3", async () => {
       console.log(`
 === papers3 ${name} (device: ${PAPERS3_DEVICE}, port: ${PAPERS3_PORT}) ===`)
-      const exitCode = await run("node", [script, "--device", PAPERS3_DEVICE, "--port", PAPERS3_PORT], { cwd: REPO_ROOT })
+      const exitCode = await run("node", [...[script].flat(), "--device", PAPERS3_DEVICE, "--port", PAPERS3_PORT, ...extra], { cwd: REPO_ROOT })
       summary.push({
         name: `papers3-${name}`,
         status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
