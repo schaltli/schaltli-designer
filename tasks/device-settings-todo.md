@@ -221,7 +221,11 @@ restart of half a minute per three tries.
 ### Checkpoint 3
 - [x] 4.3B: erased chip to WiFi, broker and project with no phone, no AP
   (2026-11-28, `hil/waveshare4v3b/first-setup.js`, step `4v3b-first-setup`, armed by SCHALTLI_FIRST_SETUP=1)
-- [ ] `npm run typecheck`, `npm run test:quick` green
+- [x] `npm run typecheck`, `npm run test:quick` green (2026-11-28: every 4.3B step green but
+  usb-only, whose `hil?` met the restart - asked again now, green alone;
+  knob-charts-draw 11 px at the pulsing NowPoint, green alone; 5 e2e specs
+  under parallel load, green with one worker here and on main alike;
+  android-HIL: no phone on USB or at 192.168.1.170:8080; T-Encoder not reached)
 
 ## Phase 3 - 4" and 7"
 

@@ -196,8 +196,15 @@ async function usbOnly(device, port, holdAt) {
   if (line) {
     await tapItem(page, "Test interface on", 500)
     result(await waitAnswer(device, false, 30000), "a tap on it: nothing answers on the port any more")
-    await sleep(8000)
-    result(/test interface off/.test(send(port, "hil?")), "the board says off (hil?)")
+    // Asked until it answers: the restart may still be under way, and an
+    // answer sent while the USB port comes back is lost.
+    let said = ""
+    for (let i = 0; i < 8 && !/test interface (on|off)/.test(said); i++) {
+      await sleep(3000)
+      said = send(port, "hil?")
+    }
+    const answer = said.split(/\r?\n/).find((l) => l.includes("[hil]")) ?? said.trim().slice(0, 60)
+    result(/test interface off/.test(said), `the board says off (hil?): «${answer}»`)
     page = await mainPage()
     result(page?.page === "main" && !item(page, "Test interface on"), "the red line is gone from the main page")
   }
