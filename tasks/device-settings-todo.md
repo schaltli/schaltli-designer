@@ -267,10 +267,11 @@ screen; ring moves focus, touch or key confirms.
 **Built:** the ring's focus in the core (`deviceui::moveFocus`, `applyFocus`, `Item::focused`, `"focused":true` in `hil-ui`), drawn as an accent outline (`PanelPainter.h`). A detent shows and moves it; a new page starts without one. The T-Encoder Pro's key confirms; the knob has none, so a tap beside every item confirms, while a tap on an item acts on that item as before (and the ring goes on from there). The first focus on the main page is the red «Test interface on» when it shows - one press beside switches the test interface off, as a tap on it does. USB lines `hil-turn n` and `hil-press` (`TestInterfaceSwitch`) go through the hardware's paths, wake included. The settings' keyboard on a round screen lays each row as wide as the circle there (letters 21 → 31 px on the knob), and keys with long names take width from the key with most to spare: in the square the LiliGo's 13 px face cut «Shift» (read «Shi…»), «123», «Cancel», «ABC»; the project's keyboard keeps `frameFor`'s. HIL fixes on the way: `usb-touch.js` hands on the board's bytes (a cp1252 console made «ü» U+FFFD, so the de-CH check failed) and sends a line again when not one byte came back (the knob, now and then right after a POST to `/api/device-settings`); `settings-display.js` reads the knob's JSON `/api/debug` for «in effect»; `factory-flash/run.js` knows the LiliGo and takes `[settings]` as a boot with no AP.
 **Dependencies:** K1. **Files:** `src/main.cpp`, painter, HIL. **Scope:** M.
 
-### K3 - Opened from the project, PIN
+### K3 - Opened from the project, PIN ✓
 **Description:** action, hold rule, PIN, test interface line as F7a/F8/F9.
-**Acceptance:** [ ] as F7a, F8 and F9 on the knob
-**Verification:** knob HIL extended
+**Acceptance:** [x] as F7a, F8 and F9 on the knob - and on the LiliGo
+**Verification:** done 2026-11-28 on the Knob (COM4) and the LiliGo (COM9), all green and by the ring (`--ring tap` / `--ring key`): `hil/waveshare4v3b/settings-open.js` (the DDF declares `device-settings`; the button opens them with either id, the hold does nothing there, the hold opens them in a project without it), `settings-pin.js` (the PIN typed by the ring, three wrong lock a minute, a project without one removes it), `hil/test-interface.js usb-only --hold <x>,60` (on over USB, 404 over the network, the red line by the ring switches it off). Steps `knob-`/`tenc-settings-open`, `-settings-pin`, `-test-interface-usb-only` in test:quick.
+**Built:** nothing in `main.cpp` - K1 brought the code. `device-settings` in `ddf-source/` and `ddf-source-lilygotencoderpro/` `device.json`, headers and the designer's `public/ddf/` copies regenerated.
 **Dependencies:** K2. **Files:** `src/main.cpp`, DDF headers. **Scope:** S.
 
 ### Checkpoint 4

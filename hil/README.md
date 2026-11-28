@@ -276,7 +276,10 @@ a tap beside every item on the knob, which has no key, by `hil-press` on the
 LiliGo. `first-setup.js --device-id <id> --ring tap|key` does a first setup
 from an erased chip that way (steps `knob-first-setup`, `tenc-first-setup`,
 armed by `SCHALTLI_FIRST_SETUP=1` and `SCHALTLI_FIRST_SETUP_BROKER` like the
-4.3B's).
+4.3B's). `settings-open.js`, `settings-pin.js` and `test-interface.js
+usb-only --hold <x>,60` run on them the same way (steps
+`knob-settings-open`, `-settings-pin`, `-test-interface-usb-only`, and
+`tenc-*`).
 
 ### Touch over USB
 

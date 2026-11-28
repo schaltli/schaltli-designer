@@ -566,19 +566,23 @@ async function main() {
   // every key typed by the ring (hil/device-settings-ui.js) - confirmed by a
   // tap beside the items on the knob, which has no key, by the key on the
   // T-Encoder Pro.
-  for (const [lane, device, port, label, ring] of [["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "360×360", "tap"], ["tenc", TENCODER_DEVICE, TENCODER_PORT, "390×390", "key"]]) {
-    for (const [script, name, what, byRing] of [
+  for (const [lane, device, port, label, ring, halfWidth] of [["knob", WAVESHARE_DEVICE, WAVESHARE_PORT, "360×360", "tap", 180], ["tenc", TENCODER_DEVICE, TENCODER_PORT, "390×390", "key", 195]]) {
+    for (const [script, name, what, byRing, extra = []] of [
       ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, round"],
       ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, one finger, the long press back"],
       ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
       ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "the WiFi page by the ring: a wrong password kept the old network, with none back through the page", true],
       ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "the MQTT page by the ring: a broker out of reach not taken, one set through the page", true],
       ["hil/waveshare4v3b/settings-display.js", "settings-display", "the Display page by the ring, Restart and Close", true],
+      // K3: opened from the project, the PIN, the red line - as on the 4.3B.
+      ["hil/waveshare4v3b/settings-open.js", "settings-open", "the button opens them (both ids), the hold only where there is none", true],
+      ["hil/waveshare4v3b/settings-pin.js", "settings-pin", "the PIN by the ring: asked, locked after three, given, gone with a project without one", true],
+      [["hil/test-interface.js", "usb-only"], "test-interface-usb-only", "on over USB, none over the network, off from the main page by the ring", true, ["--hold", `${halfWidth},60`]],
     ]) {
       step(lane, async () => {
         console.log(`
 === ${lane} ${name} (device: ${device}, port: ${port}) ===`)
-        const exitCode = await run("node", [script, "--device", device, "--port", port, ...(byRing ? ["--ring", ring] : [])], { cwd: REPO_ROOT })
+        const exitCode = await run("node", [...[script].flat(), "--device", device, "--port", port, ...(byRing ? ["--ring", ring] : []), ...extra], { cwd: REPO_ROOT })
         summary.push({
           name: `${lane}-${name}`,
           status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
