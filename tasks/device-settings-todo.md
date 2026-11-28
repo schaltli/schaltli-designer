@@ -219,7 +219,8 @@ restart of half a minute per three tries.
 **Dependencies:** F8, D2. **Files:** `src/boards/rgbpanel/main.cpp`, `src/project/ProjectInstaller.cpp`, `src/TestInterfaceServer.cpp`, HIL. **Scope:** M.
 
 ### Checkpoint 3
-- [ ] 4.3B: erased chip to WiFi, broker and project with no phone, no AP
+- [x] 4.3B: erased chip to WiFi, broker and project with no phone, no AP
+  (2026-11-28, `hil/waveshare4v3b/first-setup.js`, step `4v3b-first-setup`, armed by SCHALTLI_FIRST_SETUP=1)
 - [ ] `npm run typecheck`, `npm run test:quick` green
 
 ## Phase 3 - 4" and 7"

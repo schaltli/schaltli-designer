@@ -2050,6 +2050,35 @@ async function main() {
     }
   })
 
+  // A first setup with no phone and no access point (tasks/device-settings-
+  // todo.md checkpoint 3, #81): the 4.3B erased whole, then WiFi and broker
+  // through its settings alone, then a deploy over MQTT. Erases the board,
+  // so armed only by SCHALTLI_FIRST_SETUP=1 (the broker to type in:
+  // SCHALTLI_FIRST_SETUP_BROKER=<host:port>).
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b first setup from an erased chip (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    if (process.env.SCHALTLI_FIRST_SETUP !== "1" || !process.env.SCHALTLI_FIRST_SETUP_BROKER) {
+      console.warn("SKIPPED - destructive: set SCHALTLI_FIRST_SETUP=1 and SCHALTLI_FIRST_SETUP_BROKER=<host:port> to run it")
+      summary.push({ name: "4v3b-first-setup", status: "SKIPPED", detail: "not armed (erases the 4.3B)" })
+      return
+    }
+    const exitCode = await run("node", ["hil/waveshare4v3b/first-setup.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT, "--broker", process.env.SCHALTLI_FIRST_SETUP_BROKER], {
+      cwd: REPO_ROOT,
+      env: { ...process.env, SCHALTLI_FACTORY_FLASH: "1" },
+    })
+    summary.push({
+      name: "4v3b-first-setup",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "skipped - see output above"
+          : exitCode === 0
+            ? "erased chip to WiFi, broker and project, no phone, no access point"
+            : `exit code ${exitCode} - see output above`,
+    })
+  })
+
   // Flashing a blank chip over USB: the one proof a factory image really
   // boots (docs/2026-09-18-factory-image.md, decision 9). It erases the board
   // it touches, credentials and all, so it does nothing unless it is armed AND
