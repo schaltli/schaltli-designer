@@ -8,6 +8,7 @@
 //  3. The same button with the old id (goto-setup-mode) opens them too, not
 //     the access point.
 //  4. A project with no such button: the hold opens them.
+//  The main page opened in 2. also carries the hardware line (#86).
 //
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/settings-open.js --device 192.168.1.117 --port COM3
 //
@@ -123,6 +124,11 @@ async function main() {
   let page = await until((p) => p.page === "main", 8000)
   result(page?.page === "main", `the button opened the settings: «${page?.page}»`)
   result(!!item(page, "Close"), "with «Close» back to the project")
+  // The hardware line (#86): chip and revision, flash and PSRAM, the touch
+  // controller after them where the board can read it - for a photo from
+  // the field, since nothing electronic names a board's revision.
+  const hardware = (page?.items || []).find((i) => /^ESP32\S* v\d+\.\d+, \d+ MB flash, \d+ MB PSRAM/.test(i.label))
+  result(!!hardware, `the main page says what the board is made of: «${hardware?.label}»`)
   await closeSettings()
   result(ui()?.page === "none", "«Close»: the project again")
   page = await holdOnce()

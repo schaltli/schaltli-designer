@@ -4,7 +4,7 @@ Ein frisch geflashtes Gerät kennt weder dein WLAN noch deinen Broker. Beides tr
 
 ## Die Hauptseite
 
-Hat ein Gerät kein WLAN oder noch kein Projekt, öffnet es seine Einstellungen von selbst. Oben steht gross <span class="ui fw">Schaltli is running</span>. Fehlt das Projekt, folgt darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Dann kommen der Name des Geräts, unter dem es im Designer erscheint, seine IP-Adresse und klein <span class="ui fw">Version: …</span> mit der Firmware. Auf den runden Displays steht die IP-Adresse im Eintrag WiFi.
+Hat ein Gerät kein WLAN oder noch kein Projekt, öffnet es seine Einstellungen von selbst. Oben steht gross <span class="ui fw">Schaltli is running</span>. Fehlt das Projekt, folgt darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Dann kommen der Name des Geräts, unter dem es im Designer erscheint, seine IP-Adresse und klein <span class="ui fw">Version: …</span> mit der Firmware. Auf den runden Displays steht die IP-Adresse im Eintrag WiFi. Eine noch kleinere Zeile nennt, woraus das Gerät besteht: Chip und Revision, Flash und PSRAM, beim 4.3B und beim 4" auch den Touch-Controller mit seiner Firmware. Boards derselben Sorte unterscheiden sich darin manchmal. Meldest du einen Fehler, leg deshalb ein Foto dieser Seite bei.
 
 Es folgen vier Einträge. Die ersten beiden zeigen gleich, ob alles läuft, grün oder rot:
 
