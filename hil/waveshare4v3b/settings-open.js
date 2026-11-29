@@ -8,7 +8,8 @@
 //  3. The same button with the old id (goto-setup-mode) opens them too, not
 //     the access point.
 //  4. A project with no such button: the hold opens them.
-//  The main page opened in 2. also carries the hardware line (#86).
+//  The main page opened in 2. also carries the hardware line and the
+//  count of starts from power, crashes and brownouts (#86).
 //
 //   node -r ./hil/device-auth.js hil/waveshare4v3b/settings-open.js --device 192.168.1.117 --port COM3
 //
@@ -129,6 +130,10 @@ async function main() {
   // the field, since nothing electronic names a board's revision.
   const hardware = (page?.items || []).find((i) => /^ESP32\S* v\d+\.\d+, \d+ MB flash, \d+ MB PSRAM/.test(i.label))
   result(!!hardware, `the main page says what the board is made of: «${hardware?.label}»`)
+  // And how often it started from power, a crash, a brownout, counted in
+  // NVS - with the last crash's address once there was one (#86).
+  const restarts = (page?.items || []).find((i) => /^Starts: \d+ power-on, \d+ crash(es)?, \d+ brownouts?( - last crash 0x[0-9a-f]{8}, elf \w+)?$/.test(i.label))
+  result(!!restarts, `the main page counts the board's starts: «${restarts?.label}»`)
   await closeSettings()
   result(ui()?.page === "none", "«Close»: the project again")
   page = await holdOnce()

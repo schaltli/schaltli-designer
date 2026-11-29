@@ -58,6 +58,14 @@ results are directly comparable:
   the access point's setup screen and its QR code too, as
   `papers3/setup-screen.js` did on the PaperS3; both went with the access
   point (docs/2026-11-18-device-settings.md decision 1).
+- `waveshare4v3b/restart-counts.js` - the device settings' restart count on
+  the 4.3B and the 4" (`--device`, #86): `?set=crash=panic` panics on
+  purpose; the board has to come back with «last reset panic», one crash
+  more on the main page's «Starts: …» line, and the last crash's address in
+  the firmware's own code (0x42…) from a dump of the loop task
+  (`?set=coredump`). Resolve such an address with the toolchain's
+  `xtensa-esp32s3-elf-addr2line -pfiaC -e firmware.elf <address>` against
+  the build whose ELF SHA the line names.
 - `touch-corners.js --device <ip>` - with a person in it, so not in
   `test:all`: five buttons, the four corners and the middle, each sending
   its name over MQTT, tapped by hand in order; each must arrive in its turn.

@@ -17,6 +17,6 @@ Bevor du fragst, lohnt sich ein Blick in die [Fehlersuche](/betrieb/fehlersuche)
 Bei einem Problem mit einem Gerät hilft es, wenn du Gerätetyp und
 Firmware-Version dazuschreibst. Am einfachsten ist ein Foto der Hauptseite
 seiner [Einstellungen](/geraete/einrichten#die-hauptseite): Dort stehen die
-Version und die Hardware des Boards.
+Version, die Hardware des Boards und wie oft es abgestürzt ist.
 
 Wer mit Pekaway arbeitet, findet Schaltli auch im Pekaway-Forum.

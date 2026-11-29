@@ -1384,6 +1384,24 @@ async function main() {
     }
   })
 
+  // The settings' restart count (#86): a panic on purpose is counted, the
+  // board comes back, and the main page names the crash's place in the
+  // firmware's code (settings/RestartLog.h).
+  for (const [lane, device, label] of RGB_BOARDS) step(lane, async () => {
+    console.log(`\n=== Waveshare ${label} restart counts (device: ${device}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/restart-counts.js", "--device", device], { cwd: REPO_ROOT })
+    summary.push({
+      name: `waveshare-${lane}-restart-counts`,
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${device}`
+          : exitCode === 0
+            ? "a panic counted, the board back, the crash's address in the firmware's code"
+            : `exit code ${exitCode} - see output above`,
+    })
+  })
+
   // The pinch proof of concept (docs/2026-10-16-charts.md, decision 15):
   // two posted fingers drawn together, apart and side by side, told apart
   // and never paging.
