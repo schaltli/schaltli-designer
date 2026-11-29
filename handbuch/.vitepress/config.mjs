@@ -64,6 +64,7 @@ export default defineConfig({
           { text: "Was ist Schaltli?", link: "/einfuehrung/" },
           { text: "Erste Schritte", link: "/einfuehrung/erste-schritte" },
           { text: "Ohne Gerät ausprobieren", link: "/einfuehrung/ausprobieren" },
+          { text: "Fragen und Austausch", link: "/einfuehrung/community" },
         ],
       },
       {

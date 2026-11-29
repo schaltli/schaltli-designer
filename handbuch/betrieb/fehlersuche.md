@@ -21,11 +21,11 @@ Der Reiter <span class="ui">Prebuilt</span> sagt, wo er gesucht hat. Steht dort 
 **Ein neues Board taucht nirgends auf.**
 Es braucht erst die Firmware über USB, siehe [Firmware flashen](/geraete/flashen), und dann WLAN und Broker, siehe [Einrichten](/geraete/einrichten).
 
-**Das Board zeigt «WLAN nicht erreichbar».**
-Das WLAN aus der Einrichtung ist nicht in Reichweite oder hat sich geändert. Bring das Board mit der Geste zurück in die [Einrichtung](/geraete/einrichten#spaeter-wieder-in-die-einrichtung) und trag das WLAN neu ein.
+**Das Board zeigt seine Einstellungen, die Zeile unter <span class="ui fw">WiFi</span> ist rot.**
+Das gespeicherte WLAN ist nicht in Reichweite oder hat sich geändert. Das Board versucht es weiter und verbindet sich von selbst, sobald das WLAN wieder da ist. Hat es sich geändert, tippe auf <span class="ui fw">WiFi</span> und trag das neue ein, siehe [WLAN eintragen](/geraete/einrichten#wlan-eintragen).
 
 **Das Gerät ist im WLAN, aber nicht im Designer.**
-Es erreicht den Broker nicht. Prüfe in der Einrichtung, ob unter <span class="ui fw">Host</span> die IP-Adresse des Pekaway-Systems steht und der Port 1883 ist.
+Es erreicht den Broker nicht. Prüfe in den Einstellungen unter <span class="ui fw">MQTT</span>, ob bei <span class="ui fw">Host</span> die IP-Adresse des Pekaway-Systems steht und der Port 1883 ist, siehe [Broker eintragen](/geraete/einrichten#broker-eintragen).
 
 **Das Gerät zeigt keine Werte, nur leere Anzeigen.**
 Leere Anzeigen heissen: Auf dem Topic ist noch kein Wert angekommen, siehe [Noch kein Wert](/objekte/gemeinsames#kein-wert). Prüfe mit `mosquitto_sub`, ob unter `schaltli/state/…` Werte liegen.
@@ -60,4 +60,4 @@ Flashe noch einmal mit <span class="ui fw">Erase the whole chip first.</span> Pr
 
 ## Wenn nichts hilft
 
-Beschreib das Problem in einem [Issue auf GitHub](https://github.com/schaltli/schaltli-designer/issues), mit der Ausgabe von `curl http://<IP>:3000/api/version` und, falls es ein Gerät betrifft, dessen Typ.
+Frag in der [Schaltli Community](https://github.com/schaltli/community/discussions) nach oder beschreib das Problem in einem [Issue auf GitHub](https://github.com/schaltli/schaltli-designer/issues), jeweils mit der Ausgabe von `curl http://<IP>:3000/api/version` und, falls es ein Gerät betrifft, dessen Typ.
