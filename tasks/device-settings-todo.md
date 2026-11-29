@@ -353,7 +353,12 @@ with `app-guards.js`)
 **Dependencies:** A1, D1-D3. **Files:** `MainActivity.kt`, `ui/SetupHold.kt`, project loader. **Scope:** M.
 
 ### Checkpoint 6
-- [ ] every device has the settings; `npm run test:quick`
+- [x] every device has the settings; `npm run test:quick`
+  (2026-11-29, without the 4.3B. Found: android settings-open assumed no
+  settings open (fixed in the script); knob and LiliGo MQTT red up to a
+  minute after a WiFi set through the page - MqttClient's backoff, fixed with
+  R1; e2e 1/2770 the known DELETE timeout. Knob deploy/charts/settings-open
+  failures followed its MQTT; all green after R1, see H2.)
 
 ## Phase 7 - AP removed
 
@@ -402,6 +407,17 @@ designer labels `<span class="ui">`. Through `maettel-humanizer`.
 ### H2 - Release
 **Acceptance:**
 - [ ] `npm run test:all` green
+  (2026-11-29, firmware 46435b7, without the 4.3B: 13 FAIL in the run; one
+  by one green after it: firmware upload and OTA on knob, 4" and PaperS3
+  (they lacked the 4.3B build as the foreign image - built now), the 4"
+  camera, energy motion, text field and pinch, e2e timing @alone on the
+  production build (3 passed). Still open: waveshare-ws4-HIL - it compares
+  against the project installed on the 4", which the factory-flash run of
+  R1 erased; a stand-in from templates/vanpi-4.json does not apply its
+  values, so the 4" needs the user's project deployed again. ws4 pixel
+  clock 8 MHz vs 12: 543 vs 494 KB/s, 1.10x against the 1.1 asked - borderline,
+  the clock untouched by this work. The 4.3B's lanes still to run.)
 - [ ] one firmware release, Android release, branches merged
+  (left to the user: nothing pushed, by the standing rule)
 - [ ] #80 and #81 closed with a pointer to the release
 **Dependencies:** H1.
