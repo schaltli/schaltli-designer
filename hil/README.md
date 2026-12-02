@@ -1366,3 +1366,25 @@ If Android ever gains a debug intent (or similar) for remote screen
 switching, `android/orchestrator.js`'s `si !== 0: skip` branch is the only
 place that needs to change - everything else (combination generation,
 capture, compare, report) already handles multiple screens.
+
+**The device name and the commands (2026-12-02, #87 and #88).**
+`node hil/device-name.js --device <ip> --port <COM> [--ring tap|key]` (each
+board's lane, quick, after its deploy) checks a board's own name
+(docs/2026-12-02-device-name-and-commands.md): name/set back to the default
+`schaltli-<mac>`, its refusals with the board's reasons, a good name in
+`hello` and as the DHCP hostname without a restart - hard from `hil-diag`
+(the station's own hostname), soft from `nslookup <ip>` at the router (the
+bench's Fritzbox took every new name in the first runs, but a router may
+keep one it learnt by MAC: a warning, never a failure) - another device
+online refused and shown, an offline one's name taken, the name typed on
+the board's keyboard, and `hello.project`. A name/set sent right after a
+rename can be lost while the board reconnects for its new hostname; the
+script asks up to three times. `node hil/device-commands.js --device <ip>
+--port <COM>` sends display-off/on, dim, dim 0/100, a touch on the dark
+panel, `.../all`, restart, a retained restart (runs once live, as MQTT
+delivers it, then is emptied and does not loop) and a rename that moves the
+topics, each answered on the retained state topic; `dim n` is checked only
+where the DDF declares `dimming`, the PaperS3 takes restart only. Both put
+the default name back. `node hil/android/device-name.js` is the app's of
+both (android lane). Dimming is checked by the state and, on the app, the
+window's brightness - not by eye.

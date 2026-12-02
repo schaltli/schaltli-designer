@@ -660,6 +660,36 @@ async function main() {
     })
   }, { quick: true })
 
+  // The device's own name and the commands to it (docs/2026-12-02-device-
+  // name-and-commands.md, #87 and #88): after the deploy, so hello.project
+  // names the project it left. name/set and its refusals, the hostname (hard
+  // over USB, the router's DNS soft), another device online, the name typed
+  // on the board; then display-off/on, dim, all, restart, a retained
+  // restart, a rename moving the topics. The round boards type by the ring.
+  for (const board of [
+    { name: "knob", device: WAVESHARE_DEVICE, port: WAVESHARE_PORT, ring: "tap" },
+    { name: "tenc", device: TENCODER_DEVICE, port: TENCODER_PORT, ring: "key" },
+    { name: "4v3b", device: WAVESHARE_4V3B_DEVICE, port: WAVESHARE_4V3B_PORT },
+    { name: "ws4", device: WAVESHARE_4_DEVICE, port: WAVESHARE_4_PORT },
+    { name: "papers3", device: PAPERS3_DEVICE, port: PAPERS3_PORT },
+  ]) {
+    for (const [script, what, extra] of [
+      ["hil/device-name.js", "the name: rules, hostname, another device, typed on the board, hello.project", board.ring ? ["--ring", board.ring] : []],
+      ["hil/device-commands.js", "the commands: display, dim, all, restart, a retained restart, a rename", []],
+    ]) {
+      step(board.name, async () => {
+        const short = path.basename(script, ".js")
+        console.log(`\n=== ${board.name} ${short} (device: ${board.device}, port: ${board.port}) ===`)
+        const exitCode = await run("node", [script, "--device", board.device, "--port", board.port, ...extra], { cwd: REPO_ROOT })
+        summary.push({
+          name: `${board.name}-${short}`,
+          status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+          detail: exitCode === 2 ? `device unreachable at ${board.device}` : exitCode === 0 ? what : `exit code ${exitCode} - see output above`,
+        })
+      }, { quick: true })
+    }
+  }
+
   // Panel memory bandwidth on the 4.3B.
   //
   // Here because a wrong number about this board once became settled fact: a
@@ -2102,6 +2132,21 @@ async function main() {
 
   // Opened from a project (A2): the button through the PIN and its lock, the
   // hold only with no button, the old id, a project without a PIN.
+  step("android", async () => {
+    console.log("\n=== android device name and commands ===")
+    const exitCode = await run("node", ["hil/android/device-name.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-device-name",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone with its test interface on (node hil/android/test-interface.js on)"
+          : exitCode === 0
+            ? "hello name/model/project, name/set and its refusals, «Device name» and its page, display/dim/all, a rename, restart with a retained command left"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   step("android", async () => {
     console.log("\n=== android device settings from a project ===")
     const exitCode = await run("node", ["hil/android/settings-open.js"], { cwd: REPO_ROOT })
