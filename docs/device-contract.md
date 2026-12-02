@@ -2022,10 +2022,12 @@ e.g. `"EPaper-" + MAC`, `"M5Dial-" + MAC`):
 Spec `docs/2026-12-02-device-name-and-commands.md` (#87, #88).
 
 **The name.** Every device has a name of its own, set in its device
-settings or from the designer: 1 to 63 characters of `a-z`, `0-9` and `-`,
+settings or from the designer: 1 to 31 characters of `a-z`, `0-9` and `-`,
 no `-` at either end, not `all` (`lib/device-name.ts`, firmware
 `src/settings/DeviceName.h`, app `settings/DeviceName.kt`, one table of
-cases). Unset, it is the client id in lower case. It is the DHCP hostname
+cases); 31 because ESP-IDF cuts a DHCP hostname there. Unset, it is
+`schaltli-` and the MAC hex that ends the client id (`schaltli-e4b0c2a8f1d0`),
+the app's own client id on Android. It is the DHCP hostname
 of a board and the address of the commands below; the **client id does not
 change** and every topic above stays under it.
 

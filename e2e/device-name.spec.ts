@@ -32,7 +32,8 @@ const CASES: [string, DeviceNameProblem][] = [
   ["bad-oben-2", "none"],
   ["a", "none"],
   ["0", "none"],
-  ["waveshare-touch-lcd-4v3b-e4b0c2a8f1d0", "none"],
+  ["schaltli-e4b0c2a8f1d0", "none"],
+  ["waveshare-touch-lcd-4v3b-e4b0c2a8f1d0", "too-long"],
   ["Kueche", "bad-character"],
   ["küche", "bad-character"],
   ["bad oben", "bad-character"],
@@ -43,19 +44,21 @@ const CASES: [string, DeviceNameProblem][] = [
   ["-", "hyphen"],
   ["all", "reserved"],
   ["all-lights", "none"],
-  ["a".repeat(63), "none"],
-  ["a".repeat(64), "too-long"],
+  ["a".repeat(31), "none"],
+  ["a".repeat(32), "too-long"],
 ]
 
 test.describe("device name rules", () => {
   test("the table of cases, the reasons and the default", () => {
     for (const [name, problem] of CASES) expect(checkDeviceName(name), name).toBe(problem)
     expect(DEVICE_NAME_REASONS["bad-character"]).toBe("Only a-z, 0-9 and -")
-    expect(DEVICE_NAME_REASONS["too-long"]).toBe("At most 63 characters")
+    expect(DEVICE_NAME_REASONS["too-long"]).toBe("At most 31 characters")
     expect(DEVICE_NAME_REASONS.hyphen).toBe("Not at the start or end: -")
     expect(DEVICE_NAME_REASONS.reserved).toBe('"all" is reserved')
     expect(DEVICE_NAME_REASONS.taken).toBe("Another device is named the same")
-    expect(defaultDeviceName("waveshare-touch-lcd-4v3b-E4B0C2A8F1D0")).toBe("waveshare-touch-lcd-4v3b-e4b0c2a8f1d0")
+    expect(defaultDeviceName("waveshare-touch-lcd-4v3b-E4B0C2A8F1D0")).toBe("schaltli-e4b0c2a8f1d0")
+    expect(defaultDeviceName("waveshare-touch-lcd-4-A45EF775D")).toBe("schaltli-a45ef775d")
+    expect(defaultDeviceName("android-1a2b3c4d")).toBe("android-1a2b3c4d")
     expect(defaultDeviceName("Board_X:E4B0C2A8F1D0")).toBe("schaltli-e4b0c2a8f1d0")
     expect(defaultDeviceName("")).toBe("schaltli")
     // An older app sent the phone's model in `name`: not a name, the default counts.
@@ -71,7 +74,7 @@ test.describe("device name rules", () => {
     ]
     expect(deviceNameProblem("kueche", "x", devices)).toBe("taken")
     expect(deviceNameProblem("bad", "x", devices)).toBe("none")
-    expect(deviceNameProblem("c-1", "x", devices)).toBe("taken")
+    expect(deviceNameProblem("schaltli-1", "x", devices)).toBe("taken")
     // Its own name is never taken from itself.
     expect(deviceNameProblem("kueche", "a", devices)).toBe("none")
     expect(deviceNameProblem("Kueche", "x", devices)).toBe("bad-character")

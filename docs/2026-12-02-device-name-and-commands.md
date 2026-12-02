@@ -36,19 +36,23 @@ only.
 1. **The name belongs to the device, not to the project.** One project runs
    on several devices (kitchen and bathroom). Stored in NVS on a board
    (`DeviceSettings`, key `devname`), in the app's preferences on Android.
-2. **Rules:** `^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$` (1 to 63 characters,
+2. **Rules:** `^[a-z0-9]([a-z0-9-]{0,29}[a-z0-9])?$` (1 to 31 characters,
    lower case letters, digits and `-`, no `-` at either end), and not `all`.
    Anything else is refused with the reason, never rewritten silently
    (no lower-casing, no transliteration of «Küche»). One implementation per
    language, each unit-tested against the same table of cases:
    `src/settings/DeviceName.{h,cpp}` (native test `test/test_device_name`),
    Kotlin `settings/DeviceName.kt`, TypeScript `lib/device-name.ts`.
-3. **Default: the MQTT client id in lower case**, e.g.
-   `waveshare-touch-lcd-4v3b-e4b0c2a8f1d0`, Android `android-1a2b3c4d`. Unique
-   without input, no table of short codes, and the same string as the
-   device's protocol topics. Storing nothing means the default; storing the
-   default itself stores nothing. A client id that breaks the rules
-   (not expected) falls back to `schaltli-<last 12 of it, lower case, filtered>`.
+3. **Default: `schaltli-` and the MAC hex of the client id** (what follows
+   its last `-`), e.g. `schaltli-e4b0c2a8f1d0`; the app's own client id
+   `android-1a2b3c4d`. Unique without input, no table of short codes.
+   Storing nothing means the default; storing the default itself stores
+   nothing.
+   *Changed 2026-12-02 during the build (the user):* the whole client id in
+   lower case was the default and 63 the limit, but ESP-IDF cuts a DHCP
+   hostname at 31 characters (`ESP_NETIF_HOSTNAME_MAX_SIZE` 32) - the bench's
+   4.3B announced `waveshare-touch-lcd-4v3b-d0f74a`. The name is the hostname
+   and the address at once, so it is never longer than 31.
 4. **The MQTT client id does not change.** `schaltli/<clientId>/...`
    (`hello`, `status`, `deploy`, `ddf`, `recovery`, `firmware`, ...) stays
    bound to the hardware; only the designer reads those and it finds devices
@@ -59,7 +63,7 @@ only.
    and confirming it) opens the keyboard page titled «Device name», the
    current name in the line. OK with a valid name saves; an invalid one
    keeps the keyboard open and shows the reason in the message line
-   («Only a-z, 0-9 and -», «At most 63 characters», «Not at the start or
+   («Only a-z, 0-9 and -», «At most 31 characters», «Not at the start or
    end: -», «"all" is reserved»). An empty line saves the default.
    Guarded by the settings PIN like everything in the settings.
 6. **Set from the designer:** in the deploy dialog, on the selected device,
