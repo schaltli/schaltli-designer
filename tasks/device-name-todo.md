@@ -32,6 +32,8 @@ HIL → handbook → `npm run typecheck`, `npm run test:quick`, `npm run test:al
 
 State 2026-12-02: firmware 051e991, app 046d265, designer b1387325 - all six firmware envs build, native and app unit tests pass, e2e/device-name.spec.ts passes. Not yet on hardware.
 
+HALT 2026-12-02: ESP-IDF cuts the DHCP hostname at 31 characters (ESP_NETIF_HOSTNAME_MAX_SIZE 32). Bench boards flashed with 051e991+hil-diag hostname: 4.3B reports `waveshare-touch-lcd-4v3b-d0f74a`, knob `waveshare-knob-1v8-c00f1e13cfd0`, 4" `waveshare-touch-lcd-4-a45ef775d`, PaperS3 `m5stack-papers3-1c051613cfd0` (fits). The default (client id, 37 chars) and the 63-char rule do not fit; asked the user.
+
 ## HIL
 - [ ] H1 `hil/device-name.js` (hard hostname, soft nslookup), lanes.
 - [ ] H2 `hil/device-commands.js` (states, all, restart, retained restart, rename moves topics), lanes; Android equivalents.
