@@ -62,6 +62,7 @@ import type { Project } from "./project-editor"
 import { Wifi, WifiOff, Loader2, AlertCircle, CheckCircle2, Rocket, AlertTriangle } from "lucide-react"
 import { loadAnnouncedDdf } from "@/lib/announced-ddf"
 import { DeviceAddressLine } from "./device-address-line"
+import { DeviceRename } from "./device-rename"
 import { clipFeature } from "@/lib/clip"
 import { guardFeature } from "@/lib/guard"
 import { deviceSettingsUnknownNote, noSettingsButtonNote } from "@/lib/device-settings"
@@ -87,7 +88,13 @@ interface DeployDialogProps {
 interface DiscoveredDevice {
   instanceId: string
   deviceId: string
+  // The device's own name (docs/2026-12-02-device-name-and-commands.md);
+  // an app older than that sent the phone's model here.
   name?: string
+  // The phone's model, from an app that sends its name in `name`.
+  model?: string
+  // The installed project, as the device announces it.
+  project?: { name?: string; exportedAt?: string }
   firmwareVersion?: string
   // "android" for a phone, absent for a board - the device says so in its
   // own hello, the same word its DDF uses. Read before any DDF is fetched,
@@ -131,6 +138,12 @@ type DeployStatusState =
   | "error"
   | "busy"
   | "up_to_date"
+
+// When the project on a device was exported, as a person reads it.
+function formatExportedAt(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
+}
 
 interface DeployStatus {
   deployId: string
@@ -241,6 +254,8 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
                   instanceId,
                   deviceId: hello.deviceId,
                   name: hello.name,
+                  model: typeof hello.model === "string" ? hello.model : undefined,
+                  project: hello.project && typeof hello.project === "object" ? hello.project : undefined,
                   firmwareVersion: hello.firmwareVersion,
                   online: existing?.online ?? true,
                   ddfHash: hello.ddfHash,
@@ -917,6 +932,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
                         )}
                         <span className={cn("flex-1 min-w-0 truncate", (!isProjectDevice(device) || !device.online) && "text-muted-foreground")}>
                           {device.name || device.instanceId}
+                          {device.model && <span className="ml-2 text-xs text-muted-foreground">{device.model}</span>}
                         </span>
                         {!isProjectDevice(device) && (
                           <Badge variant="outline" className="text-xs shrink-0">
@@ -933,6 +949,19 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
                   </div>
                 )}
               </div>
+
+              {selectedDevice && (
+                <div className="space-y-1" data-testid="selected-device-details">
+                  <DeviceRename device={selectedDevice} devices={Array.from(devices.values())} client={isConnected ? clientRef.current : null} />
+                  <p className="text-sm text-muted-foreground" data-testid="device-project-line">
+                    {selectedDevice.project?.name
+                      ? `Project on it: "${selectedDevice.project.name}"${selectedDevice.project.exportedAt ? `, exported ${formatExportedAt(selectedDevice.project.exportedAt)}` : ""}`
+                      : selectedDevice.project === undefined
+                        ? null
+                        : "No project on it"}
+                  </p>
+                </div>
+              )}
 
               <DeviceAddressLine />
 
