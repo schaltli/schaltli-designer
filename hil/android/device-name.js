@@ -9,7 +9,8 @@
 //     tone while another device online carries it; its page refuses a bad
 //     name and takes a good one (typed through /api/type).
 //  4. Commands: display-off / display-on / dim (the window's brightness) /
-//     .../all, the retained state; a retained command does nothing; restart
+//     the retained state (.../all: hil/device-commands.js --all, after
+//     the lanes, reaches the app too); a retained command does nothing; restart
 //     restarts the app; a rename moves the topics.
 //  The default name and full brightness again at the end.
 //
@@ -69,6 +70,25 @@ async function main() {
     result(got === want, `${what}: state "${got}"`)
   }
   console.log(`phone ${id}, default name ${dflt}`)
+  if (process.argv.includes("--all")) {
+    // Only .../all, after the lanes (test-all's finale): it reaches every
+    // device on the broker.
+    try {
+      await m.nameSet(id, "")
+      await m.client.publishAsync("schaltli/cmnd/device/all", "display-off", { qos: 1 })
+      await stateIs("off", "display-off to all")
+      await m.client.publishAsync("schaltli/cmnd/device/all", "display-on", { qos: 1 })
+      await stateIs("on", "display-on to all")
+      const before = m.last.get(`schaltli/${id}/status`)
+      await m.client.publishAsync("schaltli/cmnd/device/all", "restart", { qos: 1 })
+      await sleep(6000)
+      result(m.last.get(`schaltli/${id}/status`) === "online" && before === "online", "restart to all does nothing")
+    } finally {
+      await m.end()
+    }
+    console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed")
+    process.exit(failed ? 1 : 0)
+  }
   try {
     // 1. hello.
     let r = await m.nameSet(id, "")
@@ -149,8 +169,8 @@ async function main() {
     result(Math.abs(b - 0.3) < 0.01, `the window's brightness is 0.3 (${b})`)
     await m.command(name, "dim 0")
     await stateIs("off", "dim 0 is off")
-    await m.client.publishAsync("schaltli/cmnd/device/all", "display-on", { qos: 1 })
-    await stateIs("dim 30", "display-on to all, at the level")
+    await m.command(name, "display-on")
+    await stateIs("dim 30", "display-on, at the level")
     await m.command(name, "dim 100")
     await stateIs("on", "dim 100 is full")
     result((await phone.debug()).screenBrightness === -1, "the window's brightness is the system's again")

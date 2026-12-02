@@ -6,7 +6,8 @@
 //     schaltli/state/device/<name>/display - `dim n` only where the DDF
 //     declares `dimming`, `on` elsewhere; the level kept through dark.
 //  2. A touch on the dark panel lights it and says so.
-//  3. .../all reaches it; restart to all does nothing.
+//  3. With --all only (test-all's finale): .../all reaches it; restart to
+//     all does nothing.
 //  4. restart restarts it; a retained restart restarts it once and is gone
 //     from the broker after (the board empties it before it subscribes).
 //  5. After a rename the old topic is dead, the old state emptied, the new
@@ -31,6 +32,10 @@ const opt = (name, fallback) => {
 }
 const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
+// --all: only the commands to schaltli/cmnd/device/all (they reach every
+// board, so test-all runs them after the lanes, never beside another board's
+// test).
+const ALL = args.includes("--all")
 
 let failed = 0
 const result = (ok, what) => {
@@ -75,6 +80,23 @@ async function main() {
   console.log(`${clientId} at ${DEVICE}: ${hasLight ? (canDim ? "dims" : "lights at full only") : "no light"}`)
 
   try {
+    if (ALL) {
+      // 3. To all - after the lanes only (test-all's finale): every board on
+      // the broker hears it, and a board in the middle of its own settings
+      // test going dark breaks that test.
+      if (hasLight) {
+        await m.client.publishAsync("schaltli/cmnd/device/all", "display-off", { qos: 1 })
+        await stateIs("off", "display-off to all")
+        await m.client.publishAsync("schaltli/cmnd/device/all", "display-on", { qos: 1 })
+        await stateIs("on", "display-on to all")
+      }
+      const before = await uptimeMs()
+      await m.client.publishAsync("schaltli/cmnd/device/all", "restart", { qos: 1 })
+      await sleep(5000)
+      const after = await uptimeMs()
+      result(after > before, `restart to all does nothing (uptime ${before} -> ${after})`)
+      return
+    }
     if (hasLight) {
       // 1. On, off, levels.
       await m.command(name, "display-on")
@@ -105,22 +127,11 @@ async function main() {
       tap(PORT, ...board.empty)
       await stateIs("on", "a touch lights it", 8000)
 
-      // 3. To all.
-      await m.client.publishAsync("schaltli/cmnd/device/all", "display-off", { qos: 1 })
-      await stateIs("off", "display-off to all")
-      await m.client.publishAsync("schaltli/cmnd/device/all", "display-on", { qos: 1 })
-      await stateIs("on", "display-on to all")
     } else {
       await m.command(name, "display-off")
       await sleep(2000)
       result(state() === undefined || state() === "", `no display state on a board with no light (${state()})`)
     }
-    const before = await uptimeMs()
-    await m.client.publishAsync("schaltli/cmnd/device/all", "restart", { qos: 1 })
-    await sleep(5000)
-    const after = await uptimeMs()
-    result(after > before, `restart to all does nothing (uptime ${before} -> ${after})`)
-
     // 4. restart, then a retained one.
     await m.command(name, "restart")
     await sleep(8000)
@@ -139,7 +150,7 @@ async function main() {
     result(left === null, `the retained restart is gone from the broker (${left})`)
 
     // 5. A rename moves the topics.
-    if (hasLight) {
+    if (hasLight && !ALL) {
       const renamed = `hil-cmd-${Math.random().toString(16).slice(2, 6)}`
       const r = await m.nameSet(clientId, renamed)
       result(r?.ok === true, `renamed to ${renamed}`)

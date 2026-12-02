@@ -660,6 +660,31 @@ async function main() {
     })
   }, { quick: true })
 
+  // The commands to schaltli/cmnd/device/all reach every device on the
+  // broker, so they wait for the lanes: a board going dark in the middle of
+  // its own settings test failed that test (the first test:quick with them,
+  // 2026-12-02).
+  afterLanes(async () => {
+    for (const board of [
+      { name: "knob", device: WAVESHARE_DEVICE, port: WAVESHARE_PORT },
+      { name: "tenc", device: TENCODER_DEVICE, port: TENCODER_PORT },
+      { name: "4v3b", device: WAVESHARE_4V3B_DEVICE, port: WAVESHARE_4V3B_PORT },
+      { name: "ws4", device: WAVESHARE_4_DEVICE, port: WAVESHARE_4_PORT },
+      { name: "papers3", device: PAPERS3_DEVICE, port: PAPERS3_PORT },
+      { name: "android" },
+    ]) {
+      console.log(`\n=== ${board.name} device-commands to all ===`)
+      const exitCode = board.device
+        ? await run("node", ["hil/device-commands.js", "--device", board.device, "--port", board.port, "--all"], { cwd: REPO_ROOT })
+        : await run("node", ["hil/android/device-name.js", "--all"], { cwd: REPO_ROOT })
+      summary.push({
+        name: `${board.name}-device-commands-all`,
+        status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+        detail: exitCode === 2 ? "device unreachable" : exitCode === 0 ? "display-off/on to all, restart to all ignored" : `exit code ${exitCode} - see output above`,
+      })
+    }
+  }, { quick: true })
+
   // The device's own name and the commands to it (docs/2026-12-02-device-
   // name-and-commands.md, #87 and #88): after the deploy, so hello.project
   // names the project it left. name/set and its refusals, the hostname (hard
@@ -675,7 +700,7 @@ async function main() {
   ]) {
     for (const [script, what, extra] of [
       ["hil/device-name.js", "the name: rules, hostname, another device, typed on the board, hello.project", board.ring ? ["--ring", board.ring] : []],
-      ["hil/device-commands.js", "the commands: display, dim, all, restart, a retained restart, a rename", []],
+      ["hil/device-commands.js", "the commands: display, dim, restart, a retained restart, a rename (to all: after the lanes)", []],
     ]) {
       step(board.name, async () => {
         const short = path.basename(script, ".js")
