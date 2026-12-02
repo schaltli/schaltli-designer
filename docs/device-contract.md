@@ -84,7 +84,7 @@ device.json
 ├── typography?[] { name, styles { caption, label, title, display } }  // a family per style; one must be "Standard" — see below
 ├── supportedObjectTypes[]   // must exactly match what renderObject() dispatches — see §3
 ├── deviceActions?[]         // ids of actions only this device knows how to perform — see §5's registry
-├── supportedFeatures?[]     // what the firmware can do beyond its object types: "local-topics" (§2.9), "static-objects" (§2, Static content), "screen-graph" (§2.10), "scaled-values" (§2.11), "duration-display" (§2.12), "guard" (§2.14)
+├── supportedFeatures?[]     // what the firmware can do beyond its object types: "local-topics" (§2.9), "static-objects" (§2, Static content), "screen-graph" (§2.10), "scaled-values" (§2.11), "duration-display" (§2.12), "guard" (§2.14), "device-name" and "device-commands" and "dimming" (§4, Device name and device commands)
 └── testInterface?           // HIL-only, see §6 — absent means no automated pixel-parity testing is possible
 ```
 
@@ -2016,6 +2016,67 @@ e.g. `"EPaper-" + MAC`, `"M5Dial-" + MAC`):
   though every other part of the flow is working correctly. Report it at
   least at each throttled step during `downloading` (e.g. every 10%), not
   just at start/end.
+
+### Device name and device commands (`device-name`, `device-commands`, `dimming`, 2026-12-02)
+
+Spec `docs/2026-12-02-device-name-and-commands.md` (#87, #88).
+
+**The name.** Every device has a name of its own, set in its device
+settings or from the designer: 1 to 63 characters of `a-z`, `0-9` and `-`,
+no `-` at either end, not `all` (`lib/device-name.ts`, firmware
+`src/settings/DeviceName.h`, app `settings/DeviceName.kt`, one table of
+cases). Unset, it is the client id in lower case. It is the DHCP hostname
+of a board and the address of the commands below; the **client id does not
+change** and every topic above stays under it.
+
+- `hello` gains `name` (always, the default included) and `project`:
+  `{name, exportedAt}` from the installed `project.json`, left out without
+  a project. The Android app sent the phone's model in `name` until
+  2026-12-02; it now sends it in `model`, and `name` is the device name on
+  every device.
+- `name/set` - not retained, `{requestId, name}` from the designer; an
+  empty name means the default. The device refuses a name that breaks the
+  rules or that another device carries while it is online (it subscribes
+  to `schaltli/+/hello` and `schaltli/+/status` for that), stores and
+  applies a good one without a restart (hostname, WiFi and MQTT reconnect)
+  and answers on
+- `name/result` - not retained, `{requestId, ok: true, name}` or
+  `{requestId, ok: false, error}`, then a fresh `hello`.
+- A device never renames itself. A name another online device carries is
+  shown in the alarm tone on its settings' main page.
+- **Declare** `"device-name"` once the device does all of this; the designer
+  offers «Rename» only then.
+
+**The commands**, addressed by the name so a replacement device with the
+same name takes them over:
+
+- `schaltli/cmnd/device/<name>` - not retained, plain text: `restart`,
+  `display-on`, `display-off`, `dim <0-100>`. Anything else is logged and
+  ignored.
+- `schaltli/cmnd/device/all` - the same for every device, except `restart`,
+  which is ignored there.
+- `schaltli/state/device/<name>/display` - **retained, published by the
+  device itself**: `on`, `off` or `dim <n>` (lit at n percent, n < 100), on
+  every change whatever caused it and on every connect. **The one exception**
+  to «only the integration publishes under `state`» (Shared state and
+  command topics above).
+- `display-off` is what the display timeout does; a touch wakes and is
+  swallowed. `display-on` wakes as a touch does. `dim n` holds until a
+  restart, a wake comes back at n; `dim 0` is `display-off` and keeps the
+  last level.
+- **Retained commands never run.** PubSubClient cannot tell a callback that a
+  message was retained, so a board publishes an empty retained message to
+  `schaltli/cmnd/device/<name>`, `schaltli/cmnd/device/all` and its
+  `name/set` on every connect *before* subscribing (as it clears `deploy`);
+  an empty payload does nothing. The app reads the retain flag instead.
+- On a rename the device leaves the old command topic, empties its old
+  state topic and publishes under the new name.
+- The settings PIN guards none of this: whoever may write to the broker can
+  deploy anyway.
+- **Declare** `"device-commands"` once the device takes these, and
+  `"dimming"` if it lights at levels between off and full. One without
+  `dimming` lights at full for any `dim n > 0`. A device with no light (the
+  PaperS3) takes `restart` only and publishes no display state.
 
 ### Implementation gotchas (found porting this to M5 Dial, 2026-08-10)
 
