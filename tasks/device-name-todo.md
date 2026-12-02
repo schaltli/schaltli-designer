@@ -46,5 +46,19 @@ HIL on the bench 2026-12-02: device-name.js and device-commands.js pass on the 4
 - [x] B1 device settings page, `designer/deploy.md`, `betrieb/mqtt.md`, device pages (dims or not), Fritzbox note; humanizer.
 
 ## Runs
-- [ ] R1 `npm run typecheck`, `npm run test:quick`.
-- [ ] R2 `npm run test:all`; summary (7" not tested on hardware).
+- [x] R1 `npm run typecheck`, `npm run test:quick`. (2026-12-02: the
+  commands to all broke parallel lanes - moved after the lanes; the 4.3B's
+  status screen check found the name by its action; the DDFs regenerated.
+  bausteine.spec.ts flaky on main too.)
+- [x] R2 `npm run test:all`; summary (7" not tested on hardware).
+  (2026-12-03, 67 min, 12 FAIL, each explained: firmware-designer on four
+  boards looked for the row by the client id - by the name now, green on
+  the knob; knob device-commands: the old name's state lost with the link
+  the new hostname takes down - emptied again on the next connect
+  (firmware 57be865), green on the knob; pinch on 4.3B and 4" green alone,
+  also after restart-counts (flaky in the 2026-11-29 run too); ws4-HIL no
+  recovery copy since the factory flash of 2026-11-29 (known); 4.3B-HIL no
+  recovery copy at the time - the name and command tests and restart-counts
+  shown to keep it, 2/2 green alone after a deploy; ws4 bandwidth
+  ECONNRESET, green alone; e2e bausteine and tree-carry green alone; e2e
+  timing red on main too (3 runs). LiliGo unreachable, skipped.)
