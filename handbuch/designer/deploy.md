@@ -6,10 +6,20 @@
 
 ## Das Gerät wählen
 
-Der Dialog verbindet sich mit dem Broker und listet alle Geräte, die sich dort melden. Oben stehen die, für die das Projekt gemacht ist, darunter die übrigen mit dem Vermerk <span class="ui">Other device</span>. Boards heissen nach ihrem Typ und einer Kennung, Android-Handys nach ihrem Modell.
+Der Dialog verbindet sich mit dem Broker und listet alle Geräte, die sich dort melden. Oben stehen die, für die das Projekt gemacht ist, darunter die übrigen mit dem Vermerk <span class="ui">Other device</span>. Jedes Gerät steht mit seinem [Namen](/geraete/einrichten#name) da, bei einem Android-Handy steht klein das Modell dahinter.
 
 - Ein grünes WLAN-Zeichen heisst: Das Gerät ist online.
 - <span class="ui">offline</span>: Das Gerät ist gerade nicht erreichbar. Übertragen geht erst, wenn es wieder online ist. Wählst du es aus, nennt der Dialog, was zu prüfen ist: Das Gerät muss eingeschaltet sein, im selben Netz wie der Designer hängen und als Broker die Adresse eingetragen haben, die der Dialog angibt, zum Beispiel `192.168.8.107:1883`. Etwas auf Vorrat zu schicken, das ein Gerät erst Tage später übernimmt, ist bewusst nicht möglich.
+
+Unter der Liste steht beim gewählten Gerät, welches Projekt darauf läuft und wann es exportiert wurde: <span class="ui">Project on it:</span> mit Name und Datum.
+
+### Umbenennen {#umbenennen}
+
+Beim gewählten Gerät steht <span class="ui">Name:</span> mit seinem Namen und daneben <span class="ui">Rename</span>. Der Knopf erscheint nur bei einem Gerät, das online ist und dessen Firmware Namen kennt. <span class="ui">Rename</span> öffnet ein Feld mit dem jetzigen Namen. Es gelten dieselben Regeln wie am Gerät: kleine Buchstaben, Ziffern und Bindestrich, höchstens 31 Zeichen. Der Dialog sagt, wenn etwas nicht passt, und auch, wenn ein anderes Gerät, das online ist, den Namen schon trägt. Den Namen eines Geräts, das offline ist, darfst du nehmen, so ersetzt du ein Display durch ein neues.
+
+Vor dem Speichern nennt der Dialog, wohin die Befehle an das Gerät danach gehen: Mit dem Namen ändert sich das Topic, zum Beispiel von `schaltli/cmnd/device/kueche` zu `schaltli/cmnd/device/kueche-oben`. Passe deine Automationen entsprechend an. <span class="ui">Save</span> schickt den Namen ans Gerät, das ihn noch einmal prüft und dann übernimmt. <span class="ui">Cancel</span> lässt alles, wie es war.
+
+Die Einstellungs-PIN des Projekts schützt das Umbenennen nicht. Wer auf den Broker schreiben darf, kann ohnehin ein Projekt übertragen.
 
 ### Ein anderes Gerät
 

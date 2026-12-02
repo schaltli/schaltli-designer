@@ -28,11 +28,42 @@ Welche es gibt, steht unter [VanPi-Brücke](/betrieb/vanpi-bruecke). Warum Zust�
 
 | Topic | Bedeutung |
 |---|---|
-| `…/hello` | wer das Gerät ist: Gerätetyp, Firmware, Adresse seiner Beschreibung. Bleibt liegen. |
+| `…/hello` | wer das Gerät ist: Gerätetyp, Firmware, sein [Name](/geraete/einrichten#name), das Projekt darauf und wann es exportiert wurde. Bleibt liegen. |
 | `…/status` | `online` oder `offline`. Geht ein Gerät unerwartet vom Netz, setzt der Broker `offline`. |
 | `…/deploy` | ein neues Projekt für das Gerät, vom Designer. Bleibt liegen, bis das Gerät es abholt. |
 | `…/deploy-status` | Fortschritt einer Übertragung |
 | `…/firmware` | eine neue Firmware für das Gerät, vom Designer |
+| `…/name/set`, `…/name/result` | ein neuer Name vom Designer und die Antwort des Geräts |
+
+Die Kennung hängt an der Hardware und ändert sich nie. Für Automationen nimmst du deshalb die Befehle unten, die am Namen hängen.
+
+## Display und Neustart per Befehl {#befehle}
+
+Jedes Gerät hört auf Befehle an seinen [Namen](/geraete/einrichten#name). So schaltest du Displays aus Home Assistant oder Node-RED aus und ein, dimmst sie oder startest eines neu.
+
+| Topic | Bedeutung |
+|---|---|
+| `schaltli/cmnd/device/<Name>` | ein Befehl an dieses Gerät, bleibt nicht liegen |
+| `schaltli/cmnd/device/all` | derselbe Befehl an alle Geräte, ausser `restart` |
+| `schaltli/state/device/<Name>/display` | was das Display gerade tut: `on`, `off` oder `dim 30`. Bleibt liegen, das Gerät meldet es selbst. |
+
+Die Befehle sind einfacher Text:
+
+- `display-off`: Das Display geht aus wie nach der eingestellten Zeit ohne Berührung. Eine Berührung weckt es wieder.
+- `display-on`: Das Display geht an wie bei einer Berührung. Danach gilt wieder <span class="ui fw">Display off after</span>.
+- `dim 30`: Helligkeit 30 Prozent, erlaubt sind 0 bis 100. Sie bleibt, bis das Gerät neu startet, auch wenn das Display zwischendurch ausgeht. `dim 0` schaltet aus und behält die letzte Helligkeit, `dim 100` ist volle Helligkeit.
+- `restart`: Das Gerät startet neu, die Android-App startet sich neu.
+
+Nachts alle Displays aus, morgens wieder an:
+
+```bash
+mosquitto_pub -h localhost -t schaltli/cmnd/device/all -m display-off
+mosquitto_pub -h localhost -t schaltli/cmnd/device/all -m display-on
+```
+
+Dimmen können das 4", der Knob, der T-Encoder Pro und die Android-App. Das 4.3B und das 7" kennen nur an und aus, ihr Hintergrundlicht hängt an einer Schaltleitung: Bei `dim` mit mehr als 0 leuchten sie voll und melden `on`. Der PaperS3 hat kein Licht und behält sein Bild ohne Strom. Er nimmt nur `restart` an und meldet keinen Zustand.
+
+Benennst du ein Gerät um, hört es nur noch auf das neue Topic, und sein Zustand steht unter dem neuen Namen. Befehle, die auf dem Broker liegen geblieben sind («retained»), führt kein Gerät aus. Sonst würde ein liegengebliebenes `restart` es nach jedem Start wieder neu starten. Die Einstellungs-PIN schützt die Befehle nicht: Wer auf den Broker schreiben darf, kann ohnehin ein Projekt übertragen.
 
 ## Mithören {#mithoeren}
 

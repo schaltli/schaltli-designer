@@ -4,7 +4,7 @@ Ein frisch geflashtes Gerät kennt weder dein WLAN noch deinen Broker. Beides tr
 
 ## Die Hauptseite
 
-Hat ein Gerät kein WLAN oder noch kein Projekt, öffnet es seine Einstellungen von selbst. Oben steht gross <span class="ui fw">Schaltli is running</span>. Fehlt das Projekt, folgt darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Dann kommen der Name des Geräts, unter dem es im Designer erscheint, seine IP-Adresse und klein <span class="ui fw">Version: …</span> mit der Firmware. Auf den runden Displays steht die IP-Adresse im Eintrag WiFi. Es folgen zwei noch kleinere Zeilen. Die erste nennt, woraus das Gerät besteht: Chip und Revision, Flash und PSRAM, beim 4.3B und beim 4" auch den Touch-Controller mit seiner Firmware. Boards derselben Sorte unterscheiden sich darin manchmal. Die zweite, <span class="ui fw">Starts: …</span>, zählt, wie oft das Gerät gestartet ist: nach dem Einschalten (power-on), nach einem Absturz (crash) und nach einem Spannungseinbruch (brownout). Neustarts nach einem Deploy zählt sie nicht. Ist das Gerät schon einmal abgestürzt, steht dahinter, an welcher Stelle. Meldest du einen Fehler, leg deshalb ein Foto dieser Seite bei.
+Hat ein Gerät kein WLAN oder noch kein Projekt, öffnet es seine Einstellungen von selbst. Oben steht gross <span class="ui fw">Schaltli is running</span>. Fehlt das Projekt, folgt darunter <span class="ui fw">No project yet - build a screen in the designer and deploy it.</span> Dann kommen der [Name des Geräts](#name), seine IP-Adresse und klein <span class="ui fw">Version: …</span> mit der Firmware. Auf den runden Displays steht die IP-Adresse im Eintrag WiFi. Es folgen zwei noch kleinere Zeilen. Die erste nennt, woraus das Gerät besteht: Chip und Revision, Flash und PSRAM, beim 4.3B und beim 4" auch den Touch-Controller mit seiner Firmware. Boards derselben Sorte unterscheiden sich darin manchmal. Die zweite, <span class="ui fw">Starts: …</span>, zählt, wie oft das Gerät gestartet ist: nach dem Einschalten (power-on), nach einem Absturz (crash) und nach einem Spannungseinbruch (brownout). Neustarts nach einem Deploy zählt sie nicht. Ist das Gerät schon einmal abgestürzt, steht dahinter, an welcher Stelle. Meldest du einen Fehler, leg deshalb ein Foto dieser Seite bei.
 
 Es folgen vier Einträge. Die ersten beiden zeigen gleich, ob alles läuft, grün oder rot:
 
@@ -28,6 +28,20 @@ Ein Tippen öffnet einen Eintrag, jede Seite führt mit <span class="ui fw">Back
 <span class="ui fw">Save</span> verbindet sich zuerst mit dem Broker. Erst wenn das klappt, behält das Gerät die neuen Angaben. Sonst steht dort <span class="ui fw">Could not connect to</span> mit Adresse und Port, und es bleibt beim bisherigen Broker. Der Broker muss also laufen, während du ihn einträgst. Verschlüsselt (TLS) spricht ein Gerät nicht mit dem Broker.
 
 Danach erscheint das Gerät im Designer: beim Anlegen eines Projekts (<span class="ui">New Project...</span>) unter <span class="ui">Announced Devices</span> und im Dialog <span class="ui">Deploy to Device</span>. Mit dem ersten Deploy zeigt es dein Projekt.
+
+## Name {#name}
+
+Jedes Gerät hat einen eigenen Namen. Unter ihm meldet es sich im Router an (als Hostname), der Designer zeigt ihn im Dialog <span class="ui">Deploy to Device</span>, und unter ihm erreichen es [Befehle über MQTT](/betrieb/mqtt#befehle), etwa aus Home Assistant. Ab Werk heisst ein Board `schaltli-` und die Hardware-Adresse seines WLAN-Chips, zum Beispiel `schaltli-d0f74a9fc114`, die Android-App `android-` und eine Kennung des Handys.
+
+Der Name gehört dem Gerät, nicht dem Projekt. Läuft dasselbe Projekt in der Küche und im Bad, heissen die beiden Displays trotzdem verschieden, zum Beispiel `kueche` und `bad`.
+
+Zum Ändern tippst du auf der Hauptseite auf den Namen, auf Knob und T-Encoder Pro drehst du den Ring auf ihn und bestätigst. Es öffnet sich <span class="ui fw">Device name</span> mit der Tastatur. Erlaubt sind kleine Buchstaben ohne Umlaute, Ziffern und der Bindestrich, höchstens 31 Zeichen, und kein Bindestrich am Anfang oder Ende. Mehr lässt der Hostname eines Boards nicht zu. Was nicht passt, lehnt das Gerät ab und sagt warum, etwa <span class="ui fw">Only a-z, 0-9 and -</span> für «Küche». Eine leere Zeile stellt den Namen ab Werk wieder her. Das Gerät übernimmt den neuen Namen ohne Neustart und verbindet sich dafür kurz neu mit dem WLAN. In der Android-App heisst der Eintrag ebenfalls <span class="ui fw">Device name</span>, dort tippst du den Namen mit der Tastatur des Handys.
+
+Einen Namen, den ein anderes Gerät gerade trägt, das online ist, nimmt das Gerät nicht an: <span class="ui fw">Another device is named the same</span>. Taucht ein solches Gerät später auf, etwa weil es eingeschaltet wird, steht der Name rot mit demselben Satz auf der Hauptseite. Umbenennen musst du eines von beiden selbst, von sich aus ändert kein Gerät seinen Namen.
+
+Den Namen eines Geräts, das offline ist, darf ein anderes übernehmen. So ersetzt du ein defektes Display: Gib dem neuen denselben Namen wie dem alten, dann erreichen es alle Befehle und Automationen wie zuvor. Den Namen kannst du auch im Designer ändern, siehe [Umbenennen](/designer/deploy#umbenennen).
+
+Die Fritzbox am Testplatz hat jeden neuen Namen nach dem Neuverbinden übernommen. Zeigt dein Router noch den alten, lösch den Eintrag des Geräts in seiner Geräteliste.
 
 ## Display {#geraet}
 
