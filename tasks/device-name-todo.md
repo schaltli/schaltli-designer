@@ -1,0 +1,42 @@
+# Device name and device commands: tasks
+
+Spec: `docs/2026-12-02-device-name-and-commands.md` · Issues #87, #88 ·
+Branch `device-name` in schaltli-designer, schaltli-firmware,
+schaltli-android. No push, no merge, no release; bench devices only.
+
+Order: contract → firmware (name, then commands) → Android → designer →
+HIL → handbook → `npm run typecheck`, `npm run test:quick`, `npm run test:all`.
+
+## Contract
+- [ ] K1 `docs/device-contract.md` §1 features `device-name`, `device-commands`, `dimming`; §4 `hello.name/project/model`, `name/set`, `name/result`, command and state topics, `all`, the exception under `state`, clearing on connect.
+
+## Firmware - name (#87)
+- [ ] F1 `src/settings/DeviceName.{h,cpp}`: rules, reasons, default from the client id; `test/test_device_name` (+ native env filter).
+- [ ] F2 `DeviceSettings::deviceName/setDeviceName` (NVS `devname`); project name/exportedAt from the loaded project.json; `DeviceProtocol`: hello `name`+`project`, `name/result`, clearing retained triggers; knob `main.cpp` onto DeviceProtocol's hello.
+- [ ] F3 Hostname: `WiFi.setHostname` before every `WiFi.begin` (WiFiSupervisor); a changed name reconnects WiFi; test interface reports the hostname.
+- [ ] F4 `PeerNames` (hello+status of others), `name/set` handling in the three mains, refusal of an online duplicate.
+- [ ] F5 `DeviceUi`: the name as an entry, keyboard page «Device name», reasons, duplicate tone; wired in the three mains; `test/test_device_ui` extended.
+- [ ] F6 DDF feature `device-name` on every board; headers regenerated.
+
+## Firmware - commands (#88)
+- [ ] C1 `src/DeviceCommands.{h,cpp}` parser; `test/test_device_commands`.
+- [ ] C2 Brightness per board: 4" (CH32V003 PWM), knob (LEDC on GPIO 47), T-Encoder Pro (AMOLED 0x51); none on 4.3B/7"/PaperS3.
+- [ ] C3 Commands, state publishing on every change and connect, rename re-subscribe, `all` without restart, PaperS3 restart only; DDF features `device-commands` (+`dimming`); headers.
+
+## Android
+- [ ] A1 `DeviceName.kt` + unit test; field in the settings; hello `name`, `model`, `project`; `name/set`/`name/result`; peers and duplicate refusal/tone.
+- [ ] A2 Commands (retained ignored), `ScreenSleep` off/on/brightness, state; DDF features.
+
+## Designer
+- [ ] D1 `lib/device-name.ts`; deploy dialog: name, model, project line, «Rename» (feature-gated, online-duplicate refusal, offline allowed, topic note, 10 s result); `e2e/device-name.spec.ts`.
+
+## HIL
+- [ ] H1 `hil/device-name.js` (hard hostname, soft nslookup), lanes.
+- [ ] H2 `hil/device-commands.js` (states, all, restart, retained restart, rename moves topics), lanes; Android equivalents.
+
+## Handbook
+- [ ] B1 device settings page, `designer/deploy.md`, `betrieb/mqtt.md`, device pages (dims or not), Fritzbox note; humanizer.
+
+## Runs
+- [ ] R1 `npm run typecheck`, `npm run test:quick`.
+- [ ] R2 `npm run test:all`; summary (7" not tested on hardware).
