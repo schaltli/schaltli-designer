@@ -34,12 +34,16 @@ State 2026-12-02: firmware 051e991, app 046d265, designer b1387325 - all six fir
 
 HALT 2026-12-02: ESP-IDF cuts the DHCP hostname at 31 characters (ESP_NETIF_HOSTNAME_MAX_SIZE 32). Bench boards flashed with 051e991+hil-diag hostname: 4.3B reports `waveshare-touch-lcd-4v3b-d0f74a`, knob `waveshare-knob-1v8-c00f1e13cfd0`, 4" `waveshare-touch-lcd-4-a45ef775d`, PaperS3 `m5stack-papers3-1c051613cfd0` (fits). The default (client id, 37 chars) and the 63-char rule do not fit; asked the user.
 
+Resolved: the user chose at most 31 characters everywhere, default `schaltli-<mac hex>` (the app keeps `android-xxxxxxxx`). Spec decision 3 and the contract changed; firmware, app, designer and their tables follow.
+
+HIL on the bench 2026-12-02: device-name.js and device-commands.js pass on the 4.3B, 4", PaperS3 and knob, hil/android/device-name.js on the P20. The LiliGo was not reachable (not flashed, its lane skips). The Fritzbox took every new name. Dimming checked by state and window brightness, not by eye.
+
 ## HIL
-- [ ] H1 `hil/device-name.js` (hard hostname, soft nslookup), lanes.
-- [ ] H2 `hil/device-commands.js` (states, all, restart, retained restart, rename moves topics), lanes; Android equivalents.
+- [x] H1 `hil/device-name.js` (hard hostname, soft nslookup), lanes.
+- [x] H2 `hil/device-commands.js` (states, all, restart, retained restart, rename moves topics), lanes; Android equivalents.
 
 ## Handbook
-- [ ] B1 device settings page, `designer/deploy.md`, `betrieb/mqtt.md`, device pages (dims or not), Fritzbox note; humanizer.
+- [x] B1 device settings page, `designer/deploy.md`, `betrieb/mqtt.md`, device pages (dims or not), Fritzbox note; humanizer.
 
 ## Runs
 - [ ] R1 `npm run typecheck`, `npm run test:quick`.
