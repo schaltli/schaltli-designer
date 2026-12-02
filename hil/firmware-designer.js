@@ -41,6 +41,7 @@ const path = require("path")
 const crypto = require("crypto")
 const mqtt = require("mqtt")
 const { instanceAt } = require("./device-mqtt")
+const { defaultName } = require("./device-name-mqtt")
 const JSZip = require("jszip")
 const { chromium } = require("playwright")
 const { get, readBoot, waitForBoot, loadBuild } = require("./firmware-common")
@@ -196,7 +197,8 @@ async function main() {
     await page.getByRole("button", { name: "File" }).click()
     await page.getByRole("menuitem", { name: "Deploy to Device" }).click()
 
-    const row = page.getByRole("button").filter({ hasText: instanceId })
+    // The row shows the device's name (#87), its default after the name tests.
+    const row = page.getByRole("button").filter({ hasText: defaultName(instanceId) })
     await row.waitFor({ timeout: 30000 })
     await row.click()
 
