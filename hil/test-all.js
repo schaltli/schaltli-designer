@@ -1590,6 +1590,13 @@ async function main() {
         summary.push({ name: `waveshare-${lane}-HIL`, status: "SKIPPED", detail: `device unreachable at ${device}`, report: `hil/${report}/index.html` })
       } else {
         clearResults(path.join(__dirname, report))
+        // The orchestrator compares the project the board carries, read back
+        // from its recovery copy - and the settings steps above erase the
+        // project over USB, the copy with it ("the device has no recovery
+        // copy", the 4.3B and the 4" alike, 2026-12-05). A deploy through the
+        // designer leaves one again, as the MQTT deploy check early in the
+        // lane did before those steps came.
+        await run("node", ["hil/deploy-check.js", "--device", device], { cwd: REPO_ROOT })
         const exitCode = await run("node", ["hil/waveshare4v3b/orchestrator.js", "--device", device, "--rebake", "--dark", "--report", path.join(__dirname, report)], { cwd: REPO_ROOT })
         const results = readResults(path.join(__dirname, report))
         if (!results) {

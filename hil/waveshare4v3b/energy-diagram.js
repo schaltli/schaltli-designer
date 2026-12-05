@@ -355,6 +355,11 @@ async function checkNested(base, ddf, check) {
 
   await publishRetained(`${PREFIX}/${VIEW}`, "flow")
   await sleep(1500)
+  // The four snapshots since the last wake can outlast the panel's blanking
+  // under a loaded test:all (2026-12-05, the 4.3B and the 4" alike): a dark
+  // panel takes the tap as a wake and opens nothing. Wake it first, as the
+  // knob's test does.
+  await wake(base)
   await tap(base, SWITCH.x + SWITCH.width / 2, SWITCH.y + SWITCH.height / 2)
   await sleep(1500)
   const debug = (await get(`${base}/api/debug`)).body

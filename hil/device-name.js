@@ -23,7 +23,7 @@ const { execSync } = require("child_process")
 const { send, hold, tap } = require("./usb-touch")
 const { forPort, item, sleep, boardOf } = require("./device-settings-ui")
 const { instanceAt } = require("./device-mqtt")
-const { connect, defaultName } = require("./device-name-mqtt")
+const { connect, defaultName, backOnTheNetwork } = require("./device-name-mqtt")
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
@@ -215,6 +215,7 @@ async function main() {
   } finally {
     const r = await m.nameSet(clientId, "")
     console.log(`  (back to the default: ${JSON.stringify(r)})`)
+    if (!(await backOnTheNetwork(DEVICE))) console.log(`  (${DEVICE} not back on the network 30 s after the rename)`)
     await peer.clear().catch(() => {})
     await m.end()
   }

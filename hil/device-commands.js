@@ -23,7 +23,7 @@ const { send, tap } = require("./usb-touch")
 const { sleep, boardOf } = require("./device-settings-ui")
 const { instanceAt } = require("./device-mqtt")
 const { loadDdf } = require("./conformance/ddf")
-const { connect, defaultName } = require("./device-name-mqtt")
+const { connect, defaultName, backOnTheNetwork } = require("./device-name-mqtt")
 
 const args = process.argv.slice(2)
 const opt = (name, fallback) => {
@@ -178,6 +178,7 @@ async function main() {
     await m.command(name, "display-on").catch(() => {})
     const r = await m.nameSet(clientId, "")
     console.log(`  (back to the default: ${JSON.stringify(r)})`)
+    if (!(await backOnTheNetwork(DEVICE))) console.log(`  (${DEVICE} not back on the network 30 s after the rename)`)
     await m.end()
   }
   console.log(failed ? `\n${failed} check(s) failed` : "\nall checks passed")

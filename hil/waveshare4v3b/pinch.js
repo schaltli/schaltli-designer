@@ -78,6 +78,28 @@ async function counts(base) {
   return { in: +m[1], out: +m[2], neither: +m[3], log: text.slice(text.indexOf("pinch log")) }
 }
 
+// Up to 30 s: on the broker, then tapped until the panel says it is lit.
+async function settle(base) {
+  let line = ""
+  const deadline = Date.now() + 30000
+  while (Date.now() < deadline) {
+    const { text } = await get(`${base}/api/debug`)
+    const mqtt = /mqtt connected/.test(text)
+    const dark = /^\s*display off/m.test(text)
+    line = `uptime ${text.match(/uptime (\d+) s/)?.[1] ?? "?"} s, ${mqtt ? "on the broker" : "not on the broker"}, display ${dark ? "off" : "on"}`
+    if (mqtt) {
+      await touch(base, "x=400&y=240")
+      await sleep(60)
+      await touch(base, "x=400&y=240&down=0")
+      await sleep(600)
+      if (!dark) return { ready: true, line }
+    } else {
+      await sleep(1000)
+    }
+  }
+  return { ready: false, line }
+}
+
 async function screen(base) {
   const { text } = await get(`${base}/api/debug?set=render=1`)
   const m = text.match(/render \(screen (\d+)\)/)
@@ -103,11 +125,14 @@ async function main() {
   }
 
   try {
-    // A dark panel takes the first contact as a wake and nothing else.
-    await touch(base, "x=400&y=240")
-    await sleep(60)
-    await touch(base, "x=400&y=240&down=0")
-    await sleep(600)
+    // Fresh from a restart (restart-counts panics the board just before this
+    // in test:all), the board answers HTTP before it is on the broker; in
+    // the lane, under load, the first gesture then went missing on the 4.3B
+    // and the 4" alike (2026-12-05), alone it never did. So wait until it
+    // is on the broker, then wake the panel - a dark panel takes the first
+    // contact as a wake and nothing else - and see that it is lit.
+    const status = await settle(base)
+    if (!status.ready) console.log(`  (not settled after 30 s: ${status.line})`)
 
     await get(`${base}/api/debug?set=pinches=clear`)
     const before = await screen(base)
@@ -130,7 +155,8 @@ async function main() {
     const after = await screen(base)
     check(before !== null && before === after, `4. the screen did not change (screen ${before} before, ${after} after)`)
 
-    if (failures.length) console.log(c.log)
+    if (failures.length) console.log(`${status.line}
+${c.log}`)
   } catch (e) {
     console.error(`FAIL - ${e.message}`)
     process.exit(1)

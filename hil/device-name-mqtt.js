@@ -121,4 +121,22 @@ async function connect() {
   return { client, last, until, hello, nameSet, peer, stateTopic, commandTopic, command, retainedOn, end: () => client.endAsync() }
 }
 
-module.exports = { TOPIC_PREFIX, defaultName, connect, sleep }
+// A new name is a new hostname, and the board reconnects its WiFi for it
+// (WiFiSupervisor::setHostname). A test that renames ends by waiting until
+// the board answers again, or the next one meets a reset connection
+// (ECONNRESET in the 4"'s panel bandwidth right after these, 2026-12-05).
+async function backOnTheNetwork(host, timeoutMs = 30000) {
+  await sleep(3000)
+  const deadline = Date.now() + timeoutMs
+  while (Date.now() < deadline) {
+    try {
+      await fetch(`http://${host}/api/debug`, { signal: AbortSignal.timeout(3000) })
+      return true
+    } catch {
+      await sleep(1000)
+    }
+  }
+  return false
+}
+
+module.exports = { TOPIC_PREFIX, defaultName, connect, sleep, backOnTheNetwork }
