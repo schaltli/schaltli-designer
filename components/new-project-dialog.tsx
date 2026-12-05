@@ -23,6 +23,7 @@ import { Label } from "@/components/ui/label"
 import { DeviceChooser } from "@/components/device-chooser"
 import { checkProjectName, sameProjectName } from "@/lib/project-name"
 import type { TemplateSummary } from "@/lib/templates"
+import { fetchProjectList } from "@/lib/fetch-project-list"
 import type { ProjectListEntry } from "./save-project-dialog"
 
 interface NewProjectDialogProps {
@@ -45,6 +46,9 @@ export function NewProjectDialog({ open, onOpenChange, onCreate }: NewProjectDia
   const [projects, setProjects] = useState<ProjectListEntry[] | null>(null)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
+  // Why the names already taken could not be loaded; creating waits for them.
+  const [listError, setListError] = useState<string | null>(null)
+  const [listTry, setListTry] = useState(0)
 
   useEffect(() => {
     if (!open) return
@@ -61,12 +65,18 @@ export function NewProjectDialog({ open, onOpenChange, onCreate }: NewProjectDia
   // The names already taken, fetched when the name step is reached.
   useEffect(() => {
     if (!open || step !== "name") return
+    let current = true
     setProjects(null)
-    fetch("/api/projects")
-      .then((res) => (res.ok ? res.json() : { projects: [] }))
-      .then((data) => setProjects(data.projects ?? []))
-      .catch(() => setProjects([]))
-  }, [open, step])
+    setListError(null)
+    void fetchProjectList().then((result) => {
+      if (!current) return
+      if ("projects" in result) setProjects(result.projects)
+      else setListError(result.error)
+    })
+    return () => {
+      current = false
+    }
+  }, [open, step, listTry])
 
   // The templates made for the device chosen, fetched with the name step.
   useEffect(() => {
@@ -203,6 +213,14 @@ export function NewProjectDialog({ open, onOpenChange, onCreate }: NewProjectDia
                 )}
               </fieldset>
             </form>
+            {listError && (
+              <div role="alert" className="flex items-center justify-between gap-2 text-sm text-muted-foreground">
+                <p>{listError}</p>
+                <Button variant="outline" size="sm" onClick={() => setListTry((n) => n + 1)}>
+                  Try again
+                </Button>
+              </div>
+            )}
             <DialogFooter>
               <Button variant="ghost" onClick={() => onOpenChange(false)} disabled={creating}>
                 Cancel

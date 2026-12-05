@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { checkProjectName, sameProjectName } from "@/lib/project-name"
+import { fetchProjectList } from "@/lib/fetch-project-list"
 import { Loader2 } from "lucide-react"
 
 export interface ProjectListEntry {
@@ -49,18 +50,32 @@ export function SaveProjectDialog({ open, onOpenChange, title, suggestedName, on
   const [saveError, setSaveError] = useState<string | null>(null)
   // Set while the second step asks whether to replace this project.
   const [confirmReplace, setConfirmReplace] = useState<string | null>(null)
+  // Why the names on the server could not be loaded. Saving waits for them:
+  // without them a save would replace a project without asking.
+  const [listError, setListError] = useState<string | null>(null)
+  const [listTry, setListTry] = useState(0)
 
   useEffect(() => {
     if (!open) return
     setName(suggestedName)
     setSaveError(null)
     setConfirmReplace(null)
-    setProjects(null)
-    fetch("/api/projects")
-      .then((res) => (res.ok ? res.json() : { projects: [] }))
-      .then((data) => setProjects(data.projects ?? []))
-      .catch(() => setProjects([]))
   }, [open, suggestedName])
+
+  useEffect(() => {
+    if (!open) return
+    let current = true
+    setProjects(null)
+    setListError(null)
+    void fetchProjectList().then((result) => {
+      if (!current) return
+      if ("projects" in result) setProjects(result.projects)
+      else setListError(result.error)
+    })
+    return () => {
+      current = false
+    }
+  }, [open, listTry])
 
   const check = checkProjectName(name)
   const existing = check.ok ? projects?.find((p) => sameProjectName(p.name, check.name)) : undefined
@@ -120,7 +135,14 @@ export function SaveProjectDialog({ open, onOpenChange, title, suggestedName, on
                 name, so `truncate` never took and rows ran out of the dialog. */}
             <div className="border border-border rounded-md">
               <div className="h-48 overflow-y-auto">
-                {projects === null ? (
+                {listError ? (
+                  <div role="alert" className="flex flex-col items-start gap-2 p-3 text-sm text-muted-foreground">
+                    <p>{listError}</p>
+                    <Button variant="outline" size="sm" onClick={() => setListTry((n) => n + 1)}>
+                      Try again
+                    </Button>
+                  </div>
+                ) : projects === null ? (
                   <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
                     <Loader2 className="w-4 h-4 animate-spin" /> Loading projects...
                   </div>

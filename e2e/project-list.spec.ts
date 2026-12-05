@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test"
-import { COMBINED_TEST_PROJECT, createScreen, loadProject, saveProjectAs } from "./helpers"
+import { seedRoundFixtureDdf } from "./ddf-seed"
+import { COMBINED_TEST_PROJECT, ROUND_FIXTURE_DEVICE_ID, chooseDevice, createScreen, loadProject, saveProjectAs, waitForDeviceGate } from "./helpers"
 
 // The Projects panel and its list (docs/2026-09-23-explicit-save.md,
 // "Project list", "Projects panel"): open, rename in place, delete - flat,
@@ -329,5 +330,81 @@ test.describe("Project address", () => {
 
     await page.unroute(`**${api}`)
     await page.request.delete(api)
+  })
+})
+
+test.describe("Projects panel when the list cannot be loaded", () => {
+  // Never an empty list: during an update the progress page answers 503 on
+  // the designer's port, and an empty list read as if every project were gone
+  // (the user, 2026-12-05).
+  test("during an update it says so and looks again by itself; otherwise it says why", async ({ page }) => {
+    let answer: "updating" | "broken" | "through" = "updating"
+    await page.route(/\/api\/projects$/, (route) => {
+      if (route.request().method() !== "GET" || answer === "through") return route.fallback()
+      if (answer === "updating") return route.fulfill({ status: 503, headers: { "Retry-After": "30" }, body: "Schaltli is being updated - try again shortly.\n" })
+      return route.fulfill({ status: 500, body: "boom" })
+    })
+    await page.goto("/")
+    const alert = page.getByRole("alert").filter({ hasText: "Schaltli is being updated" })
+    await expect(alert).toHaveText(/Your projects are back when it is done\./)
+    await expect(page.getByText("No projects saved yet.")).toHaveCount(0)
+
+    // The update is over: the list comes back without a click.
+    answer = "through"
+    await expect(list(page).or(page.getByText("No projects saved yet."))).toBeVisible({ timeout: 15_000 })
+    await expect(alert).toHaveCount(0)
+
+    answer = "broken"
+    await page.reload()
+    await expect(page.getByRole("alert").filter({ hasText: "The projects could not be loaded (HTTP 500)." })).toBeVisible()
+    answer = "through"
+    await page.getByRole("button", { name: "Try again" }).click()
+    await expect(list(page).or(page.getByText("No projects saved yet."))).toBeVisible()
+  })
+})
+
+test.describe("Save and New Project when the names cannot be loaded", () => {
+  // Without the names already taken, a save would replace one without asking:
+  // both dialogs wait for them, say why they are missing and try again.
+  const failing = async (page: Page) => {
+    const state = { fail: true }
+    await page.route(/\/api\/projects$/, (route) =>
+      route.request().method() === "GET" && state.fail ? route.fulfill({ status: 503, body: "Schaltli is being updated - try again shortly.\n" }) : route.fallback(),
+    )
+    return state
+  }
+
+  test("Save As says why, does not save, and offers to try again", async ({ page }) => {
+    await loadProject(page, COMBINED_TEST_PROJECT)
+    const state = await failing(page)
+    await page.keyboard.press("ControlOrMeta+s")
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByRole("alert").filter({ hasText: "projects" })).toHaveText(/Schaltli is being updated\./)
+    await expect(dialog.getByText("No projects saved yet.")).toHaveCount(0)
+    await page.locator("#save-project-name").fill("e2e names missing")
+    await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeDisabled()
+
+    state.fail = false
+    await dialog.getByRole("button", { name: "Try again" }).click()
+    await expect(dialog.getByRole("alert").filter({ hasText: "projects" })).toHaveCount(0)
+    await expect(dialog.getByRole("button", { name: "Save", exact: true })).toBeEnabled()
+  })
+
+  test("New Project says why, does not create, and offers to try again", async ({ page }) => {
+    test.skip(!(await seedRoundFixtureDdf()), "schaltli-firmware not checked out alongside this repo")
+    await page.goto("/")
+    await waitForDeviceGate(page)
+    await chooseDevice(page, ROUND_FIXTURE_DEVICE_ID, "auto-discovered")
+    const state = await failing(page)
+    await page.getByRole("button", { name: "Next", exact: true }).click()
+    await page.locator("#new-project-name").fill("e2e names missing")
+    const dialog = page.getByRole("dialog")
+    await expect(dialog.getByRole("alert").filter({ hasText: "projects" })).toHaveText(/Schaltli is being updated\./)
+    await expect(dialog.getByRole("button", { name: "Create Project", exact: true })).toBeDisabled()
+
+    state.fail = false
+    await dialog.getByRole("button", { name: "Try again" }).click()
+    await expect(dialog.getByRole("alert").filter({ hasText: "projects" })).toHaveCount(0)
+    await expect(dialog.getByRole("button", { name: "Create Project", exact: true })).toBeEnabled()
   })
 })

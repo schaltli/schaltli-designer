@@ -14,6 +14,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Input } from "@/components/ui/input"
+import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -23,6 +24,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { checkProjectName, sameProjectName } from "@/lib/project-name"
 import { deleteDraft, draftKeyForName, listDrafts, type ProjectDraft } from "@/lib/project-draft"
+import { fetchProjectList } from "@/lib/fetch-project-list"
 import { DeleteProjectDialog } from "./delete-project-dialog"
 import { cn } from "@/lib/utils"
 import { formatSavedAt, type ProjectListEntry } from "./save-project-dialog"
@@ -67,15 +69,30 @@ export function ProjectList({
   const [renaming, setRenaming] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
 
+  // Why the list could not be loaded. Never shown as an empty list: during an
+  // update the progress page answers 503 here, and an empty list read as if
+  // every project were gone (the user, 2026-12-05).
+  const [loadError, setLoadError] = useState<{ message: string; updating: boolean } | null>(null)
+
   useEffect(() => {
     let current = true
-    fetch("/api/projects")
-      .then((res) => (res.ok ? res.json() : { projects: [] }))
-      .then((data) => current && setProjects(data.projects ?? []))
-      .catch(() => current && setProjects([]))
+    let retry: ReturnType<typeof setTimeout> | undefined
+    setLoadError(null)
+    void fetchProjectList().then((result) => {
+      if (!current) return
+      if ("projects" in result) {
+        setProjects(result.projects)
+        return
+      }
+      setProjects(null)
+      setLoadError({ updating: result.updating, message: result.error })
+      // The update ends by itself; look again until it has.
+      if (result.updating) retry = setTimeout(() => setReload((n) => n + 1), 10_000)
+    })
     void listDrafts().then((found) => current && setDrafts(found))
     return () => {
       current = false
+      if (retry) clearTimeout(retry)
     }
   }, [refreshKey, reload])
 
@@ -88,6 +105,16 @@ export function ProjectList({
     setReload((n) => n + 1)
   }
 
+  if (loadError) {
+    return (
+      <div role="alert" className="flex flex-col items-start gap-2 p-3 text-sm text-muted-foreground">
+        <p>{loadError.message}</p>
+        <Button variant="outline" size="sm" onClick={() => setReload((n) => n + 1)}>
+          Try again
+        </Button>
+      </div>
+    )
+  }
   if (projects === null) {
     return (
       <div className="flex items-center gap-2 p-3 text-sm text-muted-foreground">
