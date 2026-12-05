@@ -1,90 +1,90 @@
 {
-  "release": "fw-2026.12.03.1",
-  "commit": "57be865840eada39cdaabd820661a1b685b88451",
+  "release": "fw-2026.12.05.1",
+  "commit": "0ada3c90a2729a608c0853a77ea3006321c1db65",
   "repository": "schaltli/schaltli-designer",
   "devices": {
     "waveshare-knob-1v8": {
-      "build": "fw-2026.12.03.1",
-      "file": "waveshare-knob-1v8-fw-2026.12.03.1.bin",
-      "size": 2967840,
-      "sha256": "687aea12ac3d56d354f26ddaa98e72dd560d28f856b88c7761019f9ede05a8fd",
+      "build": "fw-2026.12.05.1",
+      "file": "waveshare-knob-1v8-fw-2026.12.05.1.bin",
+      "size": 2968864,
+      "sha256": "9ed17efc8b1029ef363ac3bc28a7da36f66e0c22f183e5cb26a8cda365928a01",
       "systemGeneration": "1.4",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-knob-1v8-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-knob-1v8-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "waveshare-knob-1v8-factory-fw-2026.12.03.1.bin",
-        "size": 3033376,
-        "sha256": "0047bb236c2bc59504fb2bfabab8cba922fa997c099d2d20e18bdfe46eb8e707",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-knob-1v8-factory-fw-2026.12.03.1.bin"
+        "file": "waveshare-knob-1v8-factory-fw-2026.12.05.1.bin",
+        "size": 3034400,
+        "sha256": "ae4216fa7dbe2e3c25278f87e80a5226629bf421420dc0c2262781ad4c6f2a36",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-knob-1v8-factory-fw-2026.12.05.1.bin"
       }
     },
     "waveshare-touch-lcd-4v3b": {
-      "build": "fw-2026.12.03.1",
-      "file": "waveshare-touch-lcd-4v3b-fw-2026.12.03.1.bin",
-      "size": 2895968,
-      "sha256": "b829bc0e50cff82ea0f6ca4e946f887ca8b186ce2e85d4d41081ccc26d49334b",
+      "build": "fw-2026.12.05.1",
+      "file": "waveshare-touch-lcd-4v3b-fw-2026.12.05.1.bin",
+      "size": 2898128,
+      "sha256": "a8f803f7aab05539332e9ab06b39bb1bb0fff0f453c24c68d0e1b31d9bc4af9a",
       "systemGeneration": "1.9",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-4v3b-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-4v3b-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "waveshare-touch-lcd-4v3b-factory-fw-2026.12.03.1.bin",
-        "size": 2961504,
-        "sha256": "b3230c1ec48cbea92eaf02bbc54c2ccb0475af6e3b6b1685cc44805f15547e32",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-4v3b-factory-fw-2026.12.03.1.bin"
+        "file": "waveshare-touch-lcd-4v3b-factory-fw-2026.12.05.1.bin",
+        "size": 2963664,
+        "sha256": "fde4d976496cd79fbe4cd70a6ff073f70a180160258fa23fa3d728e33054c52a",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-4v3b-factory-fw-2026.12.05.1.bin"
       }
     },
     "waveshare-touch-lcd-4": {
-      "build": "fw-2026.12.03.1",
-      "file": "waveshare-touch-lcd-4-fw-2026.12.03.1.bin",
-      "size": 2690480,
-      "sha256": "a32173779f0fd25a0c4e03322db9168bbe30563f91b5100a05c8a25832900033",
+      "build": "fw-2026.12.05.1",
+      "file": "waveshare-touch-lcd-4-fw-2026.12.05.1.bin",
+      "size": 2692528,
+      "sha256": "ce56434aed1c2af2bbaa8a9cb56d563acf1aa22010bf2bb03255e8af8b7b33ca",
       "systemGeneration": "1.9",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-4-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-4-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "waveshare-touch-lcd-4-factory-fw-2026.12.03.1.bin",
-        "size": 2756016,
-        "sha256": "88e6fea3d997c79fa5fdfe8c5ec4b71622f6268245808c805e1ef663668782ec",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-4-factory-fw-2026.12.03.1.bin"
+        "file": "waveshare-touch-lcd-4-factory-fw-2026.12.05.1.bin",
+        "size": 2758064,
+        "sha256": "74c69477c2cc76497a71bf6efcbe0f68e7a4668eb089aca71f5358ec328261ca",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-4-factory-fw-2026.12.05.1.bin"
       }
     },
     "waveshare-touch-lcd-7": {
-      "build": "fw-2026.12.03.1",
-      "file": "waveshare-touch-lcd-7-fw-2026.12.03.1.bin",
-      "size": 2559008,
-      "sha256": "0df9e35499addf88d1b64b4e61d5c1147f1ffcd5c2bc1b7a9b462484295e0510",
+      "build": "fw-2026.12.05.1",
+      "file": "waveshare-touch-lcd-7-fw-2026.12.05.1.bin",
+      "size": 2561168,
+      "sha256": "9e4d20c648621268819dee815edb0e2f145b49c8a92b4c33f685d6f20790aa95",
       "systemGeneration": "1.9",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-7-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-7-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "waveshare-touch-lcd-7-factory-fw-2026.12.03.1.bin",
-        "size": 2624544,
-        "sha256": "39d1e0851a0258d30d0dd8152e5c7eebb08f94c8a95030f934c6398204d8ed72",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/waveshare-touch-lcd-7-factory-fw-2026.12.03.1.bin"
+        "file": "waveshare-touch-lcd-7-factory-fw-2026.12.05.1.bin",
+        "size": 2626704,
+        "sha256": "337c53657b6bc6251bf95ce2eeb74d2dc03aaab41f5adf7b82ea9141fab6de5d",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/waveshare-touch-lcd-7-factory-fw-2026.12.05.1.bin"
       }
     },
     "lilygo-t-encoder-pro": {
-      "build": "fw-2026.12.03.1",
-      "file": "lilygo-t-encoder-pro-fw-2026.12.03.1.bin",
-      "size": 3530448,
-      "sha256": "7124257eee49a888ddef9d0566d77ce9e6205961e6bb6a7f3b8bc3ad181f3848",
+      "build": "fw-2026.12.05.1",
+      "file": "lilygo-t-encoder-pro-fw-2026.12.05.1.bin",
+      "size": 3531456,
+      "sha256": "3e7b5a0752b0b4ab451d00659aa36dbeaa9eab8448ffc100e6ef55783a038d51",
       "systemGeneration": "1.4",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/lilygo-t-encoder-pro-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/lilygo-t-encoder-pro-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "lilygo-t-encoder-pro-factory-fw-2026.12.03.1.bin",
-        "size": 3595984,
-        "sha256": "093ed44d176640071b2a5fdfe9b6865bbdccf3671e39ce369b7796ed7000ff0b",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/lilygo-t-encoder-pro-factory-fw-2026.12.03.1.bin"
+        "file": "lilygo-t-encoder-pro-factory-fw-2026.12.05.1.bin",
+        "size": 3596992,
+        "sha256": "68dd3d0fa34cc8415ba93afcb50b974bece7fef0fe2b306613cecec2416c27c8",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/lilygo-t-encoder-pro-factory-fw-2026.12.05.1.bin"
       }
     },
     "m5stack-papers3": {
-      "build": "fw-2026.12.03.1",
-      "file": "m5stack-papers3-fw-2026.12.03.1.bin",
-      "size": 2369360,
-      "sha256": "891fab16d7f527545ee0d46de1647b3e20f36aac1b9792af7631b3ac10fe3334",
+      "build": "fw-2026.12.05.1",
+      "file": "m5stack-papers3-fw-2026.12.05.1.bin",
+      "size": 2370416,
+      "sha256": "ea2aa490b0177eab60a2ba7658d458f9a35816bd80d635787c05dbd8ed147dde",
       "systemGeneration": "1.6",
-      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/m5stack-papers3-fw-2026.12.03.1.bin",
+      "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/m5stack-papers3-fw-2026.12.05.1.bin",
       "factory": {
-        "file": "m5stack-papers3-factory-fw-2026.12.03.1.bin",
-        "size": 2434896,
-        "sha256": "0d2f49992dfbaafd7f87c4d9a02e1840a961bb89f596d61d952c9933ed37680f",
-        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.03.1/m5stack-papers3-factory-fw-2026.12.03.1.bin"
+        "file": "m5stack-papers3-factory-fw-2026.12.05.1.bin",
+        "size": 2435952,
+        "sha256": "51c4fece8eaf31f83987288336589e312a6c0786ff271aba5fbc274631b641be",
+        "url": "https://github.com/schaltli/schaltli-designer/releases/download/fw-2026.12.05.1/m5stack-papers3-factory-fw-2026.12.05.1.bin"
       }
     }
   }
