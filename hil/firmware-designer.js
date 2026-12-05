@@ -182,9 +182,10 @@ async function main() {
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
     if (source === "updates") {
-      // The board's row on the update page, as its hello names it (#87).
+      // The board's row on the update page, by its instance: the name it
+      // shows is whatever the board was given (#87).
       await page.goto(`${DESIGNER}/updates`, { waitUntil: "domcontentloaded" })
-      const row = page.locator(`li[data-device="${defaultName(instanceId)}"]`)
+      const row = page.locator(`li[data-instance="${instanceId}"]`)
       const button = row.getByRole("button", { name: `Update to ${expected.build}` })
       await button.waitFor({ timeout: 180000 })
       await button.click()

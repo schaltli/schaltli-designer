@@ -390,6 +390,7 @@ export function UpdatePage() {
                 <li
                   key={device.instanceId}
                   data-device={device.name}
+                  data-instance={device.instanceId}
                   aria-disabled={!device.online}
                   className={cn("flex flex-wrap items-center gap-x-4 gap-y-1 py-2", !device.online && "opacity-50")}
                 >
