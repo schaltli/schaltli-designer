@@ -1,5 +1,5 @@
 // The command that installs or updates the designer on a Pekaway, started by
-// the dashboard's «Install / update Schaltli» (deploy/node-red-install-flow.json)
+// the dashboard's «Install Schaltli» / «Update Schaltli» (deploy/node-red-install-flow.json)
 // and by the update page (docs/2026-12-05-update-page.md, decision 6). One
 // definition, so both start the same thing; e2e/update-page.spec.ts checks
 // the flow's command against it.

@@ -6,7 +6,7 @@ Am einfachsten geht es über die Seite `http://<Adresse-deines-Pekaway>:3000/upd
 
 Nach dem Klick zeigt dieselbe Seite die Fortschrittsseite der Installation und am Ende wieder die Update-Seite, jetzt mit dem neuen Designer. Darunter siehst du gleich, welche Geräte noch eine ältere Firmware haben, siehe [Alle Geräte auf einer Seite](/geraete/firmware-updates#update-seite).
 
-Startet der Designer nicht mehr, oder hast du keinen Browser zur Hand, startest du das [Installationsskript](/installieren/pekaway) direkt: im Pekaway-Dashboard mit «Install / update Schaltli» im Tab «Schaltli», oder per SSH mit diesem Befehl:
+Startet der Designer nicht mehr, oder hast du keinen Browser zur Hand, startest du das [Installationsskript](/installieren/pekaway) direkt: im Pekaway-Dashboard mit «Update Schaltli» im Tab «Schaltli», oder per SSH mit diesem Befehl:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/deploy/pekaway-install.sh | bash

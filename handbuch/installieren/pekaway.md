@@ -22,9 +22,9 @@ Es gibt zwei Wege, und beide starten dasselbe Skript. Der erste kommt ohne SSH a
 1. Öffne im Browser `http://<Adresse-deines-Pekaway>:1880`. Das ist der Node-RED-Editor deines Pekaway.
 2. Kopiere den Flow unten mit dem Knopf oben rechts im grauen Kasten.
 3. Öffne in Node-RED oben rechts das Menü (☰) und wähle «Import». Füge den Flow ins Textfeld ein, klicke «Import» und danach «Deploy».
-4. Öffne dein Pekaway-Dashboard wie gewohnt. Im Menü steht jetzt der Tab «Schaltli».
-5. Tippe dort auf «Install / update Schaltli» und bestätige mit «Install».
-6. In der Zeile darunter steht «The install runs», und neben «Installed» steht «Installing...». Tippe auf «Open the designer». Die Seite, die sich öffnet, zeigt, wie weit die Installation ist, und wenn sie fertig ist, erscheint an derselben Stelle der Designer. Bis sie das erste Mal antwortet, kann eine Minute vergehen.
+4. Öffne dein Pekaway-Dashboard wie gewohnt. Im Menü steht jetzt der Tab «Schaltli». Neben «Installed» steht «not installed», darunter der Knopf «Install Schaltli».
+5. Tippe auf «Install Schaltli» und bestätige mit «Install».
+6. Neben «Installed» steht jetzt «Installing...», und an der Stelle des Knopfs erscheinen «Open the designer» und «Open updates». Tippe auf «Open the designer». Die Seite, die sich öffnet, zeigt, wie weit die Installation ist, und wenn sie fertig ist, erscheint an derselben Stelle der Designer. Bis sie das erste Mal antwortet, kann eine Minute vergehen.
 
 <<< ../../deploy/node-red-install-flow.json
 
@@ -32,7 +32,7 @@ Die Installation läuft ab dem Tippen von selbst weiter, auch wenn du das Dashbo
 
 Steht statt «The install runs» «The install script could not be downloaded», hat dein Pekaway kein Internet. Bei «The install did not start» steht der Grund gleich dahinter. Im Node-RED-Editor siehst du dasselbe unter dem Node «Started?»: grün «Started», rot «No download» oder «Not started».
 
-Der Tab «Schaltli» bleibt im Dashboard. Neben «Installed» zeigt er, welche Version installiert ist. «Open updates» öffnet die [Update-Seite](/geraete/firmware-updates#update-seite) des Designers, auf der du auch die Geräte aktualisierst. Mit demselben Knopf holst du später die Updates, und den Designer öffnest du ab dann am einfachsten auch von dort. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
+Der Tab «Schaltli» bleibt im Dashboard. Ist die Installation fertig, zeigt er neben «Installed» die Version und darunter drei Knöpfe: «Open the designer», «Open updates» für die [Update-Seite](/geraete/firmware-updates#update-seite), auf der du auch die Geräte aktualisierst, und «Update Schaltli», das dasselbe Skript noch einmal startet. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
 
 ### Über SSH
 
@@ -89,7 +89,7 @@ Die Antwort nennt drei Dinge: den Stand des Designers, die Systemgeneration, die
 
 ## Aktualisieren
 
-Tippe im Tab «Schaltli» des Pekaway-Dashboards auf «Install / update Schaltli», oder führe per SSH denselben Befehl wie bei der Installation noch einmal aus. Das Skript holt den neuen Stand, baut neu, lädt die passende Firmware und bringt die VanPi-Brücke auf den neuen Stand. Einen laufenden Designer beendet es, der nächste Aufruf startet den neuen.
+Öffne im Tab «Schaltli» des Pekaway-Dashboards «Open updates» und aktualisiere dort, siehe [Updates](/betrieb/updates). Oder tippe im selben Tab auf «Update Schaltli», oder führe per SSH denselben Befehl wie bei der Installation noch einmal aus. Das Skript holt den neuen Stand, baut neu, lädt die passende Firmware und bringt die VanPi-Brücke auf den neuen Stand. Einen laufenden Designer beendet es, der nächste Aufruf startet den neuen.
 
 Hast du im Ordner `/home/pi/schaltli-designer` selbst Dateien geändert, bricht das Skript ab, statt deine Änderungen zu überschreiben. Mit `git status` in diesem Ordner siehst du, welche es sind.
 

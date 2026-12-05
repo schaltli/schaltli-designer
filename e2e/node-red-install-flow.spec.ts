@@ -72,7 +72,10 @@ test("the handbook shows the flow itself, to copy, and the labels it names are t
   expect(handbook).toContain("<<< ../../deploy/node-red-install-flow.json")
   expect(fs.existsSync(path.join(root, "handbuch", "installieren", "../../deploy/node-red-install-flow.json"))).toBe(true)
   for (const label of ["Install Schaltli", "Started?"]) expect(flow.map((n) => n.name)).toContain(label)
-  for (const label of ["Install / update Schaltli", "Open the designer"]) expect(handbook).toContain(`«${label}»`)
+  for (const label of ["Install Schaltli", "Update Schaltli", "Open the designer", "Open updates"]) {
+    expect(handbook).toContain(`«${label}»`)
+    expect(flow.find((n) => n.type === "ui_template").format).toContain(`>${label}</md-button>`)
+  }
   for (const [quoted, prefix] of [["«Started»", "Started"], ["«No download»", "No download"], ["«Not started»", "Not started"]]) {
     expect(handbook).toContain(quoted)
     expect(started.func).toContain(`text: "${prefix}`)
@@ -95,11 +98,13 @@ test("the dashboard's Schaltli tab asks before it installs, shows how it went, a
   expect(uiTab.z).toBe(flow.find((n) => n.type === "tab").id)
   expect(group.z).toBe(uiTab.z)
 
-  const button = flow.find((n) => n.type === "ui_button")
-  expect(button.label).toBe("Install / update Schaltli")
-  expect(button.group).toBe(group.id)
+  // The buttons are one template's, so it can show only what fits.
+  expect(flow.find((n) => n.type === "ui_button")).toBeUndefined()
+  const buttons = flow.find((n) => n.type === "ui_template")
+  expect(buttons.group).toBe(group.id)
   // A tap only asks: the install stops the designer and restarts Mosquitto.
-  const dialog = byId(button.wires[0][0])
+  const dialog = byId(buttons.wires[0][0])
+  expect(buttons.wires).toEqual([[dialog.id]])
   expect(dialog.type).toBe("ui_toast")
   expect(dialog.position).toBe("dialog")
   // Only the browser that tapped is asked.
@@ -108,19 +113,51 @@ test("the dashboard's Schaltli tab asks before it installs, shows how it went, a
   expect(gate.type).toBe("switch")
   expect(gate.rules).toEqual([{ t: "eq", v: dialog.ok, vt: "str" }])
   expect(gate.wires).toEqual([[exec.id]])
+  // What it was sent is not passed on into the dialog.
+  expect(buttons.fwdInMessages).toBe(false)
 
-  const status = flow.find((n) => n.type === "ui_text")
+  const status = flow.find((n) => n.type === "ui_text" && n.label === "")
   expect(status.group).toBe(group.id)
   expect(started.wires[0]).toContain(status.id)
 
-  const open = flow.find((n) => n.type === "ui_template")
-  expect(open.group).toBe(group.id)
-  expect(open.format).toContain(">Open the designer</md-button>")
-  // The address the dashboard was opened at, whichever way that was.
-  expect(open.format).toContain('"http://" + window.location.hostname + ":3000/" + path')
-  // And the update page beside it (docs/2026-12-05-update-page.md).
-  expect(open.format).toContain(">Open updates</md-button>")
-  expect(open.format).toContain("openDesigner('updates')")
+  // The address the dashboard was opened at, whichever way that was, and the
+  // update page beside the designer (docs/2026-12-05-update-page.md).
+  expect(buttons.format).toContain('"http://" + window.location.hostname + ":3000/" + path')
+  expect(buttons.format).toContain("openDesigner('updates')")
+})
+
+test("the dashboard shows only the buttons that fit: install, then open and update", () => {
+  const buttons = flow.find((n) => n.type === "ui_template")
+  // It hears what "Which version" says, and a reloaded dashboard is told again.
+  const which = flow.find((n) => n.type === "exec" && n.name === "Which version")
+  expect(which.wires[0]).toContain(buttons.id)
+  expect(buttons.resendOnRefresh).toBe(true)
+
+  // The template's script, run against a stand-in for its scope.
+  const script = buttons.format.match(/<script>([\s\S]*)<\/script>/)[1]
+  const scope: any = { sent: [] as any[] }
+  scope.send = (m: any) => scope.sent.push(m)
+  new Function("scope", "window", script)(scope, { location: { hostname: "pekaway" } })
+  const shown = (payload?: string) => {
+    scope.msg = payload === undefined ? undefined : { payload }
+    const state = scope.state()
+    // Which blocks Angular would show: each is a div with ng-if on the state.
+    return [...buttons.format.matchAll(/<div ng-if="([^"]+)">([\s\S]*?)<\/div>/g)]
+      .filter(([, cond]) => new Function("state", `return ${cond}`)(() => state))
+      .flatMap(([, , body]) => [...body.matchAll(/>([^<]+)<\/md-button>/g)].map((b) => b[1]))
+  }
+  expect(shown()).toEqual([])
+  expect(shown("not installed")).toEqual(["Install Schaltli"])
+  // During the install: follow it, but nothing to start a second time.
+  expect(shown("Installing...")).toEqual(["Open the designer", "Open updates"])
+  expect(shown("fw-2026.12.03.1")).toEqual(["Open the designer", "Open updates", "Update Schaltli"])
+
+  // Each install button asks in the dialog, with its own title.
+  for (const [label, title] of [["Install Schaltli", "Install Schaltli?"], ["Update Schaltli", "Update Schaltli?"]]) {
+    const call = buttons.format.match(new RegExp(`ng-click="(install\\([^"]+\\))">${label}<`))[1]
+    new Function("install", call)(scope.install)
+    expect(scope.sent.pop().topic).toBe(title)
+  }
 })
 
 test("every install puts the tab into Node-RED, after the VanPi bridge", () => {
