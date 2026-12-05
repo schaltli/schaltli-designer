@@ -13,7 +13,30 @@ Ein übliches Pekaway-Image bringt alles mit. Das Skript prüft trotzdem zuerst,
 
 ## Installieren
 
-Melde dich per SSH als Benutzer `pi` an und führe diesen Befehl aus:
+Du brauchst dafür nur die Adresse, unter der du dein Pekaway-Dashboard im Browser öffnest. Ob dein Pekaway einen eigenen Hotspot aufspannt oder an einem Router hängt, spielt keine Rolle: Unter dieser Adresse erreichst du auch alles Folgende. Internet braucht dein Pekaway allerdings, denn das Skript lädt den Designer herunter.
+
+Es gibt zwei Wege, und beide starten dasselbe Skript. Der erste kommt ohne SSH aus.
+
+### Über Node-RED
+
+1. Öffne im Browser `http://<Adresse-deines-Pekaway>:1880`. Das ist der Node-RED-Editor deines Pekaway.
+2. Kopiere den Flow unten mit dem Knopf oben rechts im grauen Kasten.
+3. Öffne in Node-RED oben rechts das Menü (☰) und wähle «Import». Füge den Flow ins Textfeld ein, klicke «Import» und danach «Deploy».
+4. Öffne dein Pekaway-Dashboard wie gewohnt. Im Menü steht jetzt der Tab «Schaltli».
+5. Tippe dort auf «Install / update Schaltli» und bestätige mit «Install».
+6. In der Zeile darunter steht «The install runs», und neben «Installed» steht «Installing...». Tippe auf «Open the designer». Die Seite, die sich öffnet, zeigt, wie weit die Installation ist, und wenn sie fertig ist, erscheint an derselben Stelle der Designer. Bis sie das erste Mal antwortet, kann eine Minute vergehen.
+
+<<< ../../deploy/node-red-install-flow.json
+
+Die Installation läuft ab dem Tippen von selbst weiter, auch wenn du das Dashboard schliesst. Im Node-RED-Editor startet sie auch der Knopf links am Node «Install Schaltli» im Tab «Install Schaltli userflow», ohne Rückfrage. Meldet Node-RED zwischendurch, die Flows seien auf dem Server geändert worden, stammt das vom Skript: Es richtet gerade die VanPi-Brücke ein. Übernimm die Änderung mit «Merge».
+
+Steht statt «The install runs» «The install script could not be downloaded», hat dein Pekaway kein Internet. Bei «The install did not start» steht der Grund gleich dahinter. Im Node-RED-Editor siehst du dasselbe unter dem Node «Started?»: grün «Started», rot «No download» oder «Not started».
+
+Der Tab «Schaltli» bleibt im Dashboard. Neben «Installed» zeigt er, welche Version installiert ist. Mit demselben Knopf holst du später die Updates, und den Designer öffnest du ab dann am einfachsten auch von dort. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
+
+### Über SSH
+
+Melde dich per SSH als Benutzer `pi` an. Unter Windows brauchst du dafür kein Zusatzprogramm: Öffne das Terminal und tippe `ssh pi@<Adresse-deines-Pekaway>`. Beim Passwort erscheint während des Tippens nichts, auch keine Sternchen. Das ist normal. Führe dann diesen Befehl aus:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/deploy/pekaway-install.sh | bash
@@ -21,7 +44,7 @@ curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/dep
 
 Setze kein `sudo` davor. Das Skript ruft `sudo` selbst auf, und zwar nur für die Schritte, die es braucht. Die Installation dauert einige Minuten, der Grossteil davon ist der Build. Wie weit sie ist, siehst du schon währenddessen im Browser unter der Adresse des Designers. Das Protokoll jedes Laufs liegt in `/home/pi/.schaltli/install.log`.
 
-Installiert wird die neueste offizielle Version, Designer und Firmware passend zueinander.
+Installiert wird die neueste offizielle Version, Designer und Firmware passend zueinander. Den Tab «Schaltli» im Pekaway-Dashboard legt das Skript auch hier an, für die Updates und als Weg zum Designer.
 
 
 ## Was das Skript verändert
@@ -31,9 +54,10 @@ Das Skript fügt nur hinzu. Bestehende nginx-Seiten, Dienste und Mosquitto-Einst
 1. Es klont den Designer nach `/home/pi/schaltli-designer`, schreibt `.env.local` mit `NEXT_PUBLIC_DEPLOY_ENABLED=true`, installiert die Abhängigkeiten und baut ihn. `.env.local` schreibt es nur, wenn die Datei noch nicht existiert; eigene Änderungen daran bleiben erhalten.
 2. Es lädt die Firmware-Images für die Geräte herunter und prüft ihre Prüfsummen. Klappt das nicht, läuft der Designer trotzdem. Er bietet dann nur keine Firmware-Updates an, bis ein späterer Lauf die Images holt.
 3. Es richtet die [VanPi-Brücke](/einfuehrung/#die-vier-teile) in Node-RED ein. Vorher sichert es alle bestehenden Flows nach `~/.node-red/flows.pre_schaltli_bridge_<Zeitstempel>.json`. Danach wartet es, bis die ersten Werte der Anlage auf dem Broker liegen.
-4. Es legt den Systemdienst `schaltli-designer` an. Der startet den Designer auf Port 3000, nach jedem Neustart des Systems und nach einem Absturz.
-5. Es legt eine nginx-Seite für den Namen `schaltli.peka.way` an, der noch nicht aufgelöst wird.
-6. Es gibt Mosquitto einen zusätzlichen Zugang über WebSocket auf Port 9001. Den braucht der Browser, denn er kann nicht direkt über den normalen MQTT-Port 1883 sprechen. Die Geräte bleiben bei 1883.
+4. Es legt in Node-RED den Tab «Install Schaltli userflow» an, oder bringt ihn auf den neuen Stand. Zu ihm gehört der Tab «Schaltli» im Pekaway-Dashboard.
+5. Es legt den Systemdienst `schaltli-designer` an. Der startet den Designer auf Port 3000, nach jedem Neustart des Systems und nach einem Absturz.
+6. Es legt eine nginx-Seite für den Namen `schaltli.peka.way` an, der noch nicht aufgelöst wird.
+7. Es gibt Mosquitto einen zusätzlichen Zugang über WebSocket auf Port 9001. Den braucht der Browser, denn er kann nicht direkt über den normalen MQTT-Port 1883 sprechen. Die Geräte bleiben bei 1883.
 
 ::: info Kurze MQTT-Unterbrechung
 Damit Mosquitto den neuen Port 9001 übernimmt, startet das Skript ihn beim ersten Mal neu. Für ein paar Sekunden sind alle MQTT-Verbindungen weg, auch die von anderen Diensten wie zigbee2mqtt. Sie verbinden sich von selbst wieder.
@@ -41,7 +65,7 @@ Damit Mosquitto den neuen Port 9001 übernimmt, startet das Skript ihn beim erst
 
 ## Den Designer öffnen
 
-Am Ende nennt das Skript die Adresse des Designers. Öffne sie im Browser:
+Am einfachsten tippst du im Tab «Schaltli» des Pekaway-Dashboards auf «Open the designer». Am Ende einer Installation per SSH nennt das Skript ausserdem die Adresse des Designers:
 
 ```
 http://<IP-deines-Pekaway-Systems>:3000
@@ -65,10 +89,10 @@ Die Antwort nennt drei Dinge: den Stand des Designers, die Systemgeneration, die
 
 ## Aktualisieren
 
-Führe denselben Befehl wie bei der Installation noch einmal aus. Das Skript holt den neuen Stand, baut neu, lädt die passende Firmware und bringt die VanPi-Brücke auf den neuen Stand. Einen laufenden Designer beendet es, der nächste Aufruf startet den neuen.
+Tippe im Tab «Schaltli» des Pekaway-Dashboards auf «Install / update Schaltli», oder führe per SSH denselben Befehl wie bei der Installation noch einmal aus. Das Skript holt den neuen Stand, baut neu, lädt die passende Firmware und bringt die VanPi-Brücke auf den neuen Stand. Einen laufenden Designer beendet es, der nächste Aufruf startet den neuen.
 
 Hast du im Ordner `/home/pi/schaltli-designer` selbst Dateien geändert, bricht das Skript ab, statt deine Änderungen zu überschreiben. Mit `git status` in diesem Ordner siehst du, welche es sind.
 
 ::: tip Pekaway-Update
-Ersetzt ein Pekaway-Update die Node-RED-Flows, ist die VanPi-Brücke weg, und die Geräte bekommen keine neuen Werte mehr. Führe dann das Installationsskript noch einmal aus, es richtet die Brücke wieder ein.
+Ein Update des VanPi OS löscht alle Flows, die nicht «userflow» im Namen tragen. Die beiden Tabs von Schaltli, «Schaltli VanPi Bridge userflow» und «Install Schaltli userflow», behält es deshalb. Sind sie trotzdem weg, etwa nach einem frisch aufgespielten Image, bekommen die Geräte keine neuen Werte mehr, und im Dashboard fehlt der Tab «Schaltli». Importiere dann den Flow oben noch einmal und installiere mit dem Knopf, oder führe das Installationsskript per SSH aus. Beides richtet die Brücke und den Tab wieder ein.
 :::

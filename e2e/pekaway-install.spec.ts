@@ -319,12 +319,21 @@ test.describe("the progress page while the designer installs", () => {
     const stopDesigner = at('sudo systemctl stop "${SERVICE_NAME}.socket" "${SERVICE_NAME}-proxy.service" "${SERVICE_NAME}.service" 2>/dev/null || true')
     expect(at("start_status_page")).toBeGreaterThan(stopDesigner)
     expect(at("start_status_page")).toBeLessThan(at("npm ci"))
+    // Before git touches the designer's folder: one running while its files
+    // were replaced - or started just then by a visit - showed an empty
+    // project list, as if the projects were gone (the user, 2026-12-05).
+    for (const git of ['git clone "$REPO_URL" "$INSTALL_DIR"', "git fetch --prune --tags --force origin", '  git checkout -B "$TARGET" "origin/$TARGET"']) {
+      expect(script.indexOf(git), git).toBeGreaterThan(0)
+      expect(stopDesigner, git).toBeLessThan(script.indexOf(git))
+      expect(at("start_status_page"), git).toBeLessThan(script.indexOf(git))
+    }
     expect(at("stop_status_page")).toBeGreaterThan(at("npm run build"))
     expect(at("stop_status_page")).toBeLessThan(at('sudo systemctl restart "${SERVICE_NAME}.socket"'))
     // Its own transient unit, so it outlives the SSH session; on the port the designer answers on.
     const block = /# STATUS-PAGE-BEGIN\n([\s\S]*?)# STATUS-PAGE-END/.exec(script)?.[1] ?? ""
     expect(block).toContain('sudo systemd-run --quiet --collect --unit "$STATUS_UNIT" --uid "$SERVICE_USER"')
-    expect(block).toContain('"$STATUS_JS" "$APP_PORT" "$INSTALL_LOG" "$TARGET"')
+    // Not the version: it starts before section 2 has looked which one.
+    expect(block).toContain('"$STATUS_JS" "$APP_PORT" "$INSTALL_LOG" >/dev/null')
   })
 
   test("the page shows the version, the step and the log's end; a device gets 503; a failure stays on it", async () => {
@@ -340,9 +349,9 @@ test.describe("the progress page while the designer installs", () => {
         probe.close(() => resolve(p))
       })
     })
+    fs.writeFileSync(log, "[pekaway-install] Existing install found at /home/pi/schaltli-designer, updating..." + NL)
     const { spawn } = require("child_process") as typeof import("child_process")
-    fs.writeFileSync(log, ["[pekaway-install] Installing fw-2026.11.04.1 (fw-2026.11.04.1)", "[pekaway-install] Installing dependencies (npm ci)...", "\x1b[32madded 812 packages\x1b[0m", "[pekaway-install] Building...", "  Generating static pages (3/7)\r  Generating static pages (7/7) <done>", ""].join(NL))
-    const child = spawn(process.execPath, [server, String(port), log, "fw-2026.11.04.1"], { stdio: "ignore" })
+    const child = spawn(process.execPath, [server, String(port), log], { stdio: "ignore" })
     try {
       const get = async (p: string) => {
         for (let i = 0; ; i++) {
@@ -354,12 +363,15 @@ test.describe("the progress page while the designer installs", () => {
           }
         }
       }
+      // Before section 2 has logged the version.
+      expect(await (await get("/")).text()).toContain("Looking for the newest version.")
+      fs.writeFileSync(log, ["[pekaway-install] Installing fw-2026.11.04.1 (fw-2026.11.04.1)", "[pekaway-install] Installing dependencies (npm ci)...", "\x1b[32madded 812 packages\x1b[0m", "[pekaway-install] Building...", "  Generating static pages (3/7)\r  Generating static pages (7/7) <done>", ""].join(NL))
       const page = await get("/")
       expect(page.status).toBe(503)
       expect(page.headers.get("content-type")).toContain("text/html")
       const html = await page.text()
       expect(html).toContain("Schaltli is being updated")
-      expect(html).toContain("fw-2026.11.04.1")
+      expect(html).toContain("Version fw-2026.11.04.1.")
       expect(html).toContain('<p class="step">Building...</p>')
       expect(html).toContain('http-equiv="refresh"')
       expect(html).toContain("added 812 packages")

@@ -93,6 +93,76 @@ systemctl list-unit-files nginx.service >/dev/null 2>&1 || fail "nginx.service n
 systemctl list-unit-files mosquitto.service >/dev/null 2>&1 || fail "mosquitto.service not found - this script assumes a Pekaway system with mosquitto already installed."
 sudo -n true 2>/dev/null || fail "passwordless sudo not available for this user - required to install the systemd service and edit nginx/mosquitto config."
 
+# --- 1a. The designer stopped, a progress page in its place ---
+# Before anything in its folder changes: a designer still running while git
+# replaced its files under it - or started by a visit just then, through its
+# socket - came up half old, half new, with an empty project list, and looked
+# as if the projects were gone (the user, 2026-12-05, who had opened it from
+# the dashboard's button right after starting the update). Its socket too, so
+# a visit or a device fetching a deploy cannot start it again mid-build: it holds some 180 MB the
+# build needs, and on an update it was still running beside npm ci and next
+# build (tester Arno's Pi ran out of memory there, 2026-10-09). Nobody can use
+# it while its files are replaced anyway; section 5 starts the socket again.
+# On a first install there is nothing to stop.
+sudo systemctl stop "${SERVICE_NAME}.socket" "${SERVICE_NAME}-proxy.service" "${SERVICE_NAME}.service" 2>/dev/null || true
+
+# Until section 5 starts the designer again, a page on APP_PORT shows how far
+# the install is (tasks/install-status-plan.md): the version once section 2
+# has logged it, the step, the log's end, reloading itself; a failure stays on it. Everything else - the
+# API a device asks - gets 503 with Retry-After, so it tries again later. Its
+# own transient unit, so it outlives the SSH session the install was started
+# from, as the install must; section 5 stops it before the socket takes the
+# port, and after a failure the next install or a restart ends it. Plain
+# Node, no packages: npm ci has not run yet.
+# STATUS-PAGE-BEGIN
+STATUS_UNIT="${SERVICE_NAME}-install-status"
+STATUS_JS="/home/${SERVICE_USER}/.schaltli/install-status.js"
+start_status_page() {
+  cat > "$STATUS_JS" <<'STATUSJS'
+const http = require("http")
+const fs = require("fs")
+const [port, logFile] = process.argv.slice(2)
+const PREFIX = "[pekaway-install] "
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
+function state() {
+  let text = ""
+  try { text = fs.readFileSync(logFile, "utf8") } catch {}
+  // npm's colours out, and of a line it redrew with \r only what it ended as.
+  const lines = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").split("\n").map((l) => l.split("\r").filter(Boolean).pop() || "").filter((l) => l.trim())
+  const steps = lines.filter((l) => l.startsWith(PREFIX))
+  const failed = steps.some((l) => l.startsWith(PREFIX + "FAILED") || l.startsWith(PREFIX + "ERROR"))
+  const step = steps.length ? steps[steps.length - 1].slice(PREFIX.length) : "Starting..."
+  // Which version: section 2 logs it once it has looked, after the page starts,
+  // as "Installing <ref> (<describe>)" - not "Installing dependencies (npm ci)...".
+  const named = steps.map((l) => /^Installing (\S+) \(\S+\)$/.exec(l.slice(PREFIX.length))).filter(Boolean).pop()
+  return { failed, step, version: named ? named[1] : "", tail: lines.slice(-40) }
+}
+http.createServer((req, res) => {
+  const s = state()
+  const page = req.url === "/" || req.url.startsWith("/?")
+  res.writeHead(503, { "Content-Type": page ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" })
+  if (!page) return res.end("Schaltli is being updated - try again shortly.\n")
+  const title = s.failed ? "The update of Schaltli failed" : "Schaltli is being updated"
+  res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="3"><title>${title}</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px;background:#f1f5f9;color:#0f172a}main{max-width:900px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}p{margin:0 0 16px;color:#64748b}.step{color:${s.failed ? "#dc2626" : "#0284c7"};font-weight:600}pre{background:#101318;color:#f1f5f9;padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-all}</style></head>
+<body><main><h1>${title}</h1><p>${s.version ? "Version " + esc(s.version) + "." : "Looking for the newest version."} ${s.failed ? "The designer is not running." : "The designer is back when this is done; this page reloads by itself."}</p>
+<p class="step">${esc(s.step)}</p><pre>${esc(s.tail.join("\n"))}</pre><p>The whole log: ${esc(logFile)}</p></main></body></html>`)
+}).listen(Number(port))
+STATUSJS
+  sudo systemctl stop "$STATUS_UNIT" 2>/dev/null || true
+  sudo systemctl reset-failed "$STATUS_UNIT" 2>/dev/null || true
+  if sudo systemd-run --quiet --collect --unit "$STATUS_UNIT" --uid "$SERVICE_USER" "$(command -v node)" "$STATUS_JS" "$APP_PORT" "$INSTALL_LOG" >/dev/null 2>&1; then
+    log "Progress on port ${APP_PORT} until the designer is back."
+  else
+    log "WARNING: no progress page - port ${APP_PORT} stays closed until the designer is back."
+  fi
+}
+stop_status_page() {
+  sudo systemctl stop "$STATUS_UNIT" 2>/dev/null || true
+}
+# STATUS-PAGE-END
+start_status_page
+
 # --- 2. Clone or update ---
 if [ -d "$INSTALL_DIR/.git" ]; then
   log "Existing install found at $INSTALL_DIR, updating..."
@@ -141,68 +211,6 @@ else
 fi
 
 # --- 3a. Install deps + build ---
-# The running designer stopped first, its socket too, so a visit or a device
-# fetching a deploy cannot start it again mid-build: it holds some 180 MB the
-# build needs, and on an update it was still running beside npm ci and next
-# build (tester Arno's Pi ran out of memory there, 2026-10-09). Nobody can use
-# it while its files are replaced anyway; section 5 starts the socket again.
-# On a first install there is nothing to stop.
-sudo systemctl stop "${SERVICE_NAME}.socket" "${SERVICE_NAME}-proxy.service" "${SERVICE_NAME}.service" 2>/dev/null || true
-
-# Until section 5 starts the designer again, a page on APP_PORT shows how far
-# the install is (tasks/install-status-plan.md): the version, the step, the
-# log's end, reloading itself; a failure stays on it. Everything else - the
-# API a device asks - gets 503 with Retry-After, so it tries again later. Its
-# own transient unit, so it outlives the SSH session the install was started
-# from, as the install must; section 5 stops it before the socket takes the
-# port, and after a failure the next install or a restart ends it. Plain
-# Node, no packages: npm ci has not run yet.
-# STATUS-PAGE-BEGIN
-STATUS_UNIT="${SERVICE_NAME}-install-status"
-STATUS_JS="/home/${SERVICE_USER}/.schaltli/install-status.js"
-start_status_page() {
-  cat > "$STATUS_JS" <<'STATUSJS'
-const http = require("http")
-const fs = require("fs")
-const [port, logFile, version] = process.argv.slice(2)
-const PREFIX = "[pekaway-install] "
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c])
-function state() {
-  let text = ""
-  try { text = fs.readFileSync(logFile, "utf8") } catch {}
-  // npm's colours out, and of a line it redrew with \r only what it ended as.
-  const lines = text.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, "").split("\n").map((l) => l.split("\r").filter(Boolean).pop() || "").filter((l) => l.trim())
-  const steps = lines.filter((l) => l.startsWith(PREFIX))
-  const failed = steps.some((l) => l.startsWith(PREFIX + "FAILED") || l.startsWith(PREFIX + "ERROR"))
-  const step = steps.length ? steps[steps.length - 1].slice(PREFIX.length) : "Starting..."
-  return { failed, step, tail: lines.slice(-40) }
-}
-http.createServer((req, res) => {
-  const s = state()
-  const page = req.url === "/" || req.url.startsWith("/?")
-  res.writeHead(503, { "Content-Type": page ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" })
-  if (!page) return res.end("Schaltli is being updated - try again shortly.\n")
-  const title = s.failed ? "The update of Schaltli failed" : "Schaltli is being updated"
-  res.end(`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta http-equiv="refresh" content="3"><title>${title}</title>
-<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:24px 16px;background:#f1f5f9;color:#0f172a}main{max-width:900px;margin:0 auto}h1{font-size:1.4rem;margin:0 0 4px}p{margin:0 0 16px;color:#64748b}.step{color:${s.failed ? "#dc2626" : "#0284c7"};font-weight:600}pre{background:#101318;color:#f1f5f9;padding:12px;border-radius:8px;overflow-x:auto;font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-all}</style></head>
-<body><main><h1>${title}</h1><p>Version ${esc(version || "?")}. ${s.failed ? "The designer is not running." : "The designer is back when this is done; this page reloads by itself."}</p>
-<p class="step">${esc(s.step)}</p><pre>${esc(s.tail.join("\n"))}</pre><p>The whole log: ${esc(logFile)}</p></main></body></html>`)
-}).listen(Number(port))
-STATUSJS
-  sudo systemctl stop "$STATUS_UNIT" 2>/dev/null || true
-  sudo systemctl reset-failed "$STATUS_UNIT" 2>/dev/null || true
-  if sudo systemd-run --quiet --collect --unit "$STATUS_UNIT" --uid "$SERVICE_USER" "$(command -v node)" "$STATUS_JS" "$APP_PORT" "$INSTALL_LOG" "$TARGET" >/dev/null 2>&1; then
-    log "Progress on port ${APP_PORT} until the designer is back."
-  else
-    log "WARNING: no progress page - port ${APP_PORT} stays closed until the designer is back."
-  fi
-}
-stop_status_page() {
-  sudo systemctl stop "$STATUS_UNIT" 2>/dev/null || true
-}
-# STATUS-PAGE-END
-start_status_page
-
 # A compressed swap in RAM for npm ci and the build, gone again after them
 # (zram; nothing is written to the SD card). Pekaway's image has no swap, and
 # a 2 GB Pi with Node-RED had some 770 MB free for the build (tester Arno,
@@ -284,6 +292,14 @@ node scripts/fetch-firmware.js || log "WARNING: some firmware images could not b
 # Not fatal: the designer works without it.
 log "Installing the Schaltli VanPi bridge into Node-RED..."
 node scripts/install-vanpi-bridge.js --verify || log "WARNING: the VanPi bridge could not be installed or verified - live values will not reach schaltli/state."
+
+# --- 3d. The Schaltli tab of the Pekaway dashboard ---
+# Its button installs and updates Schaltli without SSH; the flow behind it is
+# deploy/node-red-install-flow.json, which the handbook also gives to import
+# by hand. Put on this version's state by every install, also one over SSH.
+# Not fatal: the designer works without it.
+log "Adding the Schaltli tab to the Pekaway dashboard..."
+node scripts/install-schaltli-tab.js || log "WARNING: the Schaltli tab could not be added to Node-RED - install and update over SSH instead."
 
 # --- 5. systemd: started when asked for, stopped when idle ---
 # Most of the time nobody designs in the van, and a running designer holds

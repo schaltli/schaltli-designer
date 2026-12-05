@@ -2,7 +2,7 @@
 
 ## Den Designer aktualisieren
 
-Auf einem Pekaway-System führst du einfach das [Installationsskript](/installieren/pekaway) noch einmal aus:
+Auf einem Pekaway-System startest du das [Installationsskript](/installieren/pekaway) einfach noch einmal: im Pekaway-Dashboard mit «Install / update Schaltli» im Tab «Schaltli», oder per SSH mit diesem Befehl:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/deploy/pekaway-install.sh | bash
@@ -10,7 +10,9 @@ curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/dep
 
 Es holt die neueste offizielle Version, baut sie, lädt die dazu passende Firmware für die Geräte, bringt die VanPi-Brücke auf den neuen Stand und startet den Designer neu. Deine Projekte und Einstellungen bleiben erhalten. Designer und Firmware gehören dabei immer zur selben Version.
 
-Während das Skript baut, läuft der Designer nicht. Unter seiner Adresse zeigt dann eine Seite, wie weit die Aktualisierung ist: die Version, den aktuellen Schritt und die letzten Zeilen des Protokolls. Sie lädt sich alle paar Sekunden neu. Ist der Designer wieder da, erscheint er an ihrer Stelle. Geht etwas schief, bleibt die Seite stehen und zeigt den Fehler. Das ganze Protokoll liegt in `~/.schaltli/install.log`.
+Vom Start des Skripts bis zum Ende läuft der Designer nicht. Unter seiner Adresse zeigt dann eine Seite, wie weit die Aktualisierung ist: die Version, sobald das Skript sie kennt, den aktuellen Schritt und die letzten Zeilen des Protokolls. Sie lädt sich alle paar Sekunden neu. Ist der Designer wieder da, erscheint er an ihrer Stelle. Geht etwas schief, bleibt die Seite stehen und zeigt den Fehler. Das ganze Protokoll liegt in `~/.schaltli/install.log`.
+
+Hattest du den Designer schon offen, steht in seiner Projektliste während der Aktualisierung «Schaltli is being updated. Your projects are back when it is done.» Deine Projekte sind nicht weg. Die Liste schaut alle paar Sekunden nach und erscheint wieder, sobald der neue Designer läuft.
 
 Ohne Pekaway siehe [Ohne Pekaway](/installieren/ohne-pekaway#aktualisieren).
 
