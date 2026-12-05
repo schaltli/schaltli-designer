@@ -23,6 +23,10 @@
 //                      click. Needs the board behind the release - set it to
 //                      an older one first (flash it, or «Install release» from
 //                      an older designer) - and leaves it on the release.
+//   --source updates   the update page /updates (docs/2026-12-05-update-page.md):
+//                      the board's row, «Update to <release>», confirmed. Like
+//                      deploy it needs the board behind the release and leaves
+//                      it on the release; no project involved.
 //
 // Asserts the dialog reaches "Firmware update - Rebooting" without failing,
 // and that the board then boots from the other slot, by software, running
@@ -30,7 +34,7 @@
 // designer serves, and for a release the announced build must be the
 // release's.
 //
-// Run: node hil/firmware-designer.js --device <ip> --env <platformio env> [--source file|release]
+// Run: node hil/firmware-designer.js --device <ip> --env <platformio env> [--source file|release|deploy|updates]
 // Needs the designer (npm run dev) and the broker (npm run hil:broker).
 // Exit 0 pass, 1 fail, 2 device, designer or broker unreachable, 3 nothing to
 // install (see --source).
@@ -57,8 +61,8 @@ function parseArgs(argv) {
     else if (argv[i] === "--env") args.env = argv[++i]
     else if (argv[i] === "--source") args.source = argv[++i]
   }
-  if (!args.device || !args.env || !["file", "release", "deploy"].includes(args.source)) {
-    console.error("usage: node hil/firmware-designer.js --device <ip> --env <platformio env> [--source file|release|deploy]")
+  if (!args.device || !args.env || !["file", "release", "deploy", "updates"].includes(args.source)) {
+    console.error("usage: node hil/firmware-designer.js --device <ip> --env <platformio env> [--source file|release|deploy|updates]")
     process.exit(1)
   }
   return args
@@ -153,8 +157,8 @@ async function main() {
       process.exit(1)
     }
     expected = { md5: crypto.createHash("md5").update(served).digest("hex"), build: release.build }
-    if (source === "deploy" && before.build === release.build) {
-      skip(`${device} already runs the release ${release.build} - --source deploy needs it on an older build first`, 3)
+    if ((source === "deploy" || source === "updates") && before.build === release.build) {
+      skip(`${device} already runs the release ${release.build} - --source ${source} needs it on an older build first`, 3)
     }
   }
 
@@ -177,6 +181,25 @@ async function main() {
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } })
+    if (source === "updates") {
+      // The board's row on the update page, as its hello names it (#87).
+      await page.goto(`${DESIGNER}/updates`, { waitUntil: "domcontentloaded" })
+      const row = page.locator(`li[data-device="${defaultName(instanceId)}"]`)
+      const button = row.getByRole("button", { name: `Update to ${expected.build}` })
+      await button.waitFor({ timeout: 180000 })
+      await button.click()
+      await row.getByRole("button", { name: "Update", exact: true }).click()
+      const outcome = await Promise.race([
+        row.getByText(`Updated to ${expected.build}`).waitFor({ timeout: 900000 }).then(() => "rebooting"),
+        row.locator(".text-destructive").waitFor({ timeout: 900000 }).then(async () => `failed: ${await row.locator(".text-destructive").textContent()}`),
+      ]).catch((e) => `no outcome: ${e.message.split("\n")[0]}`)
+      if (outcome !== "rebooting") {
+        const shot = path.join(os.tmpdir(), `firmware-designer-updates-${deviceId}-${Date.now()}.png`)
+        await page.screenshot({ path: shot }).catch(() => {})
+        console.log(`  page at the time: ${shot}`)
+      }
+      check(outcome === "rebooting", `1. the update page followed the update until the board was back (${outcome})`)
+    } else {
     await page.goto(DESIGNER, { waitUntil: "domcontentloaded" })
     // Waited for on its own first, with room: a dev server compiles the page
     // on its first request, which took longer than a minute on this machine.
@@ -255,6 +278,7 @@ async function main() {
       check(sent === "sent", `1b. then the project went to the board after it came back (${sent})`)
     }
     if (projectName) await page.request.delete(`${DESIGNER}/api/projects/${encodeURIComponent(projectName)}`).catch(() => {})
+    }
   } finally {
     await browser.close()
     fs.rmSync(projectPath, { force: true })

@@ -117,7 +117,10 @@ test("the dashboard's Schaltli tab asks before it installs, shows how it went, a
   expect(open.group).toBe(group.id)
   expect(open.format).toContain(">Open the designer</md-button>")
   // The address the dashboard was opened at, whichever way that was.
-  expect(open.format).toContain('"http://" + window.location.hostname + ":3000"')
+  expect(open.format).toContain('"http://" + window.location.hostname + ":3000/" + path')
+  // And the update page beside it (docs/2026-12-05-update-page.md).
+  expect(open.format).toContain(">Open updates</md-button>")
+  expect(open.format).toContain("openDesigner('updates')")
 })
 
 test("every install puts the tab into Node-RED, after the VanPi bridge", () => {

@@ -380,6 +380,14 @@ test.describe("the progress page while the designer installs", () => {
       expect(html).toContain("Generating static pages (7/7) &lt;done&gt;")
       expect(html).not.toContain("(3/7)")
 
+      // The update page reloads /updates once the designer is gone
+      // (docs/2026-12-05-update-page.md, decision 7): the same page there.
+      for (const p of ["/updates", "/updates?autoUpdate"]) {
+        const upd = await get(p)
+        expect(upd.headers.get("content-type"), p).toContain("text/html")
+        expect(await upd.text(), p).toContain('<p class="step">Building...</p>')
+      }
+
       const api = await get("/api/projects")
       expect(api.status).toBe(503)
       expect(api.headers.get("retry-after")).toBe("30")

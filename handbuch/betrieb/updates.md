@@ -2,7 +2,11 @@
 
 ## Den Designer aktualisieren
 
-Auf einem Pekaway-System startest du das [Installationsskript](/installieren/pekaway) einfach noch einmal: im Pekaway-Dashboard mit «Install / update Schaltli» im Tab «Schaltli», oder per SSH mit diesem Befehl:
+Am einfachsten geht es über die Seite `http://<Adresse-deines-Pekaway>:3000/updates`, im Pekaway-Dashboard über «Open updates» im Tab «Schaltli». Oben steht, welche Version läuft und welche die neueste ist. <span class="ui">Update designer to</span> installiert die neueste offizielle Version. Unter <span class="ui">Other version...</span> wählst du eine andere aus, auch eine Testversion (pre-release) oder eine ältere, und installierst sie mit <span class="ui">Install this version</span>. Die Rückfrage sagt dir, wenn es eine Testversion ist oder du damit zurückstufst. Ohne Internet steht dort «can't check - no internet», und es gibt keinen Knopf.
+
+Nach dem Klick zeigt dieselbe Seite die Fortschrittsseite der Installation und am Ende wieder die Update-Seite, jetzt mit dem neuen Designer. Darunter siehst du gleich, welche Geräte noch eine ältere Firmware haben, siehe [Alle Geräte auf einer Seite](/geraete/firmware-updates#update-seite).
+
+Startet der Designer nicht mehr, oder hast du keinen Browser zur Hand, startest du das [Installationsskript](/installieren/pekaway) direkt: im Pekaway-Dashboard mit «Install / update Schaltli» im Tab «Schaltli», oder per SSH mit diesem Befehl:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/schaltli/schaltli-designer/main/deploy/pekaway-install.sh | bash
@@ -18,7 +22,7 @@ Ohne Pekaway siehe [Ohne Pekaway](/installieren/ohne-pekaway#aktualisieren).
 
 ## Die Geräte aktualisieren
 
-Jede Version des Designers bringt die Firmware mit, die zu ihr passt. Nach einem Update des Designers spielt <span class="ui">Deploy to Device</span> sie beim nächsten Übertragen zuerst auf, siehe [Firmware-Updates](/geraete/firmware-updates). Ein Gerät aktualisiert sich nie von selbst, immer nur auf deinen Klick.
+Jede Version des Designers bringt die Firmware mit, die zu ihr passt. Nach einem Update des Designers spielt <span class="ui">Deploy to Device</span> sie beim nächsten Übertragen zuerst auf, siehe [Firmware-Updates](/geraete/firmware-updates). Ein Gerät aktualisiert sich nie von selbst, immer nur auf deinen Klick oder wenn du die Update-Seite ausdrücklich mit `?autoUpdate` aufrufst. Alle Geräte auf einmal siehst du auf der [Update-Seite](/geraete/firmware-updates#update-seite).
 
 Die Android-App aktualisierst du wie beim ersten Mal über ihre [Releases-Seite](/geraete/android#installieren).
 

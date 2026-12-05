@@ -28,6 +28,16 @@ import { useMqttConnection } from "@/hooks/use-mqtt-connection"
 import { buildDeviceProjectZip } from "@/lib/project-zip"
 import { exportAndroidProject } from "@/lib/android-export"
 import { TOPIC_PREFIX } from "@/lib/topic-prefix"
+import {
+  awaitMessage as awaitMessageOn,
+  FIRMWARE_MS,
+  RETURN_MS,
+  publishTrigger as publishTriggerOn,
+  statusOf,
+  updateFirmware,
+  type DeployStatus,
+  type DeployStatusState,
+} from "@/lib/firmware-ota-client"
 import { crc32 } from "@/lib/crc32"
 import { loadDeviceDescriptionByPath } from "@/lib/device-description"
 import { projectOnDevice } from "@/lib/project-device"
@@ -122,22 +132,6 @@ interface DiscoveredDevice {
   firmwareBuild?: string
 }
 
-type DeployStatusState =
-  | "queued"
-  | "downloading"
-  | "download_complete"
-  | "verifying"
-  | "applying"
-  | "rebooting"
-  // A phone has nothing to reboot: it puts the new screen up under whoever
-  // is looking at it, and says so (2026-09-21-android-self-announce.md).
-  | "applied"
-  // Not from the device: the dialog's own word once a board is back after
-  // restarting with the project (#52).
-  | "deployed"
-  | "error"
-  | "busy"
-  | "up_to_date"
 
 // When the project on a device was exported, as a person reads it.
 function formatExportedAt(iso: string): string {
@@ -145,12 +139,6 @@ function formatExportedAt(iso: string): string {
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleString()
 }
 
-interface DeployStatus {
-  deployId: string
-  state: DeployStatusState
-  percent?: number
-  error?: string
-}
 
 export function DeployDialog({ project: openProject, children, onProjectUpdate, onProjectChange, onSaveBeforeDeploy }: DeployDialogProps) {
   // What the dialog shows and checks is the open project; what a deploy
@@ -364,49 +352,16 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
     }
   }, [selectedInstanceId, devices, project.screens, project.settings.deviceId])
 
-  // A message the device sends, awaited: resolves with it, or with null after
-  // `ms`. Registered before the trigger it answers is published, so a quick
-  // answer is not missed.
-  const awaitMessage = (match: (leaf: string, instanceId: string, payload: string) => boolean, ms: number) => {
-    const client = clientRef.current
-    return new Promise<string | null>((resolve) => {
-      if (!client) return resolve(null)
-      const onMessage = (topic: string, message: { toString(): string }) => {
-        const [prefix, instanceId, leaf] = topic.split("/")
-        if (prefix !== TOPIC_PREFIX) return
-        const payload = message.toString()
-        if (match(leaf, instanceId, payload)) done(payload)
-      }
-      const timer = setTimeout(() => done(null), ms)
-      function done(value: string | null) {
-        clearTimeout(timer)
-        client!.removeListener("message", onMessage)
-        resolve(value)
-      }
-      client.on("message", onMessage)
-    })
-  }
-  const statusOf = (payload: string): DeployStatus | null => {
-    try {
-      return JSON.parse(payload)
-    } catch {
-      return null
-    }
-  }
+  const awaitMessage = (match: (leaf: string, instanceId: string, payload: string) => boolean, ms: number) =>
+    awaitMessageOn(clientRef.current, match, ms)
 
   // Published on the device's `leaf` topic, retained as the device contract
   // has it - and taken back if the device has not answered within
   // RESPONSE_MS: nothing is left lying on the broker for a device to pick up
   // days later (#66). The device clears the trigger itself as it takes it.
   const publishTrigger = async (instanceId: string, leaf: "deploy" | "firmware", id: string, body: object) => {
-    const answered = awaitMessage(
-      (l, i, payload) => l === "deploy-status" && i === instanceId && statusOf(payload)?.deployId === id,
-      RESPONSE_MS,
-    )
-    clientRef.current?.publish(`${TOPIC_PREFIX}/${instanceId}/${leaf}`, JSON.stringify(body), { retain: true, qos: 1 })
-    if (await answered) return true
+    if (await publishTriggerOn(clientRef.current, instanceId, leaf, id, body)) return true
     if (activeDeployIdRef.current !== id) return false
-    clientRef.current?.publish(`${TOPIC_PREFIX}/${instanceId}/${leaf}`, "", { retain: true, qos: 1 })
     setDeployStatus({ deployId: id, state: "error", error: "The device did not respond. Nothing was sent; check that it is on and try again." })
     return false
   }
@@ -459,58 +414,17 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
         activeKindRef.current = "firmware"
         setStatusKind("firmware")
         setDeployStatus({ deployId: updateId, state: "downloading", percent: 0 })
-        // The board back with the release ends it too, should «rebooting» be
-        // lost as the radio goes down (as a deploy's was in the van, 2026-11-12).
-        let backWithRelease = false
-        const finished = awaitMessage(
-          (l, i, payload) => {
-            if (i !== instanceId) return false
-            if (l === "hello") {
-              try {
-                return (backWithRelease = JSON.parse(payload).firmwareBuild === release.build)
-              } catch {
-                return false
-              }
-            }
-            const status = l === "deploy-status" ? statusOf(payload) : null
-            return !!status && status.deployId === updateId && ["rebooting", "error", "busy", "up_to_date"].includes(status.state)
-          },
-          FIRMWARE_MS,
-        )
-        const back = awaitMessage((l, i, payload) => {
-          if (l !== "hello" || i !== instanceId) return false
-          try {
-            return JSON.parse(payload).firmwareBuild === release.build
-          } catch {
-            return false
+        // lib/firmware-ota-client.ts: the trigger, the progress, the end and
+        // the board back with the release - the update page does the same.
+        const result = await updateFirmware(clientRef.current, device, release, { updateId })
+        if (!result.ok) {
+          if (activeDeployIdRef.current === updateId) {
+            setDeployStatus({
+              deployId: updateId,
+              state: "error",
+              error: result.answered ? `${result.error.replace(/\.$/, "")}. The project was not sent.` : result.error,
+            })
           }
-        }, FIRMWARE_MS + RETURN_MS)
-        const answered = await publishTrigger(instanceId, "firmware", updateId, {
-          updateId,
-          url: release.url,
-          sha256: release.sha256,
-          size: release.size,
-          deviceId: device.deviceId,
-          build: release.build,
-          force: false,
-        })
-        if (!answered) return
-        const endPayload = await finished
-        const end = backWithRelease ? { deployId: updateId, state: "rebooting" as const } : statusOf(endPayload ?? "")
-        if (!end) {
-          setDeployStatus({ deployId: updateId, state: "error", error: "The firmware update did not finish. The project was not sent." })
-          return
-        }
-        if (end.state === "error" || end.state === "busy") {
-          setDeployStatus({ ...end, error: `${end.error || "The firmware update failed"}. The project was not sent.` })
-          return
-        }
-        if (end.state === "rebooting" && !(await back)) {
-          setDeployStatus({
-            deployId: updateId,
-            state: "error",
-            error: `The device did not come back with ${release.build}. The project was not sent.`,
-          })
           return
         }
       }
@@ -1100,12 +1014,6 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   )
 }
 
-// How long a device has to answer a trigger before it is taken back (#66).
-const RESPONSE_MS = 30_000
-// How long a firmware download and install may take, and the board then to
-// come back announcing the new build.
-const FIRMWARE_MS = 10 * 60_000
-const RETURN_MS = 3 * 60_000
 
 const STATE_LABELS: Record<DeployStatusState, string> = {
   queued: "Offline - will apply automatically when the device reconnects",

@@ -48,7 +48,11 @@ results are directly comparable:
   deliberately - a dev server started with `SCHALTLI_FIRMWARE_DIR` pointing
   at a release directory (a `manifest.json` plus `bin/`) serves one without
   touching `firmware/`. Needs the dev server and the broker; on a missing
-  "Rebooting" it saves a screenshot of the dialog.
+  "Rebooting" it saves a screenshot of the dialog. `--source updates` does
+  the same from the update page `/updates` (`docs/2026-12-05-update-page.md`):
+  the board's row, «Update to <release>», confirmed, until the row says it
+  is back - it needs the board on a build older than the release and leaves
+  it on the release, so it is run deliberately too.
 - `papers3/refresh-rule.js`, `papers3/hold-countdown.js` - the M5Stack
   PaperS3's e-ink refresh rule and the setup hold's countdown, neither of
   which any pixel comparison can see. See their section below.

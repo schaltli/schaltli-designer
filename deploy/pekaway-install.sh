@@ -139,7 +139,9 @@ function state() {
 }
 http.createServer((req, res) => {
   const s = state()
-  const page = req.url === "/" || req.url.startsWith("/?")
+  // The update page too (docs/2026-12-05-update-page.md, decision 7): it
+  // reloads /updates once the designer is gone, and lands on this page.
+  const page = req.url === "/" || req.url.startsWith("/?") || req.url === "/updates" || req.url.startsWith("/updates?")
   res.writeHead(503, { "Content-Type": page ? "text/html; charset=utf-8" : "text/plain; charset=utf-8", "Retry-After": "30", "Cache-Control": "no-store" })
   if (!page) return res.end("Schaltli is being updated - try again shortly.\n")
   const title = s.failed ? "The update of Schaltli failed" : "Schaltli is being updated"

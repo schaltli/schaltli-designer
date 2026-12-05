@@ -32,7 +32,7 @@ Die Installation läuft ab dem Tippen von selbst weiter, auch wenn du das Dashbo
 
 Steht statt «The install runs» «The install script could not be downloaded», hat dein Pekaway kein Internet. Bei «The install did not start» steht der Grund gleich dahinter. Im Node-RED-Editor siehst du dasselbe unter dem Node «Started?»: grün «Started», rot «No download» oder «Not started».
 
-Der Tab «Schaltli» bleibt im Dashboard. Neben «Installed» zeigt er, welche Version installiert ist. Mit demselben Knopf holst du später die Updates, und den Designer öffnest du ab dann am einfachsten auch von dort. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
+Der Tab «Schaltli» bleibt im Dashboard. Neben «Installed» zeigt er, welche Version installiert ist. «Open updates» öffnet die [Update-Seite](/geraete/firmware-updates#update-seite) des Designers, auf der du auch die Geräte aktualisierst. Mit demselben Knopf holst du später die Updates, und den Designer öffnest du ab dann am einfachsten auch von dort. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
 
 ### Über SSH
 

@@ -1,6 +1,6 @@
 # Updates: the designer and every device on one page
 
-Status: draft, 2026-12-05, revised the same day with the user's answers.
+Status: approved 2026-12-05, built the same day.
 
 ## Where it starts
 
@@ -71,7 +71,9 @@ parameter, the page updates each online device that is not up to date, one
 after the other, without asking - opening that address is the request. This
 amends OTA decision 7 («only a click installs»): the address is the click.
 Offline devices are skipped and stay listed as such; a failure is shown on
-its row and the page goes on with the next one. It never touches the
+its row and the page goes on with the next one. A board on a build someone made
+themselves (`isOwnBuild`, #83) is not replaced unasked either - only its
+own button does that, after saying so. It never touches the
 designer. The parameter is read once: when done, the page drops it from the
 address (`history.replaceState`), so a reload does not start it again.
 

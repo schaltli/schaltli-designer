@@ -4,7 +4,15 @@ Ist ein Board einmal eingerichtet, kommt neue Firmware per WLAN, über den Desig
 
 Jede Version des Designers bringt die Firmware mit, die zu ihr passt. Das [Installationsskript](/installieren/pekaway) lädt sie bei jedem Update mit herunter, und der Designer gibt sie den Boards im lokalen Netz weiter. Die Boards brauchen dafür keinen Internetzugang.
 
-## So geht's
+## Alle Geräte auf einer Seite {#update-seite}
+
+Die Seite `http://<Adresse-deines-Pekaway>:3000/updates` zeigt den Designer und alle Geräte untereinander. Im Pekaway-Dashboard öffnet sie der Knopf «Open updates» im Tab «Schaltli».
+
+Jedes Gerät steht dort so, wie es sich zuletzt gemeldet hat, mit seiner Firmware. Ein Gerät, das gerade aus ist, erscheint ausgegraut mit dem zuletzt bekannten Stand. Bei einem eingeschalteten Gerät steht entweder «up to date» oder ein Knopf <span class="ui">Update to</span> mit der Version, die der Designer mitbringt. Nach einer Rückfrage spielt er sie auf, und die Zeile zeigt, wie weit das Update ist. Geräte werden immer auf die Firmware gebracht, die zum laufenden Designer gehört, nie auf eine andere. Die Android-App aktualisierst du weiterhin über ihre [Releases-Seite](/geraete/android#installieren).
+
+Rufst du die Seite als `/updates?autoUpdate` auf, aktualisiert sie ohne Rückfrage alle eingeschalteten Geräte, die eine ältere Firmware haben, eins nach dem anderen. Schlägt eines fehl, steht der Grund in seiner Zeile, und sie macht mit dem nächsten weiter. Geräte, die aus sind, überspringt sie. Ein Board mit einer selbst gebauten Firmware ersetzt sie dabei nicht, das geht nur mit einem Klick auf seinen Knopf. Am Ende steht eine Zusammenfassung, und der Zusatz verschwindet aus der Adresse, damit ein Neuladen nicht von vorne beginnt.
+
+## Im Deploy-Dialog
 
 Das macht [Deploy to Device](/designer/deploy) von selbst. Wählst du dort ein Board, steht unter der Liste, welche Firmware es hat und ob der Designer eine neuere mitbringt: «Firmware fw-2026.10.04.2 · Deploy installs fw-2026.10.09.1 first». Ein Klick auf <span class="ui">Update & Deploy</span> spielt zuerst die Firmware auf und dann das Projekt.
 
