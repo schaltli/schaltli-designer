@@ -6,6 +6,11 @@
 //  2. Each Display choice is saved at the tap and in effect at once:
 //     «Display off after», «Start screen» (the project's screens), «Keyboard»
 //     (the next keyboard has the layout's keys).
+//     On the RGB boards (#86) also «Wake mode» - Normal, Panel restart, Keep
+//     backlight, saved at the tap - and «Test wake-up»: dark for three
+//     seconds in that mode (the panel muted under «Keep backlight»), back on
+//     the Display page; a touch in the dark ends it early and does nothing
+//     else. Elsewhere neither is offered.
 //  3. A project deployed while they are open: they are open again after the
 //     restart, and «Close» shows the new project.
 //  4. The display going dark closes them, without saving.
@@ -139,6 +144,7 @@ async function main() {
     const body = new URLSearchParams({
       displayOffAfterSeconds: String(before.displayOffAfterSeconds),
       idleScreenId: before.idleScreenId ?? "",
+      ...(before.wakeMode !== undefined ? { wakeMode: String(before.wakeMode) } : {}),
       ...(before.keyboardLayout ? { keyboardLayout: before.keyboardLayout } : {}),
     })
     await fetch(`${BASE}/api/device-settings`, { method: "POST", body, signal: AbortSignal.timeout(8000) }).catch(() => {})
@@ -147,11 +153,50 @@ async function main() {
   process.exit(failed ? 1 : 0)
 }
 
+// «Wake mode» and «Test wake-up» (#86), on the Display page; leaves it on it.
+async function wakeModes(page) {
+  const wakeLine = async () => (/wake mode [^\n]*/.exec(await debugText()) || [""])[0]
+  result(item(page, "Wake mode")?.detail === "Normal", `«Wake mode» shows what is set: «${item(page, "Wake mode")?.detail}»`)
+  // One test of the mode chosen: dark, then the Display page again.
+  const tryWake = async (mode, darkSign) => {
+    await tapItem(page, "Test wake-up", 600)
+    const dark = await wakeLine()
+    result(dark.includes("wake test dark") && (!darkSign || dark.includes(darkSign)), `«Test wake-up» under ${mode}: dark - «${dark}»`)
+    await sleep(4500)
+    const lit = await wakeLine()
+    page = ui()
+    result(!lit.includes("wake test dark") && !lit.includes("panel muted") && page?.page === "display",
+      `and lit again on the Display page - «${lit}», page «${page?.page}»`)
+  }
+  await tryWake("Normal")
+  const expect = [["Panel restart", 1, ""], ["Keep backlight", 2, "panel muted"], ["Normal", 0, ""]]
+  for (const [label, value, darkSign] of expect) {
+    await tapItem(page, "Wake mode")
+    page = ui()
+    const s = await settings()
+    result(item(page, "Wake mode")?.detail === label && s.wakeMode === value && (await wakeLine()).startsWith(`wake mode ${label}`),
+      `a tap: «${item(page, "Wake mode")?.detail}», saved ${s.wakeMode}, in effect`)
+    if (value !== 0) await tryWake(label, darkSign)
+  }
+  // A touch in the test's darkness wakes and does nothing else.
+  const keyboard = item(page, "Keyboard")?.detail
+  await tapItem(page, "Test wake-up", 600)
+  await tapItem(page, "Keyboard", 900)
+  const after = await wakeLine()
+  page = ui()
+  result(!after.includes("wake test dark") && item(page, "Keyboard")?.detail === keyboard,
+    `a touch in the dark ended the test, «Keyboard» untouched: «${item(page, "Keyboard")?.detail}» - «${after}»`)
+  return page
+}
+
 async function run() {
   console.log("  installing the smoke test's six screens")
   const screens = await install()
   // Long enough not to go dark while this runs.
   await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300", idleScreenId: "" }), signal: AbortSignal.timeout(8000) })
+  // The RGB boards say their wake mode in /api/debug and offer it (#86).
+  const offersWake = /\n\s*wake mode /.test(await debugText())
+  if (offersWake) await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ wakeMode: "0" }), signal: AbortSignal.timeout(8000) })
   // Settings an earlier run left open stay open over the install (F7):
   // closed first, so this run starts on the project.
   let left = ui()
@@ -203,6 +248,12 @@ async function run() {
   }
   s = await settings()
   result(item(page, "Keyboard")?.detail === "de-CH" && s.keyboardLayout === "de-CH", `«Keyboard» de-CH, saved «${s.keyboardLayout}»`)
+
+  if (!offersWake) {
+    result(!item(page, "Wake mode") && !item(page, "Test wake-up"), "no «Wake mode», no «Test wake-up»: not an RGB board")
+  } else {
+    page = await wakeModes(page)
+  }
   await tapItem(page, "Back")
   page = await until((p) => p.page === "main", 6000)
   await tapItem(page, "MQTT")
