@@ -11,6 +11,8 @@ function clockNowOf(clock: string | undefined): number | null | undefined {
   return p ? p.utc + p.offset : undefined
 }
 import { bakeCount } from "@/lib/instrument-bake"
+import { drawFlip } from "@/lib/flip-raster"
+import { withFontData } from "@/lib/project-font-data"
 import { everyEnergyIcon } from "@/components/canvas/renderers/render-energy-diagram"
 import type { TimeRange } from "@/lib/chart"
 import { layoutOf as chartLayoutOf, renderChart } from "@/components/canvas/renderers/render-chart"
@@ -1161,6 +1163,15 @@ export default function TestRenderPage() {
 
     // How many styled faces were baked so far (lib/instrument-bake.ts): a
     // value change must not rebake, a range change must.
+    // A saved project's fonts with their data back from its embedded DDF (lib/project-font-data.ts).
+    ;(window as any).__withFontDataForTest = (project: any) => withFontData(project)
+    // A flip card drawn into a 565 picture (lib/flip-raster.ts, e2e/clock.spec.ts «Flip clock»).
+    ;(window as any).__flipForTest = (req: { w: number; h: number; fill: number; readout: any; strip: { width: number; alpha: number[] }; card: any; oldText: string; newText: string; frame: number }): number[] => {
+      const px = new Array(req.w * req.h).fill(req.fill)
+      const t = { width: req.w, height: req.h, get: (x: number, y: number) => px[y * req.w + x], set: (x: number, y: number, c: number) => (px[y * req.w + x] = c) }
+      drawFlip(t, req.readout, { width: req.strip.width, alpha: Uint8Array.from(req.strip.alpha) }, req.card, req.oldText, req.newText, req.frame, () => {})
+      return px
+    }
     ;(window as any).__instrumentBakeCountForTest = () => bakeCount()
 
     // Styled faces are baked in the style typefaces; a render before they

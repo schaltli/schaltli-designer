@@ -226,6 +226,36 @@ test.describe("New Project from a template", () => {
     await page.request.delete(`/api/projects/${encodeURIComponent(name)}`)
   })
 
+  test("the starter's header is a Clock in style Text: the time from schaltli/clock, --:-- without one", async ({ page }, testInfo) => {
+    // docs/2026-12-06-clock.md, C17: no schaltli/state/time any more.
+    const header = starter.screens[0].objects.find((o: any) => o.id === "obj-27")
+    expect(header.type).toBe("clock")
+    expect(header.properties).toMatchObject({ style: "text", showDate: true, datePosition: "after" })
+    expect(JSON.stringify(starter)).not.toContain("schaltli/state/time")
+    const name = uniqueName("template clock", testInfo.testId)
+    await toNameStep(page, FOUR_INCH)
+    await startWith(page).getByRole("radio", { name: "From template" }).check()
+    await createProject(page, name)
+    await waitForEditorReady(page)
+    const stored = (await (await page.request.get(`/api/projects/${encodeURIComponent(name)}`)).json()).project
+    await page.request.delete(`/api/projects/${encodeURIComponent(name)}`)
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true)
+    const saved = await page.evaluate((p) => (window as any).__withFontDataForTest(p), stored)
+    // The test renderer draws resolved colours (the editor and the export apply the theme): the header's ink as the light theme gives it.
+    saved.screens[0].objects.find((o: any) => o.id === "obj-27").properties.color = "#1d1b20"
+    const draw = async (clock: string) => {
+      const url: string = await page.evaluate((req) => (window as any).__renderScreenForTest(req), { project: saved, screenIndex: 0, topicOverrides: {}, clock })
+      fs.writeFileSync(testInfo.outputPath(`starter-${clock === "none" ? "none" : "at"}.png`), Buffer.from(url.replace(/^data:image\/png;base64,/, ""), "base64"))
+      return page.evaluate(([x, y, w, h]) => Array.from((document.querySelector("canvas") as HTMLCanvasElement).getContext("2d")!.getImageData(x, y, w, h).data), [header.x, header.y, header.width, header.height])
+    }
+    const at = await draw("2026-12-06T10:09:30+01:00")
+    const none = await draw("none")
+    let differ = 0
+    for (let i = 0; i < at.length; i += 4) if (Math.abs(at[i] - none[i]) + Math.abs(at[i + 1] - none[i + 1]) + Math.abs(at[i + 2] - none[i + 2]) > 90) differ++
+    expect(differ, "the time and the date where --:-- stood").toBeGreaterThan(40)
+  })
+
   test("Empty stays as it was: no template's screens", async ({ page }, testInfo) => {
     const name = uniqueName("template empty", testInfo.testId)
     await toNameStep(page, FOUR_INCH)

@@ -1306,27 +1306,20 @@ test.describe("VanPi bridge flow", () => {
     return { run: (msg: unknown) => body(msg, context, flowApi, nodeApi, globalApi, envApi), status, sent }
   }
 
-  test("the clock: time and date retained for a screen's header, each only when it changes", () => {
-    // docs/2026-11-11-bridge-for-starter.md, decision 3.
+  test("the old time and date are cleared once from the broker, never written again", () => {
+    // docs/2026-12-06-clock.md, C17: displays have a Clock of their own.
     const logic = createBridgeLogic()
-    expect(logic.clock(new Date(2026, 10, 11, 18, 31, 5))).toEqual([
-      { topic: "schaltli/state/time", value: "18:31" },
-      { topic: "schaltli/state/date", value: "Mi 11.11." },
-    ])
-    expect(logic.clock(new Date(2026, 0, 4, 7, 5))).toEqual([
-      { topic: "schaltli/state/time", value: "07:05" },
-      { topic: "schaltli/state/date", value: "So 04.01." },
-    ])
+    expect((logic as any).clock).toBeUndefined()
     const byId = Object.fromEntries(flow.nodes.map((n: { id: string }) => [n.id, n]))
     expect(byId["sbb-clock"].wires[0]).toContain("sbb-clock-fn")
     expect(byId["sbb-clock-fn"].wires).toEqual([["sbb-state-out"]])
     const fn = nodeRedFunction(byId["sbb-clock-fn"], new Map())
     const first = fn.run({})
-    expect(first[0].map((m: { topic: string }) => m.topic)).toEqual(["schaltli/state/time", "schaltli/state/date"])
-    expect(first[0].every((m: { retain: boolean }) => m.retain)).toBe(true)
-    // Ten seconds later, mostly the same minute: nothing (or only the time).
-    const again = fn.run({})
-    expect(again === null || again[0].every((m: { topic: string }) => m.topic === "schaltli/state/time")).toBe(true)
+    expect(first[0]).toEqual([
+      { topic: "schaltli/state/time", payload: "", retain: true },
+      { topic: "schaltli/state/date", payload: "", retain: true },
+    ])
+    expect(fn.run({}), "and nothing after").toBeNull()
   })
 
   test("schaltli/clock: the Pi's local time with its offset, every minute and when asked, never retained", () => {

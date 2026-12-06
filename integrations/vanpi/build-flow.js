@@ -164,14 +164,13 @@ return { topic: "schaltli/clock", payload: logic.clockPayload(now), retain: fals
       id: "sbb-clock-fn",
       type: "function",
       z,
-      name: "time and date, when they change",
+      name: "clear the old time and date, once",
       func: `const logic = context.get("logic");
-// schaltli/state/time and .../date for a screen's header, each when it changes.
-const said = context.get("said") || {};
-const out = logic.clock(new Date()).filter((u) => said[u.topic] !== u.value);
-for (const u of out) said[u.topic] = u.value;
-context.set("said", said);
-return out.length ? [out.map((u) => ({ topic: u.topic, payload: u.value, retain: true }))] : null;`,
+// schaltli/state/time and .../date are retired (displays have a Clock):
+// an empty retained message, once, takes what the bridge left on the broker.
+if (context.get("cleared")) return null;
+context.set("cleared", true);
+return [logic.RETIRED.map((topic) => ({ topic, payload: "", retain: true }))];`,
       outputs: 1,
       timeout: 0,
       noerr: 0,

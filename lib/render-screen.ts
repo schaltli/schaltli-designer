@@ -696,7 +696,7 @@ export function renderScreenObjects(ctx: CanvasRenderingContext2D, objects: Scre
         break
 
       case "clock":
-        renderClock({ ctx, obj, colorDepth, screenBackgroundColor, dateLanguage: options.clock?.dateLanguage, now: options.clock?.now, requestRedraw })
+        renderClock({ ctx, obj, colorDepth, screenBackgroundColor, dateLanguage: options.clock?.dateLanguage, now: options.clock?.now, requestRedraw, fonts, bdfFontCache })
         break
 
       case "toggle-button":

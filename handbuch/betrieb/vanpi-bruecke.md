@@ -52,9 +52,11 @@ Befehle an `schaltli/cmnd/…` übersetzt sie in Pekaways Befehle und fragt dana
 | `schaltli/state/maxxfan/airflow` | Luftrichtung `in` oder `out` |
 | `schaltli/state/maxxfan/source` | woher die Werte stammen: `pekaway` oder `ble`, siehe [Dachlüfter](#dachlufter) |
 | `schaltli/state/theme` | `light` oder `dark`, ob die Screens hell oder dunkel sind. Setzt die Brücke selbst, siehe unten. |
-| `schaltli/state/time`, `…/date` | Uhrzeit und Tag nach der Uhr des Pi, etwa `18:31` und `Mi 11.11.`, für die Kopfzeile eines Screens. Setzt die Brücke selbst, sobald sie sich ändern. |
+| `schaltli/clock` | die Uhrzeit des Pi für die [Uhr](/objekte/uhr), jede Minute und wenn ein Display fragt. Bleibt nicht liegen, siehe [Die Uhrzeit](/betrieb/mqtt#uhrzeit). |
 
 Welche davon es in deinem Van gibt, hängt davon ab, was an Pekaway angeschlossen ist.
+
+Bis Dezember 2026 schrieb die Brücke Uhrzeit und Tag als `schaltli/state/time` und `…/date` für eine Kopfzeile aus Text. Das übernimmt jetzt die [Uhr](/objekte/uhr). Die Brücke löscht die beiden Topics einmal vom Broker; ein Text, der sie noch zeigt, bleibt danach leer. Ersetz ihn durch eine Uhr im Stil <span class="ui">Text</span>.
 
 ## Landstrom, Booster und Solar {#eigene-quellen}
 

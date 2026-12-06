@@ -1262,3 +1262,38 @@ test.describe("handbook: Manage Screens", () => {
     for (const shot of ["vorschau-wischen", "vorschau-lasche"]) expect(fs.existsSync(path.join(dir, `${shot}.png`)), shot).toBe(true)
   })
 })
+
+// The clock page's picture (handbuch/objekte/uhr.md): the ten styles at
+// 10:09 with their date, drawn by the designer's own renderer on test-render,
+// as a device gets them.
+test.describe("handbook: the clock's ten styles", () => {
+  test("uhr-stile", async ({ page }, testInfo) => {
+    test.setTimeout(120_000)
+    const dir = shotsDir(testInfo)
+    const styles = ["pressure", "roadster", "cockpit", "rally", "engraving", "bluered", "modern", "vfd", "flip", "text"]
+    const cell = 170
+    const objects = styles.map((style, i) => {
+      const x = (i % 5) * cell + 5, y = Math.floor(i / 5) * cell + 5, s = cell - 10
+      const box = style === "vfd" ? { width: s, height: Math.round(s / 2) }
+        : style === "flip" ? { width: s, height: Math.round((s * 170) / 200) }
+        : style === "text" ? { width: s, height: 44 } : { width: s, height: s }
+      return {
+        id: style, type: "clock", zIndex: 1, x, y: y + Math.round((s - box.height) / 2), ...box,
+        properties: { style, showDate: true, showSeconds: false, datePosition: "below", dateFormat: "medium", color: "#1d1b20", textAlign: "center", fontSize: 18 },
+      }
+    })
+    const project = {
+      name: "styles", screenWidth: 5 * cell, screenHeight: 2 * cell + 10,
+      settings: { colorDepth: "24bit", dateLanguage: "de" }, fonts: [], assets: [], topics: [],
+      screens: [{ id: "s", name: "S", backgroundColor: "#ffffff", objects }],
+    }
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true, undefined, { timeout: 90_000 })
+    const url: string = await page.evaluate(
+      (p) => (window as any).__renderScreenForTest({ project: p, screenIndex: 0, topicOverrides: {}, clock: "2026-12-06T10:09:30+01:00" }),
+      project,
+    )
+    fs.writeFileSync(path.join(dir, "uhr-stile.png"), Buffer.from(url.replace(/^data:image\/png;base64,/, ""), "base64"))
+    expect(fs.statSync(path.join(dir, "uhr-stile.png")).size).toBeGreaterThan(20_000)
+  })
+})

@@ -9,7 +9,7 @@
  * `dateNames` for the patterns' names. What a device does is read the time
  * (schaltli/clock), turn the hands, write the texts.
  */
-import { normalizeClock } from "@/lib/clock"
+import { normalizeClock, clockTextLines, type ClockTextLine } from "@/lib/clock"
 import { bakedClock } from "@/lib/clock-bake"
 import { dateNames, type DateLanguage, type DateNames } from "@/lib/clock-time"
 import { contentHash, encodeFace565 } from "@/lib/instrument-export"
@@ -62,6 +62,12 @@ export interface ExportedClockText {
   y: number
   align: "right" | "center"
   color: number
+  /**
+   * A flip card (lib/flip-raster.ts): drawn at rest with its hinge line;
+   * `transition: "flip"` makes a change flip in eight frames (Animation on).
+   */
+  card?: { x: number; y: number; w: number; h: number; top: number; bottom: number; line: number }
+  transition?: "flip"
 }
 
 export interface ExportedClock {
@@ -73,6 +79,12 @@ export interface ExportedClock {
   /** In the order drawn, after the texts. */
   hands: { source: ClockSource; needle: NeedleDescription }[]
   texts: ExportedClockText[]
+  /**
+   * Style Text only (no face, no hands, no strips): each line written in the
+   * object's own font, colour and alignment as a Live Text is, the second a
+   * line's height below the first.
+   */
+  lines?: ClockTextLine[]
 }
 
 type ExportFile = { name: string; data: Uint8Array }
@@ -87,8 +99,12 @@ export function exportedClock(
   ground: string,
   lang: DateLanguage | string | undefined,
   colorDepth = "24bit",
-): { clock: ExportedClock; file: ExportFile; extraFiles: ExportFile[] } | null {
+): { clock: ExportedClock; file: ExportFile | null; extraFiles: ExportFile[] } | null {
   if (obj.type !== "clock") return null
+  const props = normalizeClock(obj.properties)
+  if (props.style === "text") {
+    return { clock: { style: "text", face: "", seconds: props.showSeconds, hands: [], texts: [], lines: clockTextLines(props) }, file: null, extraFiles: [] }
+  }
   const baked = bakedClock(obj.properties, obj.width ?? 1, obj.height ?? 1, ground, lang, undefined, colorDepth)
   if (!baked) return null
   const data = encodeFace565(baked.canvas)
@@ -98,7 +114,8 @@ export function exportedClock(
     const strip = encodeStrip(t.strip)
     const glyphs = `assets/glyphs-${contentHash(strip)}.a8`
     if (!extraFiles.some((f) => f.name === glyphs)) extraFiles.push({ name: glyphs, data: strip })
-    return { pattern: t.pattern, none: t.none, glyphs, ...t.desc }
+    const flip = t.card ? { card: t.card, ...(baked.props.animation ? { transition: "flip" as const } : {}) } : {}
+    return { pattern: t.pattern, none: t.none, glyphs, ...t.desc, ...flip }
   })
   return {
     clock: { style: normalizeClock(obj.properties).style, face: name, seconds: baked.props.showSeconds, hands: baked.hands, texts },
@@ -138,9 +155,10 @@ export async function exportedClockPng(
   obj: Obj,
   ground: string,
   lang: DateLanguage | string | undefined,
-): Promise<{ clock: ExportedClock; file: ExportFile; extraFiles: ExportFile[] } | null> {
+): Promise<{ clock: ExportedClock; file: ExportFile | null; extraFiles: ExportFile[] } | null> {
   const board = exportedClock(obj, ground, lang)
   if (!board) return null
+  if (!board.file) return board
   const baked = bakedClock(obj.properties, obj.width ?? 1, obj.height ?? 1, ground, lang)
   if (!baked) return null
   const name = board.clock.face.replace(/^assets\/face-/, "assets/faces/").replace(/\.s565$/, ".png")

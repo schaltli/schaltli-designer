@@ -1091,7 +1091,7 @@ async function main() {
         exitCode === 2
           ? `device unreachable at ${device}, or it does not declare clock`
           : exitCode === 0
-            ? "Modern and VFD at a pinned time with their date, and without a time, as the designer draws them, 0 px"
+            ? "Modern, VFD and Text at a pinned time with their date, and without a time, as the designer draws them, 0 px"
             : `exit code ${exitCode} - see output above`,
     })
   }

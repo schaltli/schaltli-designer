@@ -9,13 +9,16 @@
  * designerClockNow). Without a time the dial has no hands and a digit text
  * shows its «none», as a display that has not heard schaltli/clock yet.
  */
-import type { ScreenObject } from "@/components/project-editor"
+import type { ProjectFont, ScreenObject } from "@/components/project-editor"
+import type { BDFFont } from "@/lib/bdffont"
 import { applyColorDepth } from "@/lib/color-depth"
-import { designerClockNow } from "@/lib/clock"
+import { clockTextLines, designerClockNow, normalizeClock } from "@/lib/clock"
 import { bakedClock, type BakedClock } from "@/lib/clock-bake"
 import { clockAngles, clockFields, dateNames, formatClock, type DateLanguage } from "@/lib/clock-time"
 import { angle64Of, drawNeedle, type Rgb565Target } from "@/lib/needle-raster"
 import { drawReadout } from "@/lib/instrument-readout"
+import { FLIP_FRAMES, FLIP_MS, drawFlip } from "@/lib/flip-raster"
+import { drawTextBox, getTextBoxHeight } from "./render-text-box"
 
 export interface RenderClockOptions {
   ctx: CanvasRenderingContext2D
@@ -26,6 +29,9 @@ export interface RenderClockOptions {
   requestRedraw?: () => void
   /** Local seconds since 1970 to show, or null for «no time»; missing = designerClockNow(). */
   now?: number | null
+  /** Style Text sets its lines in the project's fonts, as a Text. */
+  fonts?: ProjectFont[]
+  bdfFontCache?: Map<string, BDFFont>
 }
 
 /** One pending redraw per object: the next whole second. */
@@ -43,8 +49,24 @@ function tickLater(id: string, redraw: (() => void) | undefined) {
   )
 }
 
+/** What each flip card of the preview shows and since when it changes: by object and text. */
+const flipState = new Map<string, { shown: string; prev: string; start: number }>()
+
+/** A live preview's flip: which object, whether its cards flip, and the redraw for the next frame. */
+export interface ClockFlipPreview {
+  key: string
+  animate: boolean
+  onFrame?: () => void
+}
+
 /** The face with hands and texts at `now`, as RGB565 drawn into an offscreen canvas. */
-export function composeClock(baked: BakedClock, ground: string, now: number | null, lang: DateLanguage | string | undefined): HTMLCanvasElement | null {
+export function composeClock(
+  baked: BakedClock,
+  ground: string,
+  now: number | null,
+  lang: DateLanguage | string | undefined,
+  flip?: ClockFlipPreview,
+): HTMLCanvasElement | null {
   const face = baked.canvas
   const w = face.width
   const h = face.height
@@ -79,10 +101,43 @@ export function composeClock(baked: BakedClock, ground: string, now: number | nu
   }
   const names = dateNames(lang)
   const fields = now === null ? null : clockFields(now)
-  for (const t of baked.texts) {
-    const text = fields ? formatClock(t.pattern, fields, names) : t.none
-    if (text) drawReadout(target, t.desc, t.strip, text)
+  // The face as baked, for a flip card to be put back on (lib/flip-raster.ts).
+  const face0 = baked.texts.some((t) => t.card) ? new Uint8ClampedArray(d) : null
+  const restore = (x0: number, y0: number, x1: number, y1: number) => {
+    if (!face0) return
+    for (let y = Math.max(0, y0); y < Math.min(h, y1); y++) {
+      const a = (y * w + Math.max(0, x0)) * 4
+      const b = (y * w + Math.min(w, x1)) * 4
+      d.set(face0.subarray(a, b), a)
+    }
   }
+  let flipping = false
+  baked.texts.forEach((t, i) => {
+    const text = fields ? formatClock(t.pattern, fields, names) : t.none
+    if (!t.card) {
+      if (text) drawReadout(target, t.desc, t.strip, text)
+      return
+    }
+    let old = text
+    let frame = FLIP_FRAMES
+    if (flip?.animate) {
+      const k = `${flip.key}|${i}`
+      const state = flipState.get(k)
+      if (!state) flipState.set(k, { shown: text, prev: text, start: 0 })
+      else {
+        if (state.shown !== text) {
+          state.prev = state.shown
+          state.shown = text
+          state.start = performance.now()
+        }
+        frame = Math.floor((performance.now() - state.start) / (FLIP_MS / FLIP_FRAMES))
+        old = state.prev
+        if (frame < FLIP_FRAMES - 1) flipping = true
+      }
+    }
+    drawFlip(target, t.desc, t.strip, t.card, old, text, frame, restore)
+  })
+  if (flipping && flip?.onFrame) setTimeout(flip.onFrame, FLIP_MS / FLIP_FRAMES)
   if (fields) {
     const angles = clockAngles(fields, baked.props.showSeconds)
     for (const hand of baked.hands) drawNeedle(target, hand.needle, { angle64: angle64Of(angles[hand.source]), shiftX: 0, shiftY: 0 })
@@ -91,13 +146,53 @@ export function composeClock(baked: BakedClock, ground: string, now: number | nu
   return buffer
 }
 
+/**
+ * A Clock in style Text (decisions 11, 15): its lines (lib/clock.ts
+ * clockTextLines) each as a Text in the object's font, colour and
+ * alignment, the second a line's height below the first - the text-box code
+ * a Live Text is drawn with, which a device mirrors.
+ */
+export function renderClockText(o: RenderClockOptions): void {
+  const fonts = o.fonts ?? []
+  const lines = clockTextLines(normalizeClock(o.obj.properties))
+  const now = o.now === undefined ? designerClockNow() : o.now
+  const fields = now === null ? null : clockFields(now)
+  const names = dateNames(o.dateLanguage)
+  // A line is the font's height; without a font of the project's, the box shared among the lines.
+  const hasFont = fonts.some((f) => f.id === o.obj.properties.fontId)
+  const lineHeight = hasFont ? getTextBoxHeight(o.obj, fonts) : Math.max(1, Math.floor(o.obj.height / lines.length))
+  lines.forEach((line, i) => {
+    const text = fields ? formatClock(line.pattern, fields, names) : line.none
+    drawTextBox({
+      ctx: o.ctx,
+      // No background of its own: the screen shows through (lib/clock-export.ts writes the same).
+      obj: { ...o.obj, y: o.obj.y + i * lineHeight, height: lineHeight, properties: { ...o.obj.properties, backgroundColor: "transparent" } },
+      text,
+      fonts,
+      isSelected: false,
+      zoom: 1,
+      bdfFontCache: o.bdfFontCache ?? new Map(),
+      colorDepth: o.colorDepth,
+      drawBorder: false,
+      requestRedraw: o.requestRedraw,
+    })
+  })
+  if (o.now === undefined) tickLater(o.obj.id, o.requestRedraw)
+}
+
 /** Draws a clock; false for a style without a face (the caller draws a placeholder). */
 export function renderClock(o: RenderClockOptions): boolean {
+  if (normalizeClock(o.obj.properties).style === "text") {
+    renderClockText(o)
+    return true
+  }
   const ground = applyColorDepth(o.screenBackgroundColor || "#ffffff", o.colorDepth)
   const baked = bakedClock(o.obj.properties, o.obj.width, o.obj.height, ground, o.dateLanguage, o.requestRedraw, o.colorDepth)
   if (!baked) return false
   const now = o.now === undefined ? designerClockNow() : o.now
-  const picture = composeClock(baked, ground, now, o.dateLanguage)
+  // The preview flips its cards; a test's fixed picture, e-paper and «Animation» off do not.
+  const animate = o.now === undefined && baked.props.animation && (o.colorDepth ?? "24bit") === "24bit"
+  const picture = composeClock(baked, ground, now, o.dateLanguage, { key: o.obj.id, animate, onFrame: o.requestRedraw })
   if (picture) {
     const smoothing = o.ctx.imageSmoothingEnabled
     o.ctx.imageSmoothingEnabled = false

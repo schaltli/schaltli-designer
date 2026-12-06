@@ -1698,10 +1698,30 @@ needle descriptions, the texts from a glyph strip. The export writes
       "none": "",                            // shown while the device has no time («--:--», or nothing)
       "glyphs": "assets/glyphs-5e6f7a8b.a8", // §2.15 strip; chars, cells, pad, height, x, y, align, color as a readout's
       "chars": "0123456789 SoMDiFrSa", "cells": [[0, 9, 7], …], "pad": 1, "height": 16,
-      "x": 80, "y": 99, "align": "center", "color": 42295 }
+      "x": 80, "y": 99, "align": "center", "color": 42295,
+      "card": { "x": 26, "y": 27, "w": 56, "h": 61,          // Flip clock only: the text's flip card, object pixels,
+                "top": 8452, "bottom": 6339, "line": 0 },    // the halves' and the hinge line's RGB565
+      "transition": "flip" }                 // with a card and Animation on: a change flips (below)
   ]
 }
 ```
+
+Style Text has no face, hands or strips. Its lines are written in the
+object's own font, colour and alignment as a Live Text is, each a box a line
+high, the second right below the first; its `backgroundColor` comes as
+`transparent`:
+
+```jsonc
+"clock": {
+  "style": "text", "face": "", "seconds": false, "hands": [], "texts": [],
+  "lines": [                                 // one, or two with the date below
+    { "pattern": "{HH}:{mm}  {medium}", "none": "--:--" }
+  ]
+}
+```
+
+A line is the font's height; without a font of the project's, the object's
+height divided among the lines.
 
 and `dateNames` at the root of `project.json`, only where a project has a
 clock: the language's names and date patterns (lib/clock-time.ts
@@ -1739,8 +1759,25 @@ minute, and at once when `schaltli/clock` sets the time.
 `{monU}` the month alike, `{short}` `{medium}` `{long}` the language's
 patterns; anything else stays as written. Vectors: `format`, `civil`.
 
-**E-paper** (a 4-bit device) gets a face without seconds hand and
-`seconds: false` from the export; it never animates.
+**A flip card** (a text with `card`): at rest the face's card, the text,
+and the hinge line, one pixel across the card's middle row (`y + h / 2`,
+integer), inset 2 px each side. With `transition: "flip"` a change of its
+text is drawn in 8 frames over 300 ms, the card alone redrawn: frames 0-3
+the new upper half, the old lower half and over the upper half the old upper
+half squashed toward the hinge to 3/4, 1/2, 1/4 and nothing of its height
+(the flap filled with `top`); frames 4-6 the new upper half, the old lower
+half and over it the new lower half grown from the hinge to 1/4, 1/2, 3/4
+(filled with `bottom`); frame 7 at rest. A row of a flap takes the strip row
+`hinge - 1 - floor((hinge - 1 - y) × full / flap)` above the hinge,
+`hinge + floor((y - hinge) × full / flap)` below it. lib/flip-raster.ts
+`drawFlip`; firmware FlipRaster.cpp and Android FlipRaster.kt are its ports.
+Nothing outside the region being redrawn is touched.
+
+**E-paper** decides for itself (docs/2026-12-06-clock.md, decision 21): the
+PaperS3 draws no seconds hand and no text with `{ss}` (`:{ss}` taken out of
+a Text line, `--:--:--` shown as `--:--`), redraws once a minute whatever
+`seconds` says, and switches a flip card at once. The export is the same as
+for any other device.
 
 - **Declare** `"clock"` in `supportedFeatures` (§1) and in
   `supportedObjectTypes` once the device keeps the time from

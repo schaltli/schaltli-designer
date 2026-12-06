@@ -116,6 +116,7 @@ export default defineConfig({
           { text: "Übersicht", link: "/objekte/" },
           { text: "Anzeigen", link: "/objekte/anzeigen" },
           { text: "Instrumente", link: "/objekte/instrumente" },
+          { text: "Uhr", link: "/objekte/uhr" },
           { text: "Bedienen", link: "/objekte/bedienen" },
           { text: "Zeichnen", link: "/objekte/zeichnen" },
           { text: "Anordnen", link: "/objekte/anordnen" },

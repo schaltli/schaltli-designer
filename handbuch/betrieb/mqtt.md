@@ -37,6 +37,17 @@ Welche es gibt, steht unter [VanPi-Brücke](/betrieb/vanpi-bruecke). Warum Zust�
 
 Die Kennung hängt an der Hardware und ändert sich nie. Für Automationen nimmst du deshalb die Befehle unten, die am Namen hängen.
 
+## Die Uhrzeit {#uhrzeit}
+
+Die Displays haben keine Uhr, die einen Stromausfall übersteht. Die Zeit für die [Uhr](/objekte/uhr) bekommen sie deshalb über den Broker, auf `schaltli/clock`:
+
+- Die Nachricht ist die Ortszeit mit ihrer Abweichung von UTC, etwa `2026-12-06T10:25:00+01:00`, im Sommer `+02:00`. Die Abweichung ist Pflicht, denn an ihr hängen Zeitzone und Sommerzeit. Bruchteile einer Sekunde dürfen dabei sein. `Z` heisst, die Uhr zeigt UTC. Eine Zeit ohne Abweichung verwirft das Display.
+- Sie bleibt nicht liegen (nicht retained). Eine liegengebliebene Zeit würde ein Display, das Stunden später startet, auf eine alte Zeit stellen.
+- Wer die Zeit schreibt, tut das zu jeder vollen Minute und einmal beim Start. Ein Display, das sich mit dem Broker verbindet, fragt mit einer leeren Nachricht auf `schaltli/clock/get`; wer zuhört, antwortet sofort auf `schaltli/clock`.
+- Ohne neue Nachricht zählt das Display weiter, bis es neu startet. Es weicht dabei um weniger als zwei Sekunden am Tag ab.
+
+Auf dem Pekaway-System schreiben die [VanPi-Brücke](/betrieb/vanpi-bruecke) und der [Recorder](/betrieb/daten#verlauf) die Zeit, beide antworten auch auf die Frage. Zwei Quellen stören sich nicht. Ohne Pekaway nimmst du Home Assistant oder Node-RED, siehe [Die Uhrzeit aus Home Assistant oder Node-RED](/designer/mqtt-beispiele#uhrzeit).
+
 ## Display und Neustart per Befehl {#befehle}
 
 Jedes Gerät hört auf Befehle an seinen [Namen](/geraete/einrichten#name). So schaltest du Displays aus Home Assistant oder Node-RED aus und ein, dimmst sie oder startest eines neu.

@@ -18,11 +18,21 @@ import { settle565 } from "@/components/canvas/instrument-faces/common"
 import type { ClockFaceDef, ClockHand, ClockTextLayout } from "@/components/canvas/clock-faces/common"
 import { MODERN } from "@/components/canvas/clock-faces/modern"
 import { VFD } from "@/components/canvas/clock-faces/vfd"
+import { FLIP } from "@/components/canvas/clock-faces/flip"
+import { BLUERED, COCKPIT, ENGRAVING, PRESSURE, RALLY, ROADSTER } from "@/components/canvas/clock-faces/dials"
+import type { FlipCard } from "@/lib/flip-raster"
 
 /** The styles drawn as a face; the others are drawn as text (Text) or not yet. */
 const FACES: Partial<Record<ClockStyle, ClockFaceDef>> = {
   modern: MODERN,
   vfd: VFD,
+  flip: FLIP,
+  pressure: PRESSURE,
+  roadster: ROADSTER,
+  cockpit: COCKPIT,
+  rally: RALLY,
+  engraving: ENGRAVING,
+  bluered: BLUERED,
 }
 
 export function hasClockFace(style: ClockStyle): boolean {
@@ -35,6 +45,8 @@ export interface BakedClockText {
   none: string
   desc: Omit<ReadoutDescription, "glyphs" | "decimals">
   strip: ReadoutStrip
+  /** A flip text's card (lib/flip-raster.ts), in the object's pixels. */
+  card?: FlipCard
 }
 
 export interface BakedClock {
@@ -103,6 +115,19 @@ function bakeText(t: ClockTextLayout, k: number, names: DateNames, grey: boolean
       align: t.align,
       color: grey ? grey565(hex565(t.color)) : hex565(t.color),
     },
+    ...(t.card
+      ? {
+          card: {
+            x: Math.round(t.card.x * k),
+            y: Math.round(t.card.y * k),
+            w: Math.round(t.card.w * k),
+            h: Math.round(t.card.h * k),
+            top: grey ? grey565(hex565(t.card.top)) : hex565(t.card.top),
+            bottom: grey ? grey565(hex565(t.card.bottom)) : hex565(t.card.bottom),
+            line: grey ? grey565(hex565(t.card.line)) : hex565(t.card.line),
+          },
+        }
+      : {}),
   }
 }
 

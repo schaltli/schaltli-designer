@@ -103,3 +103,34 @@ export function designerClockNow(): number | null {
   const now = new Date()
   return Math.floor(now.getTime() / 1000) - now.getTimezoneOffset() * 60
 }
+
+/** A line of a Clock in style Text: lib/clock-time.ts tokens, and what it shows without a time. */
+export interface ClockTextLine {
+  pattern: string
+  none: string
+}
+
+/**
+ * What a Clock in style Text writes (decisions 11, 15): the time `HH:mm`,
+ * `:ss` with the seconds, and with the date the language's short, medium or
+ * long pattern before the time, after it, or on a second line. Without a
+ * time the time is «--:--» (or «--:--:--») and the date is left out, a
+ * second line then empty.
+ */
+export function clockTextLines(p: Pick<ClockProps, "showDate" | "showSeconds" | "dateFormat" | "datePosition">): ClockTextLine[] {
+  const time = p.showSeconds ? "{HH}:{mm}:{ss}" : "{HH}:{mm}"
+  const noTime = p.showSeconds ? "--:--:--" : "--:--"
+  if (!p.showDate) return [{ pattern: time, none: noTime }]
+  const date = `{${p.dateFormat}}`
+  switch (p.datePosition) {
+    case "after":
+      return [{ pattern: `${time}  ${date}`, none: noTime }]
+    case "below":
+      return [
+        { pattern: time, none: noTime },
+        { pattern: date, none: "" },
+      ]
+    default:
+      return [{ pattern: `${date}  ${time}`, none: noTime }]
+  }
+}

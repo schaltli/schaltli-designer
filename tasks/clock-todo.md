@@ -171,7 +171,7 @@ position before/after/below; on devices through the live-text path with the
 clock as source.
 **Acceptance criteria:**
 - [ ] All three formats and positions in designer and on devices
-- [ ] `--:--` without a time
+- [x] `--:--` without a time
 **Verification:** `e2e/clock.spec.ts`; conformance specimens; `npm run test:quick`
 **Dependencies:** C10
 **Files:** clock renderer, property panel, firmware text renderer, Android text view, specimens
@@ -182,8 +182,8 @@ clock as source.
 rectangle and half colours, in the contract and the export; Flip clock face
 (cards only) and «Animation»; preview animates.
 **Acceptance criteria:**
-- [ ] Flip clock shows hh/mm(/ss) and date cards; flips on change in the preview; «Animation» off switches at once
-- [ ] Contract describes `transition`
+- [x] Flip clock shows hh/mm(/ss) and date cards; flips on change in the preview; «Animation» off switches at once
+- [x] Contract describes `transition`
 **Verification:** `e2e/clock.spec.ts`; conformance specimen at rest
 **Dependencies:** C9
 **Files:** `components/canvas/clock-faces/flip.ts`, `lib/clock-export.ts`, `docs/device-contract.md`, renderer
@@ -245,8 +245,8 @@ redraw once a minute.
 **Description:** `templates/vanpi-4.json` header gets a Clock in style Text
 with date; the bridge stops writing `schaltli/state/time` and `.../date`.
 **Acceptance criteria:**
-- [ ] Starter header shows the time from `schaltli/clock`
-- [ ] Bridge no longer writes the two topics
+- [x] Starter header shows the time from `schaltli/clock`
+- [x] Bridge no longer writes the two topics
 **Verification:** `e2e/vanpi-bridge.spec.ts`, starter e2e; `npm run test:quick`
 **Dependencies:** C4, C11
 **Files:** `templates/vanpi-4.json`, `integrations/vanpi/bridge-logic.js`, `build-flow.js`, specs
@@ -259,7 +259,7 @@ options, no-time look, e-paper minutes, needs `schaltli/clock`);
 `betrieb/vanpi-bruecke.md`, `designer/projekte.md` («Date language»),
 `betrieb/daten.md`; through `maettel-humanizer`.
 **Acceptance criteria:**
-- [ ] Every page of the spec's Handbook list updated; UI labels marked `<span class="ui">`
+- [x] Every page of the spec's Handbook list updated; UI labels marked `<span class="ui">`
 - [ ] The HA and Node-RED examples tried against a broker and the clock
 **Verification:** `e2e/handbook-labels.spec.ts`; `npm run dev --prefix handbuch` read through
 **Dependencies:** C17
@@ -279,3 +279,12 @@ options, no-time look, e-paper minutes, needs `schaltli/clock`);
 
 ### Checkpoint: done
 - [ ] All acceptance criteria met, handbook updated, #90 closed
+
+## Stand 2026-12-06, abends
+
+C11 bis C18 sind gebaut und in einem gemeinsamen Commit pro Repo festgehalten (die Designer-Dateien überschneiden sich zwischen den Tasks). Auf main bzw. master gemergt, wie der Nutzer es verlangt hat.
+
+- clock-draw (Modern+VFD, Text, Flip, sechs Zifferblätter, mit und ohne Zeit) auf 0 px: 4.3B, T-Encoder, Waveshare 4", PaperS3. Der Knob ist geflasht, aber clock-draw lief dort in einen Timeout; noch nicht geprüft.
+- Android: hil/android/clock.js mit Flip besteht.
+- Gefunden und behoben: Flip blieb auf Android stehen; die Firmware blendete den Flip-Text doppelt, weil FlipRaster den Ausschnitt nicht beachtete; die Text-Uhr ohne Schrift hatte die falsche Zeilenhöhe.
+- Offen: test:quick hatte Board-Fehler (knob-deploy, knob-instrument-motion, tenc-settings-display, tenc-deploy, papers3-local-topics, ws4-settings-wifi, ws4-settings-display), noch nicht untersucht. C19: test:all, Firmware-Release (Entwurf in tasks/clock-release.md), #90 schliessen.

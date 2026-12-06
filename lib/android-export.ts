@@ -718,7 +718,7 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
         if (o.type === "clock") {
           const exported = await exportedClockPng(o, backgroundColor || "#ffffff", project.settings?.dateLanguage)
           if (exported) {
-            assets.file(exported.file.name.replace(/^assets\//, ""), exported.file.data)
+            if (exported.file) assets.file(exported.file.name.replace(/^assets\//, ""), exported.file.data)
             for (const extra of exported.extraFiles) assets.file(extra.name.replace(/^assets\//, ""), extra.data)
             clocks.set(`${screen.id}:${o.id}`, exported.clock)
           }
@@ -738,7 +738,8 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
   }
   const withInstrument = (obj: any, screenId: string) => {
     const clock = clocks.get(`${screenId}:${obj.id}`)
-    if (clock) return { ...obj, clock }
+    // Style Text has no background of its own (render-clock.ts renderClockText).
+    if (clock) return clock.style === "text" ? { ...obj, properties: { ...obj.properties, backgroundColor: "transparent" }, clock } : { ...obj, clock }
     const instrument = instruments.get(`${screenId}:${obj.id}`)
     return instrument ? { ...obj, instrument } : obj
   }

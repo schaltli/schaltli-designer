@@ -491,7 +491,7 @@ export function PropertyPanel({
               {selectedObject.type === "camera" && (
                 <CameraProperties selectedObject={selectedObject} onUpdateObject={onUpdateObject} />
               )}
-              {selectedObject.type === "clock" && <ClockProperties selectedObject={selectedObject} onUpdateObject={onUpdateObject} />}
+              {selectedObject.type === "clock" && <ClockProperties selectedObject={selectedObject} onUpdateObject={onUpdateObject} fonts={fonts} colorDepth={colorDepth} onManageFonts={handleManageFonts} />}
               {selectedObject.type === "box" && (
                 <BoxProperties 
                   selectedObject={selectedObject} 

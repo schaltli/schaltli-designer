@@ -73,40 +73,21 @@
      "zIndex": 2
     },
     {
-     "type": "text",
+     "type": "clock",
      "x": 5,
      "y": 11,
      "width": 136,
      "height": 23,
      "properties": {
-      "text": "{live:lv1}   {live:lv2}",
-      "textStyle": "standard",
-      "textBold": false,
+      "style": "text",
+      "showDate": true,
+      "showSeconds": false,
+      "dateFormat": "medium",
+      "datePosition": "after",
       "fontId": "font-montserrat-c10",
       "fontSize": 18,
       "color": "text",
-      "textAlign": "left",
-      "fontWeight": "normal",
-      "backgroundColor": "transparent",
-      "borderColor": "transparent",
-      "liveValues": [
-       {
-        "id": "lv1",
-        "source": {
-         "namespace": "topic",
-         "path": "schaltli/state/time"
-        },
-        "rules": []
-       },
-       {
-        "id": "lv2",
-        "source": {
-         "namespace": "topic",
-         "path": "schaltli/state/date"
-        },
-        "rules": []
-       }
-      ]
+      "textAlign": "left"
      },
      "id": "obj-27",
      "zIndex": 1
@@ -4859,23 +4840,6 @@
    "type": "text",
    "examples": [],
    "id": "topic_5"
-  },
-  {
-   "topic": "schaltli/state/time",
-   "type": "text",
-   "examples": [
-    "03:33",
-    "03:32"
-   ],
-   "id": "topic_28"
-  },
-  {
-   "topic": "schaltli/state/date",
-   "type": "text",
-   "examples": [
-    "Do 12.11."
-   ],
-   "id": "topic_29"
   },
   {
    "id": "topic_1794450816289",

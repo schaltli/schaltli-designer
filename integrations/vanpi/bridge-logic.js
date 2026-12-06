@@ -1613,20 +1613,10 @@ function createBridgeLogic() {
     return out
   }
 
-  // The time and the day for a screen's header, as the Pi's clock has them
-  // (docs/2026-11-11-bridge-for-starter.md, decision 3): «18:31» and
-  // «Mi 11.11.». Displays have no clock of their own a screen can show;
-  // the bridge writes these retained, a live text shows them.
-  var DAY_NAMES = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"]
-  function clock(date) {
-    var two = function (n) {
-      return (n < 10 ? "0" : "") + n
-    }
-    return [
-      { topic: PREFIX + "time", value: two(date.getHours()) + ":" + two(date.getMinutes()) },
-      { topic: PREFIX + "date", value: DAY_NAMES[date.getDay()] + " " + two(date.getDate()) + "." + two(date.getMonth() + 1) + "." },
-    ]
-  }
+  // schaltli/state/time and .../date, which the bridge wrote retained until
+  // displays had a Clock of their own (docs/2026-12-06-clock.md, C17): the
+  // topics an empty retained message clears from the broker.
+  var RETIRED = [PREFIX + "time", PREFIX + "date"]
 
   // schaltli/clock (docs/2026-12-06-clock.md, decision 3): the Pi's local
   // time as RFC 3339 with its offset, «2026-12-06T10:09:30+01:00». Not
@@ -1646,7 +1636,7 @@ function createBridgeLogic() {
   }
 
   return {
-    clock: clock,
+    RETIRED: RETIRED,
     clockPayload: clockPayload,
     timeToGo: timeToGo,
     PRODUCER_GLOBALS: PRODUCER_GLOBALS,

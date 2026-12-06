@@ -19,12 +19,14 @@ const path = require("path")
 const { execFileSync } = require("child_process")
 const { chromium } = require("playwright")
 const { Jimp } = require("jimp")
+const mqtt = require("mqtt")
 const { loadDdf } = require("./conformance/ddf")
 const { buildProject } = require("./conformance/build-project")
 const { comparePixels } = require("./report-template")
 const { deviceTag } = require("./device-tag")
 
 const DESIGNER_URL = process.env.DESIGNER_URL || "http://localhost:3000"
+const BROKER_URL = process.env.HIL_MQTT_URL || process.env.HIL_BROKER_URL || "mqtt://localhost:1883"
 const RUN = `${deviceTag()}-${Date.now().toString(36)}`
 const OUT_DIR = path.join(__dirname, "clock-draw-report", deviceTag())
 // Ten past ten, the watchmaker's hour: the hands apart, neither on a tick.
@@ -83,8 +85,82 @@ function clockProject(ddf, stamp) {
         },
       ],
     },
+    // Style Text in the board's own fonts: the date before, after and below
+    // the time, each aligned another way.
+    {
+      id: `clock-text-${stamp}`,
+      name: "Text",
+      backgroundColor: "#ffffff",
+      objects: textClocks(ddf, inner, side),
+    },
+    // Flip clock with its date (no seconds: a pinned clock runs on), at rest after the change the pin makes.
+    {
+      id: `clock-flip-${stamp}`,
+      name: "Flip",
+      backgroundColor: "#ffffff",
+      objects: [
+        {
+          id: "flip",
+          type: "clock",
+          zIndex: 1,
+          x: inner.x + Math.round((side - vfdW) / 2),
+          y: inner.y + Math.round((side - Math.round((vfdW * 170) / 200)) / 2),
+          width: vfdW,
+          height: Math.round((vfdW * 170) / 200),
+          properties: { style: "flip", showDate: true, showSeconds: false },
+        },
+      ],
+    },
+    // The six dials after the gauge styles, three by two, each with its date.
+    {
+      id: `clock-dials-${stamp}`,
+      name: "Dials",
+      backgroundColor: "#ffffff",
+      objects: dials(inner, side),
+    },
   ]
   return project
+}
+
+function dials(inner, side) {
+  const cell = Math.floor(side / 3)
+  const top = inner.y + Math.round((side - 2 * cell) / 2)
+  return ["pressure", "roadster", "cockpit", "rally", "engraving", "bluered"].map((style, i) => ({
+    id: `dial-${style}`,
+    type: "clock",
+    zIndex: 1,
+    x: inner.x + (i % 3) * cell,
+    y: top + Math.floor(i / 3) * cell,
+    width: cell,
+    height: cell,
+    properties: { style, showDate: true, showSeconds: false },
+  }))
+}
+
+function textClocks(ddf, inner, side) {
+  // A face of the middle size, as charts-draw.js picks one; 4-bit where the board has them.
+  const fourBit = ddf.fonts.filter((f) => f.bpp === 4 && f.family !== "Seven Segment")
+  const sorted = [...(fourBit.length ? fourBit : ddf.fonts)].filter((f) => f.family !== "Seven Segment").sort((a, b) => (a.size || 0) - (b.size || 0))
+  const font = sorted[Math.floor(sorted.length * 0.4)]
+  const line = font.size || 16
+  const width = Math.round(side * 0.92)
+  const x = inner.x + Math.round((side - width) / 2)
+  const at = (row) => inner.y + Math.round(side * 0.08) + row * Math.round(line * 1.6)
+  const clock = (id, row, height, properties) => ({
+    id,
+    type: "clock",
+    zIndex: 1,
+    x,
+    y: at(row),
+    width,
+    height,
+    properties: { style: "text", fontId: font.id, fontSize: line, color: "#1d1b20", showSeconds: false, ...properties },
+  })
+  return [
+    clock("text-before", 0, line, { showDate: true, dateFormat: "medium", datePosition: "before", textAlign: "left" }),
+    clock("text-after", 1, line, { showDate: true, dateFormat: "short", datePosition: "after", textAlign: "center" }),
+    clock("text-below", 2, line * 2, { showDate: true, dateFormat: "long", datePosition: "below", textAlign: "right" }),
+  ]
 }
 
 async function main() {
@@ -118,10 +194,14 @@ async function main() {
     await page.waitForFunction(() => window.__testRenderReady === true, undefined, { timeout: 90000 })
     const zipPath = path.join(os.tmpdir(), `hil-clock-${stamp}.zip`)
     fs.writeFileSync(zipPath, Buffer.from(await page.evaluate((p) => window.__buildDeviceZipForTest(p), project), "base64"))
+    // Four screens of faces and strips: a large zip, more than the usual 25 s
+    // over WiFi. A failure other than the board restarting under the upload
+    // (curl 52, an empty reply) stops the run, rather than comparing the
+    // project that was there before.
     try {
-      execFileSync("curl", ["-s", "--show-error", "-m", "25", "-F", `file=@${zipPath}`, ddf.testInterface.uploadUrl])
+      execFileSync("curl", ["-s", "--show-error", "-m", "180", "-F", `file=@${zipPath}`, ddf.testInterface.uploadUrl])
     } catch (err) {
-      if (err.status === 6 || err.status === 7) throw new Error(`the upload never reached ${ddf.testInterface.uploadUrl}`)
+      if (err.status !== 52) throw new Error(`the upload of ${Math.round(fs.statSync(zipPath).size / 1024)} KB failed (curl exit ${err.status})`)
     }
     // Back with the project: the debug page answers again and shows it.
     const deadline = Date.now() + 180000
@@ -136,8 +216,21 @@ async function main() {
     await sleep(3000)
     fs.mkdirSync(OUT_DIR, { recursive: true })
 
-    const compare = async (label, set, clock) => {
+    // A board turns its panel off after a while untouched, and then draws
+    // nothing until it wakes (rgbpanel main.cpp, !displayIsOff): woken
+    // before each comparison over the command every device hears
+    // (hil/device-commands.js). Without a broker, a run short enough not to need it.
+    const wake = async () => {
+      try {
+        const client = await mqtt.connectAsync(BROKER_URL, { connectTimeout: 4000, reconnectPeriod: 0 })
+        await client.publishAsync("schaltli/cmnd/device/all", "display-on", { qos: 1 })
+        await client.endAsync()
+        await sleep(800)
+      } catch {}
+    }
+    const compare = async (label, set, clock, screenIndex = 0) => {
       const file = label.replace(/[^a-zA-Z0-9]+/g, "-").replace(/^-|-$/g, "")
+      await wake()
       await get(`${base}/api/debug?set=${encodeURIComponent(set)}`)
       await sleep((ddf.testInterface.postRenderSettleMs || 0) + 2500)
       const devicePath = path.join(OUT_DIR, `device-${file}.bmp`)
@@ -146,7 +239,7 @@ async function main() {
         quantize: ddf.testInterface.snapshotQuantize || "rgb565",
         pullTabs: ddf.pullTabs,
         project,
-        screenIndex: 0,
+        screenIndex,
         topicOverrides: {},
         clock,
       })
@@ -174,6 +267,40 @@ async function main() {
     const redraw = /clock redraw: (.*)/.exec((await get(`${base}/api/debug`)).body)
     if (redraw) console.log(`  clock redraw: ${redraw[1]}`)
     await compare("Modern and VFD without a time: no hands, --:--, no date", "clock=none", "none")
+
+    // Style Text, on the second screen.
+    const ti = ddf.testInterface
+    const switched = await fetch(ti.screenSwitchUrl, {
+      method: ti.screenSwitchMethod || "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "index=1",
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!switched.ok) throw new Error(`screen switch to the Text screen: HTTP ${switched.status}`)
+    await compare("Text: date before, after and below, at 10:09", `clock=pin:${PINNED}`, PINNED, 1)
+    await compare("Text without a time: --:--, no date", "clock=none", "none", 1)
+
+    // Flip clock, on the third screen: its cards at rest once the change has flipped.
+    const toFlip = await fetch(ti.screenSwitchUrl, {
+      method: ti.screenSwitchMethod || "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "index=2",
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!toFlip.ok) throw new Error(`screen switch to the Flip screen: HTTP ${toFlip.status}`)
+    await compare("Flip clock with its date, its cards at rest", `clock=pin:${PINNED}`, PINNED, 2)
+    await compare("Flip clock without a time: dashes on the cards", "clock=none", "none", 2)
+
+    // The six dials, on the fourth screen.
+    const toDials = await fetch(ti.screenSwitchUrl, {
+      method: ti.screenSwitchMethod || "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "index=3",
+      signal: AbortSignal.timeout(20000),
+    })
+    if (!toDials.ok) throw new Error(`screen switch to the Dials screen: HTTP ${toDials.status}`)
+    await compare("The six dials at 10:09 with their date", `clock=pin:${PINNED}`, PINNED, 3)
+    await compare("The six dials without a time", "clock=none", "none", 3)
   } finally {
     await browser.close()
     await get(`${base}/api/debug?set=clock=unpin`).catch(() => {})

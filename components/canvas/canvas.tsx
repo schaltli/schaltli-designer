@@ -2924,6 +2924,8 @@ export function Canvas({
             screenBackgroundColor: resolvedBackgroundColor,
             dateLanguage,
             requestRedraw: redraw,
+            fonts,
+            bdfFontCache: bdfFontCacheRef.current,
           })
         )
           renderClockPlaceholder(ctx, obj, CLOCK_STYLE_LABELS[normalizeClock(obj.properties).style])

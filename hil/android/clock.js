@@ -29,6 +29,9 @@ const OUT_DIR = path.join(__dirname, "report", "clock")
 // Without seconds the hands hold for the minute pinned.
 const PINNED = "2026-12-05T10:09:00+01:00"
 const CLOCK = { x: 20, y: 20, width: 160, height: 160 }
+// 160 wide, 104 high (200 x 130 units): the hours' card at 26..96 x 27..103 units, 0.8 px each.
+const FLIP = { x: 200, y: 20, width: 160, height: 104 }
+const HOURS_CARD = { x0: 200 + 22, y0: 20 + 23, x1: 200 + 76, y1: 20 + 81 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
@@ -48,7 +51,11 @@ function project(screen) {
         id: `clock-${RUN}`,
         name: "Clock",
         backgroundColor: "#ffffff",
-        objects: [{ id: "clock", type: "clock", zIndex: 1, ...CLOCK, properties: { style: "modern", showDate: true, showSeconds: false } }],
+        objects: [
+          { id: "clock", type: "clock", zIndex: 1, ...CLOCK, properties: { style: "modern", showDate: true, showSeconds: false } },
+          // A Flip clock beside it where the screen is wide enough: its cards at rest.
+          ...(screen.width >= FLIP.x + FLIP.width ? [{ id: "flip", type: "clock", zIndex: 1, ...FLIP, properties: { style: "flip", showDate: false, showSeconds: false } }] : []),
+        ],
       },
     ],
   }
@@ -145,6 +152,19 @@ async function main() {
     check("without a time no hour hand", dark(noHour), `${noHour}`)
     const litNone = (await read("none-date", box)).filter((c) => c[0] > 110).length
     check("without a time the date window empty", litNone === 0, `${litNone} points lit`)
+
+    if (ddf.screen.width >= FLIP.x + FLIP.width) {
+      const card = []
+      for (let y = HOURS_CARD.y0; y < HOURS_CARD.y1; y += 2) for (let x = HOURS_CARD.x0; x < HOURS_CARD.x1; x += 2) card.push([x, y])
+      const inked = (cs) => cs.filter(light).length
+      const dashes = inked(await read("flip-none", card))
+      await pin(`clock=pin:${PINNED}`)
+      await sleep(1000) // the flip's 300 ms, and the frame after it
+      const ten = inked(await read("flip-pinned", card))
+      check("the Flip clock's hours card shows «10» at rest", ten > 20 && ten > dashes * 2, `${ten} points inked, ${dashes} with «--»`)
+    } else {
+      console.log("  (screen too narrow for the Flip clock beside Modern: not checked)")
+    }
   } finally {
     await pin("clock=unpin").catch(() => {})
     client.end()

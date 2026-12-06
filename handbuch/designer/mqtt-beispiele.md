@@ -194,6 +194,44 @@ Am besten zeigt ein [Dial](/objekte/bedienen#dial) beides: Der Ring ist bis zum 
 
 Mit <span class="ui">Calibration</span> legst du fest, dass der Ring bei 12 °C leer und bei 35 °C voll ist.
 
+## Die Uhrzeit aus Home Assistant oder Node-RED {#uhrzeit}
+
+Die [Uhr](/objekte/uhr) bekommt ihre Zeit auf `schaltli/clock`, jede Minute und wenn ein Display auf `schaltli/clock/get` danach fragt. Auf dem Pekaway-System erledigen das Brücke und Recorder. Ohne sie schreibt eine Automation in Home Assistant die Zeit:
+
+```yaml
+alias: "Schaltli: Uhrzeit"
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+  - trigger: homeassistant
+    event: start
+  - trigger: mqtt
+    topic: schaltli/clock/get
+actions:
+  - action: mqtt.publish
+    data:
+      topic: schaltli/clock
+      payload: "{{ now().isoformat() }}"
+      retain: false
+```
+
+`now().isoformat()` schreibt die Ortszeit mit Mikrosekunden und Abweichung, etwa `2026-12-06T10:25:00.123456+01:00`; die Mikrosekunden lässt das Display weg.
+
+In Node-RED verbindest du einen Inject-Knoten, der jede Minute auslöst, und einen MQTT-In-Knoten auf `schaltli/clock/get` mit diesem Function-Knoten und dahinter einen MQTT-Out-Knoten:
+
+```js
+const d = new Date()
+const two = (n) => String(n).padStart(2, "0")
+const off = -d.getTimezoneOffset()
+const zone = (off < 0 ? "-" : "+") + two(Math.floor(Math.abs(off) / 60)) + ":" + two(Math.abs(off) % 60)
+msg.topic = "schaltli/clock"
+msg.payload = `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}${zone}`
+msg.retain = false
+return msg
+```
+
+Nimm nicht `toISOString()`: Das schreibt UTC, und die Uhr zeigte dann die falsche Stunde.
+
 ## Selbst mithören
 
 Auf dem Pekaway-System siehst du genau diese Nachrichten, während sie passieren:

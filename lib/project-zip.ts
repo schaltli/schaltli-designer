@@ -515,8 +515,10 @@ export async function buildDeviceProjectZip(rawProject: Project, options: { devi
     if (obj.type === "clock") {
       const clock = exportedClock(obj, groundByScreen.get(keyId) ?? "#ffffff", project.settings?.dateLanguage, project.settings?.colorDepth || "24bit")
       if (!clock) return obj
-      assetsFolder.file(clock.file.name.replace(/^assets\//, ""), clock.file.data)
+      if (clock.file) assetsFolder.file(clock.file.name.replace(/^assets\//, ""), clock.file.data)
       for (const extra of clock.extraFiles) assetsFolder.file(extra.name.replace(/^assets\//, ""), extra.data)
+      // Style Text has no background of its own (render-clock.ts renderClockText).
+      if (clock.clock.style === "text") return { ...obj, properties: { ...obj.properties, backgroundColor: "transparent" }, clock: clock.clock }
       return { ...obj, clock: clock.clock }
     }
     const exported = exportedInstrument(obj, groundByScreen.get(keyId) ?? "#ffffff", project.settings?.colorDepth || "24bit")

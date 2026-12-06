@@ -5,9 +5,9 @@ import os from "os"
 import path from "path"
 import { chooseDevice, createProject, loadProject, objectTreeRow, openFrameSection, waitForDeviceGate, waitForEditorReady } from "./helpers"
 import { seedRoundFixtureDdf, seedWaveshare4v3bDdf } from "./ddf-seed"
-import { CLOCK_STYLES, CLOCK_STYLE_LABELS, clockAspect, clockSizeFor, normalizeClock } from "../lib/clock"
+import { CLOCK_STYLES, CLOCK_STYLE_LABELS, clockAspect, clockSizeFor, clockTextLines, normalizeClock } from "../lib/clock"
 import { clockChars } from "../lib/clock-bake"
-import { dateNames } from "../lib/clock-time"
+import { clockFields, dateNames, formatClock, parseClock } from "../lib/clock-time"
 import { placedSize } from "../lib/placing"
 
 // The Clock in the designer (docs/2026-12-06-clock.md, tasks/clock-todo.md
@@ -266,5 +266,258 @@ test.describe("Date language", () => {
     await page.locator("#dateLanguage").click()
     await page.getByRole("option", { name: /^Français/ }).click()
     await expect(page.locator("#dateLanguage")).toContainText("Français")
+  })
+})
+
+test.describe("Style Text", () => {
+  test("its lines: the time, the date before, after or below it, --:-- without a time", () => {
+    const base = { showDate: false, showSeconds: false, dateFormat: "medium", datePosition: "before" } as const
+    expect(clockTextLines(base)).toEqual([{ pattern: "{HH}:{mm}", none: "--:--" }])
+    expect(clockTextLines({ ...base, showSeconds: true })).toEqual([{ pattern: "{HH}:{mm}:{ss}", none: "--:--:--" }])
+    expect(clockTextLines({ ...base, showDate: true })).toEqual([{ pattern: "{medium}  {HH}:{mm}", none: "--:--" }])
+    expect(clockTextLines({ ...base, showDate: true, dateFormat: "short", datePosition: "after" })).toEqual([{ pattern: "{HH}:{mm}  {short}", none: "--:--" }])
+    expect(clockTextLines({ ...base, showDate: true, dateFormat: "long", datePosition: "below" })).toEqual([
+      { pattern: "{HH}:{mm}", none: "--:--" },
+      { pattern: "{long}", none: "" },
+    ])
+    // The three formats as German writes them at the fixed time.
+    const p = parseClock(FIXED)!
+    const f = clockFields(p.utc + p.offset)
+    const de = dateNames("de")
+    expect(formatClock("{short}", f, de)).toBe("06.12.")
+    expect(formatClock("{medium}", f, de)).toBe("So 6. Dez")
+    expect(formatClock("{long}", f, de)).toBe("Sonntag, 6. Dezember")
+  })
+
+  test("below puts the date on a second line; without a time the first shows --:--", async ({ page }) => {
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true)
+    const draw = async (clock: string, properties: Record<string, unknown>) => {
+      await page.evaluate(
+        ([req]) => (window as any).__renderScreenForTest(req),
+        [
+          {
+            project: {
+              name: "clock",
+              screenWidth: 300,
+              screenHeight: 100,
+              settings: { colorDepth: "24bit" },
+              fonts: [],
+              assets: [],
+              topics: [],
+              screens: [
+                {
+                  id: "s1",
+                  name: "One",
+                  backgroundColor: "#ffffff",
+                  objects: [{ id: "c", type: "clock", zIndex: 1, x: 10, y: 10, width: 280, height: 40, properties: { style: "text", color: "#000000", fontSize: 16, ...properties } }],
+                },
+              ],
+            },
+            screenIndex: 0,
+            topicOverrides: {},
+            clock,
+          },
+        ] as const,
+      )
+      // Dark pixels in the first line's band and in the second's.
+      return page.evaluate(() => {
+        const ctx = (document.querySelector("canvas") as HTMLCanvasElement).getContext("2d")!
+        const dark = (y0: number, y1: number) => {
+          const d = ctx.getImageData(10, y0, 280, y1 - y0).data
+          let n = 0
+          for (let i = 0; i < d.length; i += 4) if (d[i] < 100 && d[i + 1] < 100 && d[i + 2] < 100) n++
+          return n
+        }
+        return { first: dark(10, 30), second: dark(30, 50) }
+      })
+    }
+    const one = await draw(FIXED, { showDate: false })
+    expect(one.first).toBeGreaterThan(20)
+    expect(one.second).toBe(0)
+    const below = await draw(FIXED, { showDate: true, datePosition: "below", dateFormat: "long" })
+    expect(below.second).toBeGreaterThan(20)
+    const none = await draw("none", { showDate: true, datePosition: "below" })
+    expect(none.first, "--:--").toBeGreaterThan(3)
+    expect(none.first).toBeLessThan(one.first)
+    expect(none.second).toBe(0)
+  })
+})
+
+test.describe("Flip clock", () => {
+  // A synthetic text on a 20 × 20 card at (0, 0): a strip of one character,
+  // a full block 20 high, so every row of a half is lit or not.
+  const card = { x: 0, y: 0, w: 20, h: 20, top: 0x2104, bottom: 0x18c3, line: 0x0000 }
+  const strip = { width: 40, alpha: new Uint8Array(40 * 20) }
+  // «A» lit in the left 20 columns of the strip, «B» only in its top half of the right 20.
+  for (let y = 0; y < 20; y++) for (let x = 0; x < 40; x++) strip.alpha[y * 40 + x] = x < 20 || y < 10 ? 255 : 0
+  const readout = { chars: "AB", cells: [[0, 20, 20], [20, 20, 20]] as [number, number, number][], pad: 0, height: 20, x: 10, y: 0, align: "center" as const, color: 0xffff }
+  const lit = (px: Uint16Array, y0: number, y1: number) => {
+    let n = 0
+    for (let y = y0; y < y1; y++) for (let x = 0; x < 20; x++) if (px[y * 20 + x] === 0xffff) n++
+    return n
+  }
+
+  test("at rest the text and the hinge line; a change squashes the old upper half and grows the new lower one", async ({ page }) => {
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true)
+    const draw = async (oldText: string, newText: string, frame: number) =>
+      new Uint16Array(
+        await page.evaluate((req) => (window as any).__flipForTest(req), {
+          w: 20,
+          h: 20,
+          fill: 0x1111,
+          readout,
+          strip: { width: strip.width, alpha: Array.from(strip.alpha) },
+          card,
+          oldText,
+          newText,
+          frame,
+        }),
+      )
+    const FRAMES = 8
+    const rest = await draw("B", "A", FRAMES)
+    expect(lit(rest, 0, 10), "the whole upper half lit").toBe(200)
+    expect(lit(rest, 11, 20), "the lower half lit").toBe(180)
+    expect(rest[10 * 20 + 5], "the hinge line across the middle").toBe(0x0000)
+    expect(rest[10 * 20 + 0], "but not over the pins").toBe(0xffff)
+
+    // From «A» (lit in both halves) to «B» (lit only above).
+    const lower = async (frame: number) => lit(await draw("A", "B", frame), 11, 20)
+    expect(await lower(0), "frame 0: the old lower half still there").toBe(180)
+    expect(await lower(3), "frame 3: still the old lower half, the flap at the hinge").toBe(180)
+    const four = await lower(4)
+    expect(four, "frame 4: the new lower half grows over a quarter").toBeLessThan(180)
+    expect(await lower(6)).toBeLessThan(four)
+    expect(await lower(FRAMES - 1), "frame 7: at rest, «B» has no lower half").toBe(0)
+    // The flap above: the old upper half squashed, the rest the new one's.
+    expect(lit(await draw("B", "A", 1), 0, 10)).toBe(200)
+  })
+
+  test("its cards carry the time at a fixed time and dashes without; the export says flip only with Animation", async ({ page }) => {
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true)
+    const project = (properties: Record<string, unknown>) => ({
+      name: "clock",
+      screenWidth: 200,
+      screenHeight: 200,
+      settings: { colorDepth: "24bit", dateLanguage: "de" },
+      fonts: [],
+      assets: [],
+      topics: [],
+      screens: [
+        {
+          id: "s1",
+          name: "One",
+          backgroundColor: "#ffffff",
+          objects: [{ id: "c", type: "clock", zIndex: 1, x: 0, y: 0, width: 200, height: 130, properties: { style: "flip", ...properties } }],
+        },
+      ],
+    })
+    const light = async (clock: string) => {
+      await page.evaluate(([req]) => (window as any).__renderScreenForTest(req), [{ project: project({}), screenIndex: 0, topicOverrides: {}, clock }] as const)
+      // The hours' card, 26..96 × 27..103: the light ink on it.
+      return page.evaluate(() => {
+        const d = (document.querySelector("canvas") as HTMLCanvasElement).getContext("2d")!.getImageData(26, 27, 70, 76).data
+        let n = 0
+        for (let i = 0; i < d.length; i += 4) if (d[i] > 200 && d[i + 1] > 200 && d[i + 2] > 190) n++
+        return n
+      })
+    }
+    const at = await light(FIXED)
+    const none = await light("none")
+    expect(at, "«10» on the hours' card").toBeGreaterThan(300)
+    expect(none, "«--» lights less").toBeGreaterThan(10)
+    expect(none).toBeLessThan(at / 2)
+
+    const exported = async (properties: Record<string, unknown>) => {
+      const b64: string = await page.evaluate((p) => (window as any).__buildDeviceZipForTest(p), project(properties))
+      const zip = await JSZip.loadAsync(Buffer.from(b64, "base64"))
+      const json = JSON.parse(await zip.file("project.json")!.async("string"))
+      return json.screens[0].objects[0].clock.texts
+    }
+    const on = await exported({})
+    expect(on.map((t: any) => t.pattern)).toEqual(["{HH}", "{mm}"])
+    expect(on.every((t: any) => t.transition === "flip" && t.card && t.card.w > 0)).toBe(true)
+    const off = await exported({ animation: false })
+    expect(off.every((t: any) => t.transition === undefined && t.card)).toBe(true)
+  })
+})
+
+test.describe("The six dials after the gauge styles", () => {
+  for (const style of ["pressure", "roadster", "cockpit", "rally", "engraving", "bluered"]) {
+    test(`${style}: its hands where the time says, none without a time; its date only with one`, async ({ page }) => {
+      await page.goto("/test-render")
+      await page.waitForFunction(() => (window as any).__testRenderReady === true)
+      const draw = async (clock: string) => {
+        await page.evaluate(
+          ([req]) => (window as any).__renderScreenForTest(req),
+          [
+            {
+              project: {
+                name: "clock",
+                screenWidth: 200,
+                screenHeight: 200,
+                settings: { colorDepth: "24bit", dateLanguage: "de" },
+                fonts: [],
+                assets: [],
+                topics: [],
+                screens: [
+                  {
+                    id: "s1",
+                    name: "One",
+                    backgroundColor: "#ffffff",
+                    objects: [{ id: "c", type: "clock", zIndex: 1, x: 0, y: 0, width: 200, height: 200, properties: { style, showDate: true, showSeconds: false } }],
+                  },
+                ],
+              },
+              screenIndex: 0,
+              topicOverrides: {},
+              clock,
+            },
+          ] as const,
+        )
+        return page.evaluate(() => Array.from((document.querySelector("canvas") as HTMLCanvasElement).getContext("2d")!.getImageData(0, 0, 200, 200).data))
+      }
+      const at = await draw(FIXED)
+      const none = await draw("none")
+      const differs = (x0: number, y0: number, x1: number, y1: number) => {
+        let n = 0
+        for (let y = y0; y < y1; y++)
+          for (let x = x0; x < x1; x++) {
+            const i = (y * 200 + x) * 4
+            if (Math.abs(at[i] - none[i]) + Math.abs(at[i + 1] - none[i + 1]) + Math.abs(at[i + 2] - none[i + 2]) > 60) n++
+          }
+        return n
+      }
+      // 10:09:30 - the minute hand at 57°, 50 units out at (142, 73); the hour hand at 305°, 30 units out at (75, 83).
+      expect(differs(138, 69, 146, 77), "the minute hand").toBeGreaterThan(3)
+      expect(differs(71, 79, 79, 87), "the hour hand").toBeGreaterThan(3)
+      // Nothing changes at the far side, where no hand is at 10:09.
+      expect(differs(95, 150, 105, 160), "no hand at six").toBe(0)
+    })
+  }
+})
+
+test.describe("The handbook's clock sources", () => {
+  // handbuch/designer/mqtt-beispiele.md, «Die Uhrzeit aus Home Assistant oder Node-RED».
+  const page = fs.readFileSync(path.join(__dirname, "..", "handbuch", "designer", "mqtt-beispiele.md"), "utf8")
+
+  test("the Node-RED function writes a local time a display takes", () => {
+    const section = page.slice(page.indexOf("{#uhrzeit}"))
+    const code = /```js\r?\n([\s\S]*?)```/.exec(section)![1]
+    const msg: any = {}
+    new Function("msg", code)(msg)
+    expect(msg.topic).toBe("schaltli/clock")
+    expect(msg.retain).toBe(false)
+    const parsed = parseClock(msg.payload)
+    expect(parsed, msg.payload).not.toBeNull()
+    expect(parsed!.offset / 60, "the offset is the local one").toBe(-new Date().getTimezoneOffset())
+    expect(Math.abs(parsed!.utc * 1000 - Date.now())).toBeLessThan(5000)
+  })
+
+  test("Home Assistant's isoformat, microseconds and all, is taken", () => {
+    expect(page).toContain("{{ now().isoformat() }}")
+    expect(parseClock("2026-12-06T10:25:00.123456+01:00")).not.toBeNull()
   })
 })
