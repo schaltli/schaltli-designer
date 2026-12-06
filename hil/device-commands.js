@@ -128,9 +128,11 @@ async function main() {
       await stateIs("on", "a touch lights it", 8000)
 
     } else {
+      // No light (docs/2026-12-06-night-screen.md, decision 12): the state is
+      // `on` (or `idle` on its night screen), display-off changes nothing.
       await m.command(name, "display-off")
       await sleep(2000)
-      result(state() === undefined || state() === "", `no display state on a board with no light (${state()})`)
+      result(state() === "on", `a board with no light stays on (${state()})`)
     }
     // 4. restart, then a retained one.
     await m.command(name, "restart")

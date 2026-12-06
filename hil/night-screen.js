@@ -195,10 +195,17 @@ async function main() {
     await setSettings({ nightScreenId: "no-such-screen" })
     await switchTo(START)
     await m.command(name, "idle")
-    v = await untilView((x) => x.state !== "awake", 8000)
-    result(v.state === "dark" && v.screen === START, `«Then» missing: ${v.state} on ${v.screen} (want dark on ${START})`)
-    if (!board.paper) await stateIs(["off"], "Display off")
-    else await stateIs(["on"], "e-paper keeps its picture: never off")
+    if (!board.paper) {
+      v = await untilView((x) => x.state !== "awake", 8000)
+      result(v.state === "dark" && v.screen === START, `«Then» missing: ${v.state} on ${v.screen} (want dark on ${START})`)
+      await stateIs(["off"], "Display off")
+    } else {
+      // «Display off» on e-paper leaves the picture: nothing to wake from.
+      await sleep(4000)
+      v = await idleView()
+      result(v.state === "awake" && v.screen === START, `«Then» missing on e-paper: ${v.state} on ${v.screen} (want awake on ${START})`)
+      await stateIs(["on"], "e-paper keeps its picture: never off")
+    }
     await tap()
     await setSettings({ nightScreenId: screens[NIGHT].id })
 
