@@ -2184,6 +2184,24 @@ async function main() {
     })
   }, { quick: true })
 
+  // The app's clock (tasks/clock-todo.md C3), as each board's clock-sync:
+  // pinned and unpinned, set from schaltli/clock, asking on
+  // schaltli/clock/get. Shares the one broker with the boards' clock steps.
+  step("android", () => exclusively("clock-broker", async () => {
+    console.log("\n=== android clock ===")
+    const exitCode = await run("node", ["hil/clock-sync.js", "--android"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-clock-sync",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone with its test interface on, or an app without the clock"
+          : exitCode === 0
+            ? "pinned time and no time, set from schaltli/clock, a payload without offset dropped, asks on schaltli/clock/get"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }), { quick: true })
+
   // Opened from a project (A2): the button through the PIN and its lock, the
   // hold only with no button, the old id, a project without a PIN.
   step("android", async () => {

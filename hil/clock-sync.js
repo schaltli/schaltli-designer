@@ -24,8 +24,11 @@ const FIXED = "2026-12-06T10:09:30+01:00"
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
 function parseArgs(argv) {
-  const args = { device: null }
-  for (let i = 2; i < argv.length; i++) if (argv[i] === "--device") args.device = argv[++i]
+  const args = { device: null, android: false }
+  for (let i = 2; i < argv.length; i++) {
+    if (argv[i] === "--device") args.device = argv[++i]
+    else if (argv[i] === "--android") args.android = true
+  }
   return args
 }
 
@@ -36,16 +39,32 @@ async function get(url, timeoutMs = 10000) {
 
 async function main() {
   const args = parseArgs(process.argv)
-  if (!args.device) {
-    console.error("usage: node hil/clock-sync.js --device <ip>")
+  if (!args.device && !args.android) {
+    console.error("usage: node hil/clock-sync.js --device <ip> | --android")
     process.exit(1)
   }
-  const base = `http://${args.device}`
-  try {
-    if ((await get(`${base}/api/debug`, 4000)).status !== 200) throw new Error("no answer")
-  } catch {
-    console.warn(`SKIPPED - ${args.device} not reachable`)
-    process.exit(2)
+  // The board's /api/debug?set=clock..., or the app's /api/clock?set=...
+  let ask
+  if (args.android) {
+    const phone = require("./android/phone")
+    let base
+    try {
+      base = (await phone.phone(BROKER_URL)).base
+    } catch (e) {
+      console.warn(`SKIPPED - ${e.message}`)
+      process.exit(2)
+    }
+    ask = (set) => get(`${base}/api/clock?set=${encodeURIComponent(set)}`)
+    args.device = "android"
+  } else {
+    const base = `http://${args.device}`
+    try {
+      if ((await get(`${base}/api/debug`, 4000)).status !== 200) throw new Error("no answer")
+    } catch {
+      console.warn(`SKIPPED - ${args.device} not reachable`)
+      process.exit(2)
+    }
+    ask = (set) => get(`${base}/api/debug?set=${encodeURIComponent(set)}`)
   }
   console.log(`\n=== clock (device: ${args.device}) ===`)
   let failures = 0
@@ -54,7 +73,7 @@ async function main() {
     if (!ok) failures++
   }
   const clock = async (set) => {
-    const r = await get(`${base}/api/debug?set=${encodeURIComponent(set)}`)
+    const r = await ask(set)
     try {
       return JSON.parse(r.body)
     } catch {

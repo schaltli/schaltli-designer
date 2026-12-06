@@ -39,12 +39,12 @@ after each connect.
 **Files:** `src/project/ClockTime.*`, `test/test_clock_time/`, `src/DeviceRequests.cpp` or `src/MqttClient.cpp`, HIL fixture
 **Scope:** M
 
-### C3: Android keeps the time
+### C3: Android keeps the time - done (phone: hil/clock-sync.js --android PASS)
 **Description:** `ClockTime.kt` with the same vectors as a unit test;
 `MqttRepository` subscribes and asks on connect. No system clock.
 **Acceptance criteria:**
-- [ ] Unit test passes C1's vectors
-- [ ] On connect the app publishes `schaltli/clock/get`; a message sets its clock
+- [x] Unit test passes C1's vectors
+- [x] On connect the app publishes `schaltli/clock/get`; a message sets its clock
 **Verification:** Android unit tests; `hil/android/` addition for the request
 **Dependencies:** C1
 **Files:** `ClockTime.kt`, its test, `MqttRepository.kt`, HIL fixture
