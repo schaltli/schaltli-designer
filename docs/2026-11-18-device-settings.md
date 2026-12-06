@@ -60,10 +60,12 @@ added on 2026-11-27, 14 and 15 the same day.
        screens), keyboard layout. On the RGB boards (4", 4.3B, 7") also
        «Wake mode» - Normal, Panel restart (the RGB output restarted after
        waking), Keep backlight (black on a lit panel, the panel never
-       switched off) - and «Test wake-up», three seconds dark in that mode
-       (#86, 2026-12-05: a 4.3B in the field woke to the panel's colour
-       bars, the bench's never did). `wakeMode` 0-2 in
-       /api/device-settings.
+       switched off), System restart (waking restarts the board, live
+       values again once WiFi and broker are back; added 2026-12-06; a
+       firmware update lighting the display never restarts it) - and
+       «Test wake-up», three seconds dark in that mode (#86, 2026-12-05: a
+       4.3B in the field woke to the panel's colour bars, the bench's never
+       did). `wakeMode` 0-3 in /api/device-settings.
      - **Test pattern:** decision 11.
    - Below them «Restart» and «Close» («Close» only when there is a
      project to go back to).

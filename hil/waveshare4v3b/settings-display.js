@@ -7,10 +7,12 @@
 //     «Display off after», «Start screen» (the project's screens), «Keyboard»
 //     (the next keyboard has the layout's keys).
 //     On the RGB boards (#86) also «Wake mode» - Normal, Panel restart, Keep
-//     backlight, saved at the tap - and «Test wake-up»: dark for three
-//     seconds in that mode (the panel muted under «Keep backlight»), back on
-//     the Display page; a touch in the dark ends it early and does nothing
-//     else. Elsewhere neither is offered.
+//     backlight, System restart, saved at the tap - and «Test wake-up»: dark
+//     for three seconds in that mode (the panel muted under «Keep backlight»),
+//     back on the Display page; under «System restart» the board restarts
+//     instead and opens its settings again, the mode still set. A touch in
+//     the dark ends the test early and does nothing else. Elsewhere neither
+//     is offered.
 //  3. A project deployed while they are open: they are open again after the
 //     restart, and «Close» shows the new project.
 //  4. The display going dark closes them, without saving.
@@ -168,15 +170,31 @@ async function wakeModes(page) {
     result(!lit.includes("wake test dark") && !lit.includes("panel muted") && page?.page === "display",
       `and lit again on the Display page - «${lit}», page «${page?.page}»`)
   }
+  // «System restart»: the board starts anew, its settings open again (they
+  // were open by hand over a project), the mode still set.
+  const tryRestart = async () => {
+    const t0 = uptimeMs()
+    await tapItem(page, "Test wake-up", 600)
+    await sleep(6000)
+    result(await waitReachable(90000), "«Test wake-up» under System restart: back on the network")
+    const up = uptimeMs()
+    result(up >= 0 && (t0 < 0 || up < t0), `the board restarted: uptime ${up} ms, before ${t0} ms`)
+    page = await until((p) => p.page === "main", 20000)
+    const line = await wakeLine()
+    result(page?.page === "main" && line.startsWith("wake mode System restart"), `its settings open again, the mode kept: «${page?.page}», «${line}»`)
+    await tapItem(page, "Display")
+    page = await until((p) => p.page === "display", 6000)
+  }
   await tryWake("Normal")
-  const expect = [["Panel restart", 1, ""], ["Keep backlight", 2, "panel muted"], ["Normal", 0, ""]]
+  const expect = [["Panel restart", 1, ""], ["Keep backlight", 2, "panel muted"], ["System restart", 3, ""], ["Normal", 0, ""]]
   for (const [label, value, darkSign] of expect) {
     await tapItem(page, "Wake mode")
     page = ui()
     const s = await settings()
     result(item(page, "Wake mode")?.detail === label && s.wakeMode === value && (await wakeLine()).startsWith(`wake mode ${label}`),
       `a tap: «${item(page, "Wake mode")?.detail}», saved ${s.wakeMode}, in effect`)
-    if (value !== 0) await tryWake(label, darkSign)
+    if (value === 3) await tryRestart()
+    else if (value !== 0) await tryWake(label, darkSign)
   }
   // A touch in the test's darkness wakes and does nothing else.
   const keyboard = item(page, "Keyboard")?.detail
