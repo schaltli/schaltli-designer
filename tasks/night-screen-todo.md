@@ -44,7 +44,7 @@ never `off`.
 - [x] HIL night-screen.js on the PaperS3
 
 ### Checkpoint: boards
-- [ ] `npm run test:quick` green on what this touches
+- [x] `npm run test:quick` green on what this touches
 
 ## Phase 3: Android, contract, handbook
 
@@ -63,5 +63,5 @@ screen from e2e/handbook-screenshots.spec.ts; humanizer pass.
 - [x] handbook-labels spec and handbook build pass
 
 ### Checkpoint: done
-- [ ] `npm run test:quick` green, HIL night-screen on all five boards and
+- [x] `npm run test:quick` green, HIL night-screen on all five boards and
       Android, handbook updated; #91 left open for the user to close
