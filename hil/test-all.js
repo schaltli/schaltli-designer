@@ -1055,6 +1055,28 @@ async function main() {
     step(name, () => exclusively("history-broker", () => chartsDraw(name, device)), { quick: true })
     step(name, () => exclusively("history-broker", () => chartsActions(name, device)), { quick: true })
   }
+  // The board's clock (tasks/clock-todo.md C2): pinned and unpinned through
+  // the test interface, set from schaltli/clock, asking on
+  // schaltli/clock/get. One lane at a time: the ask check listens for any
+  // board's request on the one broker.
+  const clockSync = async (name, device) => {
+    console.log(`
+=== ${name} clock (device: ${device}) ===`)
+    const exitCode = await run("node", ["hil/clock-sync.js", "--device", device], { cwd: REPO_ROOT })
+    summary.push({
+      name: `${name}-clock-sync`,
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${device}, or a firmware without the clock`
+          : exitCode === 0
+            ? "pinned time and no time, set from schaltli/clock, a payload without offset dropped, asks on schaltli/clock/get"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }
+  for (const [name, device] of [["knob", WAVESHARE_DEVICE], ["tenc", TENCODER_DEVICE], ["4v3b", WAVESHARE_4V3B_DEVICE], ["ws4", WAVESHARE_4_DEVICE], ["papers3", PAPERS3_DEVICE]]) {
+    step(name, () => exclusively("clock-broker", () => clockSync(name, device)), { quick: true })
+  }
   // Two boards at once, so after their lanes.
   afterLanes(() => localTopics("pair", WAVESHARE_DEVICE, WAVESHARE_4V3B_DEVICE))
 

@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import vectors from "../lib/clock-time/vectors.json"
-import { clockAngles, clockFields, clockNow, dateNames, formatClock, parseClock, setClock, type DateLanguage } from "../lib/clock-time"
+import { DATE_NAMES, clockAngles, clockFields, clockNow, dateNames, formatClock, parseClock, setClock, type DateLanguage } from "../lib/clock-time"
 
 // lib/clock-time.ts against lib/clock-time/vectors.json - the cases the
 // firmware and the app run too (docs/2026-12-06-clock.md,
@@ -56,6 +56,10 @@ test.describe("clock time (shared vectors)", () => {
       expect(a.second).toBeCloseTo(c.second, 9)
     })
   }
+
+  test("the vectors carry the designer's names, for the devices' tests", () => {
+    expect(vectors.names).toEqual(DATE_NAMES)
+  })
 
   test("every language has seven days and twelve months, Sunday first", () => {
     for (const lang of ["de", "en", "fr", "it"] as const) {

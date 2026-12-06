@@ -25,15 +25,15 @@ it. `lib/clock-time/vectors.json` with the cases.
 **Files:** `lib/clock-time.ts`, `lib/clock-time/vectors.json`, `e2e/clock-time.spec.ts`
 **Scope:** S
 
-### C2: Firmware keeps the time
+### C2: Firmware keeps the time - done (knob: hil/clock-sync.js PASS, asked on connect after boot)
 **Description:** `src/project/ClockTime.{h,cpp}` (Arduino-free, on
 `esp_timer_get_time()`), PC test over C1's vectors; the MQTT client
 subscribes to `schaltli/clock` and publishes an empty `schaltli/clock/get`
 after each connect.
 **Acceptance criteria:**
-- [ ] `test/test_clock_time` passes C1's vectors
-- [ ] On a board, a message sets the clock; after a reconnect the board publishes `schaltli/clock/get`
-- [ ] A correction backwards is applied as is (the seconds hand may tick back; decided 2026-12-06)
+- [x] `test/test_clock_time` passes C1's vectors
+- [x] On a board, a message sets the clock; after a reconnect the board publishes `schaltli/clock/get`
+- [x] A correction backwards is applied as is (the seconds hand may tick back; decided 2026-12-06)
 **Verification:** firmware PC tests; HIL addition in `hil/waveshare/` (broker sends a time, the board answers a status query or debug topic with it; the get request is seen on reconnect)
 **Dependencies:** C1
 **Files:** `src/project/ClockTime.*`, `test/test_clock_time/`, `src/DeviceRequests.cpp` or `src/MqttClient.cpp`, HIL fixture
