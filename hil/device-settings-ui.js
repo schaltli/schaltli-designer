@@ -184,7 +184,9 @@ async function boardOf(device) {
   // corner below on the right where the others' lie.
   const holdAt = paper ? [Math.round(width * 0.44), Math.round(height * 0.2)] : [width - 40, height - 40]
   const holdMs = paper ? 11000 : 6000
-  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", paper, empty: holdAt, holdMs }
+  // `dims`: a light between on and off (DDF feature `dimming`), which offers «Idle brightness».
+  const dims = (ddf.supportedFeatures ?? []).includes("dimming")
+  return { deviceId: ddf.deviceId, width, height, round: ddf.screen.shape === "round", paper, dims, empty: holdAt, holdMs }
 }
 
 // The smoke test's six screens (hil/waveshare/fixtures/smoke-test.zip) as the

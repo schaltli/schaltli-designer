@@ -4,7 +4,8 @@
 //
 //  1. The setup hold over a project opens the settings, on their main page.
 //  2. Each Display choice is saved at the tap and in effect at once:
-//     «Display off after», «Start screen» (the project's screens), «Keyboard»
+//     «Idle after», «Then» and «On wake» (the project's screens; designer
+//     docs/2026-12-06-night-screen.md), «Keyboard»
 //     (the next keyboard has the layout's keys).
 //     On the RGB boards (#86) also «Wake mode» - Normal, Panel restart, Keep
 //     backlight, System restart, saved at the tap - and «Test wake-up»: dark
@@ -42,9 +43,11 @@ let DEVICE_ID = opt("device-id", null) // the board's own, from its DDF
 const BASE = `http://${DEVICE}`
 let EMPTY = null // outside the project, where the hold lies: boardOf()
 let HOLD_MS = 6000 // how long it lasts: boardOf() (11 s on the PaperS3)
-// E-paper never goes dark: its Display page has «Keyboard» alone (P2), and
-// the darkness that closes the settings does not come.
+// E-paper never goes dark: the darkness that closes the settings does not
+// come, and «Then: Display off» leaves the picture.
 let PAPER = false
+// A light that dims: «Idle brightness» beside a night screen.
+let DIMS = false
 
 const { ui, until, tapItem } = forPort(PORT)
 let failed = 0
@@ -137,6 +140,7 @@ async function main() {
   EMPTY = board.empty
   HOLD_MS = board.holdMs
   PAPER = board.paper
+  DIMS = board.dims
   console.log(`  ${DEVICE_ID}, ${board.width}×${board.height}`)
   const before = await settings()
   try {
@@ -146,6 +150,7 @@ async function main() {
     const body = new URLSearchParams({
       displayOffAfterSeconds: String(before.displayOffAfterSeconds),
       idleScreenId: before.idleScreenId ?? "",
+      nightScreenId: before.nightScreenId ?? "",
       ...(before.wakeMode !== undefined ? { wakeMode: String(before.wakeMode) } : {}),
       ...(before.keyboardLayout ? { keyboardLayout: before.keyboardLayout } : {}),
     })
@@ -211,7 +216,7 @@ async function run() {
   console.log("  installing the smoke test's six screens")
   const screens = await install()
   // Long enough not to go dark while this runs.
-  await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300", idleScreenId: "" }), signal: AbortSignal.timeout(8000) })
+  await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ displayOffAfterSeconds: "300", idleScreenId: "", nightScreenId: "" }), signal: AbortSignal.timeout(8000) })
   // The RGB boards say their wake mode in /api/debug and offer it (#86).
   const offersWake = /\n\s*wake mode /.test(await debugText())
   if (offersWake) await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ wakeMode: "0" }), signal: AbortSignal.timeout(8000) })
@@ -236,28 +241,37 @@ async function run() {
   await tapItem(page, "Display")
   page = await until((p) => p.page === "display", 8000)
   result(page?.page === "display", "«Display» opened its page")
-  if (PAPER) {
-    result(!item(page, "Display off after") && !item(page, "Start screen") && !!item(page, "Keyboard"),
-      "e-paper never goes dark: «Keyboard» alone, no «Display off after», no «Start screen»")
-  } else {
-  result(item(page, "Display off after")?.detail === "5 min", `«Display off after» shows what is set: «${item(page, "Display off after")?.detail}»`)
-  await tapItem(page, "Display off after")
+  result(!item(page, "Display off after") && !item(page, "Start screen"), "the old rows are gone")
+  result(item(page, "Idle after")?.detail === "5 min", `«Idle after» shows what is set: «${item(page, "Idle after")?.detail}»`)
+  await tapItem(page, "Idle after")
   page = ui()
   let s = await settings()
-  result(item(page, "Display off after")?.detail === "15 min" && s.displayOffAfterSeconds === 900, `a tap: «${item(page, "Display off after")?.detail}», saved ${s.displayOffAfterSeconds} s`)
-  result(await inEffect(900, ""), "in effect at once (the board's own timer)")
+  result(item(page, "Idle after")?.detail === "15 min" && s.displayOffAfterSeconds === 900, `a tap: «${item(page, "Idle after")?.detail}», saved ${s.displayOffAfterSeconds} s`)
+  if (!PAPER) result(await inEffect(900, ""), "in effect at once (the board's own timer)")
 
-  result(item(page, "Start screen")?.detail === "None", `«Start screen» none yet: «${item(page, "Start screen")?.detail}»`)
-  await tapItem(page, "Start screen")
+  result(item(page, "Then")?.detail === "Display off", `«Then» Display off yet: «${item(page, "Then")?.detail}»`)
+  await tapItem(page, "Then")
   page = ui()
   s = await settings()
-  result(item(page, "Start screen")?.detail === screens[0].name && s.idleScreenId === screens[0].id, `a tap: the first screen, «${item(page, "Start screen")?.detail}», saved «${s.idleScreenId}»`)
-  await tapItem(page, "Start screen")
-  page = ui()
-  s = await settings()
-  result(item(page, "Start screen")?.detail === screens[1].name && s.idleScreenId === screens[1].id, `another: the next screen, «${item(page, "Start screen")?.detail}»`)
-  result(await inEffect(900, screens[1].id), "in effect at once")
+  result(item(page, "Then")?.detail === screens[0].name && s.nightScreenId === screens[0].id, `a tap: the first screen, «${item(page, "Then")?.detail}», saved «${s.nightScreenId}»`)
+  result(!!item(page, "Idle brightness") === (DIMS && !PAPER), `«Idle brightness» ${DIMS && !PAPER ? "offered" : "not offered"} with a night screen`)
+  // Round to Display off again, as it was.
+  for (let i = 0; i < screens.length + 1 && item(page, "Then")?.detail !== "Display off"; i++) {
+    await tapItem(page, "Then")
+    page = ui()
   }
+  result((await settings()).nightScreenId === "", "«Then» back to Display off")
+
+  result(item(page, "On wake")?.detail === "Last screen", `«On wake» Last screen yet: «${item(page, "On wake")?.detail}»`)
+  await tapItem(page, "On wake")
+  page = ui()
+  s = await settings()
+  result(item(page, "On wake")?.detail === screens[0].name && s.idleScreenId === screens[0].id, `a tap: the first screen, «${item(page, "On wake")?.detail}», saved «${s.idleScreenId}»`)
+  await tapItem(page, "On wake")
+  page = ui()
+  s = await settings()
+  result(item(page, "On wake")?.detail === screens[1].name && s.idleScreenId === screens[1].id, `another: the next screen, «${item(page, "On wake")?.detail}»`)
+  if (!PAPER) result(await inEffect(900, screens[1].id), "in effect at once")
 
   // Round to de-CH; its keyboard has «ü».
   for (let i = 0; i < 3 && item(page, "Keyboard")?.detail !== "de-CH"; i++) {
