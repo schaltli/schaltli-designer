@@ -10,16 +10,16 @@ the same task. Checkpoints are test gates for a `/build auto` run, not halts: a 
 
 ## Phase 1: the time, without a control
 
-### C1: Time core and vectors (designer)
+### C1: Time core and vectors (designer) - done
 **Description:** `lib/clock-time.ts`: parse an RFC 3339 payload (fractions
 ignored, offset required, `Z` = UTC, anything else dropped), keep "no time"
 or a time with a monotonic anchor, derive hour/minute/second/weekday/day/
 month and the formatted texts from `dateNames`; `dateNames` for de, en, fr,
 it. `lib/clock-time/vectors.json` with the cases.
 **Acceptance criteria:**
-- [ ] Valid, fractional, `Z`, negative-offset strings give the right local fields; no offset and garbage are dropped
-- [ ] Running on from an anchor gives the right fields after 1 s, 1 min, a day turn, 50 days
-- [ ] `dateNames` for the four languages, Sunday first, short and long
+- [x] Valid, fractional, `Z`, negative-offset strings give the right local fields; no offset and garbage are dropped
+- [x] Running on from an anchor gives the right fields after 1 s, 1 min, a day turn, 50 days
+- [x] `dateNames` for the four languages, Sunday first, short and long
 **Verification:** new `e2e/clock-time.spec.ts` over the vectors (as `e2e/instrument-core.spec.ts` does), `npm run typecheck`
 **Dependencies:** none
 **Files:** `lib/clock-time.ts`, `lib/clock-time/vectors.json`, `e2e/clock-time.spec.ts`
