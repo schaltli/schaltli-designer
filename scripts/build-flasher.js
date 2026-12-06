@@ -69,7 +69,7 @@ fs.rmSync(outDir, { recursive: true, force: true })
 fs.mkdirSync(path.join(outDir, "images"), { recursive: true })
 
 // --- the page -------------------------------------------------------------
-for (const file of ["index.html", "app.mjs", "boards.mjs"]) {
+for (const file of ["index.html", "app.mjs", "boards.mjs", "restart.mjs"]) {
   fs.copyFileSync(path.join(ROOT, "flasher", file), path.join(outDir, file))
 }
 // The byte layout, shared with the release tool that merged these images.

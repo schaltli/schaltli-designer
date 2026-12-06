@@ -26,6 +26,8 @@ Danach zeigt das Board seine Einstellungen, oben <span class="ui fw">Schaltli is
 
 <span class="ui fw">Erase the whole chip first.</span> löscht vor dem Schreiben alles auf dem Board, auch gespeicherte WLAN- und MQTT-Einstellungen. Ohne das Häkchen bleiben diese Einstellungen erhalten, und ein schon eingerichtetes Board ist nach dem Flashen gleich wieder im Netz. Setz das Häkchen, wenn das Board vorher mit einer anderen Software lief oder wenn ein Flashen nicht klappt.
 
+Bleibt das Display nach dem Flashen dunkel, zieh das Kabel ab und steck es wieder ein. Bleibt es auch dann dunkel, hast du vielleicht das falsche Board gewählt; mit der richtigen Wahl neu flashen behebt das.
+
 Antwortet das Board nicht, halte beim Verbinden die BOOT-Taste des Boards gedrückt. Beim Knob ist das nicht nötig; dort hilft es, den USB-C-Stecker umgedreht einzustecken.
 
 Meldet der Flasher, das Board sei ein anderer Chip als ein ESP32-S3, steckt das Kabel vermutlich im falschen Gerät oder, beim Knob, falsch herum.

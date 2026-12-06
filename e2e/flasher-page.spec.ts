@@ -6,6 +6,7 @@ import os from "os"
 import path from "path"
 import { spawnSync } from "child_process"
 import { mergeFactoryImage } from "../lib/factory-image.mjs"
+import { restartBoard } from "../flasher/restart.mjs"
 import { appImage, factoryParts } from "./factory-fixtures"
 
 // The flasher page, built the way the Pages workflow builds it and served the
@@ -118,6 +119,25 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await site.close()
   fs.rmSync(path.join(stand.dist, ".."), { recursive: true, force: true })
+})
+
+// The restart after writing, on a stand-in for the serial port. esptool-js's
+// own "hard_reset" only set RTS false, never true, so a 4.3B stayed in download
+// mode with a dark screen until it was unplugged (2026-12-06). The reset is RTS
+// true, then false, with DTR false all along: DTR held through the reset puts
+// the chip straight back into download mode.
+test("the board is restarted with an RTS pulse, DTR held off", async () => {
+  const lines = { rts: false, dtr: true }
+  const seen: string[] = []
+  const transport = {
+    async setRTS(on: boolean) { lines.rts = on; seen.push(`RTS ${on} DTR ${lines.dtr}`) },
+    async setDTR(on: boolean) { lines.dtr = on; seen.push(`DTR ${on}`) },
+  }
+  const pauses: number[] = []
+  await restartBoard(transport, async (ms) => { pauses.push(ms) })
+  expect(seen).toEqual(["DTR false", "RTS true DTR false", "RTS false DTR false"])
+  expect(pauses[0]).toBeGreaterThanOrEqual(100)
+  expect(lines).toEqual({ rts: false, dtr: false })
 })
 
 test.describe("flasher page", () => {

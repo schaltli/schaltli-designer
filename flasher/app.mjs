@@ -8,6 +8,7 @@
 
 import { BOARDS, boardFor } from "./boards.mjs"
 import { APP_OFFSET, refuseChip, sha256Hex, verifyFactoryImage } from "./factory-image.mjs"
+import { restartBoard } from "./restart.mjs"
 
 const $ = (testid) => document.querySelector(`[data-testid="${testid}"]`)
 
@@ -213,13 +214,14 @@ async function flash() {
     bar.value = 100
 
     say("Restarting the board…")
-    await loader.after("hard_reset")
+    // Not loader.after("hard_reset"): it never pulses RTS (restart.mjs).
+    await restartBoard(transport)
 
     const done = document.createElement("span")
     done.dataset.testid = "done"
     done.textContent = `Written. Now look at the device: it should show ${board.expect}. `
     const next = document.createElement("span")
-    next.textContent = "If the screen stays dark or shows something else, you may have picked the wrong board - flashing the right one fixes it."
+    next.textContent = "If the screen stays dark, unplug the board and plug it back in. If it is still dark or shows something else, you may have picked the wrong board - flashing the right one fixes it."
     const status = $("status")
     status.className = "status good"
     status.textContent = ""

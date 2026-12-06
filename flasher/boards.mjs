@@ -13,7 +13,7 @@ export const BOARDS = [
     id: "waveshare-knob-1v8",
     name: 'Waveshare ESP32-S3 Knob Touch LCD 1.8"',
     hint: "Round screen, 360 × 360, sitting in a ring you can turn.",
-    expect: "a setup screen with a QR code, and a WiFi network of its own the QR code leads to",
+    expect: "its settings, with «Schaltli is running» at the top",
     // Hard-won: the board has one USB-C socket, and whether the flasher can
     // connect depends on which way round the plug goes in.
     note: "This board has a single USB-C port. If it will not connect, unplug the cable, turn the plug over and plug it back in.",
@@ -22,13 +22,13 @@ export const BOARDS = [
     id: "waveshare-touch-lcd-4v3b",
     name: "Waveshare ESP32-S3 Touch LCD 4.3B",
     hint: "800 × 480 capacitive touch, screw terminals on the back for 7–36 V.",
-    expect: "a setup screen with a QR code, and a WiFi network of its own the QR code leads to",
+    expect: "its settings, with «Schaltli is running» at the top",
   },
   {
     id: "waveshare-touch-lcd-4",
     name: 'Waveshare ESP32-S3 Touch LCD 4"',
     hint: "Square screen, 480 × 480, screw terminals on the back for 7–36 V. «Rev 4.0» is printed on the back.",
-    expect: "a setup screen with a QR code, and a WiFi network of its own the QR code leads to",
+    expect: "its settings, with «Schaltli is running» at the top",
     // The V3 of the same name has another IO expander (a TCA9554) where the
     // panel's power and reset come from, and this firmware stops at boot on
     // it with a black screen (schaltli-firmware, waveshare4/BoardProfile.h).
@@ -38,7 +38,7 @@ export const BOARDS = [
     id: "waveshare-touch-lcd-7",
     name: 'Waveshare ESP32-S3 Touch LCD 7"',
     hint: "800 × 480 capacitive touch, two USB-C sockets marked UART and USB. Not the 7B (1024 × 600).",
-    expect: "a setup screen with a QR code, and a WiFi network of its own the QR code leads to",
+    expect: "its settings, with «Schaltli is running» at the top",
     // Not on the bench: tested by forum users on Rev 1.2 (tasks/waveshare-7-plan.md).
     // Images before this board had its own firmware switched the USB socket
     // off (USB_SEL), and the UART socket works either way.
@@ -48,7 +48,7 @@ export const BOARDS = [
     id: "lilygo-t-encoder-pro",
     name: "LilyGO T-Encoder Pro",
     hint: "Round 1.2\" AMOLED, 390 × 390, in a ring you can turn and press.",
-    expect: "a setup screen with a QR code, and a WiFi network of its own the QR code leads to",
+    expect: "its settings, with «Schaltli is running» at the top",
     // Only the bench revision, SH8601 panel and CHSC5816 touch; LilyGO's
     // newer one (CO5300, CST816) stays dark (tasks/lilygo-t-encoder-pro-plan.md,
     // decision 5). GPIO 0, the boot strap, is the ring's push key.
@@ -58,11 +58,11 @@ export const BOARDS = [
     id: "m5stack-papers3",
     name: "M5Stack PaperS3",
     hint: '4.7" e-paper, 960 × 540.',
-    expect: "a setup screen with a QR code - e-paper takes a second or two to draw it, so give it that",
+    expect: "its settings, with «Schaltli is running» at the top - e-paper takes a second or two to draw them, so give it that",
   },
 ]
 
 /** @param {string} id */
 export function boardFor(id) {
-  return BOARDS.find((b) => b.id === id) || { id, name: id, hint: "", expect: "a setup screen" }
+  return BOARDS.find((b) => b.id === id) || { id, name: id, hint: "", expect: "its settings, with «Schaltli is running» at the top" }
 }
