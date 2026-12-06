@@ -2162,19 +2162,30 @@ change** and every topic above stays under it.
 same name takes them over:
 
 - `schaltli/cmnd/device/<name>` - not retained, plain text: `restart`,
-  `display-on`, `display-off`, `dim <0-100>`. Anything else is logged and
-  ignored.
+  `display-on`, `display-off`, `dim <0-100>`, `idle`. Anything else is
+  logged and ignored.
 - `schaltli/cmnd/device/all` - the same for every device, except `restart`,
   which is ignored there.
 - `schaltli/state/device/<name>/display` - **retained, published by the
-  device itself**: `on`, `off` or `dim <n>` (lit at n percent, n < 100), on
-  every change whatever caused it and on every connect. **The one exception**
+  device itself**: `on`, `off`, `dim <n>` (lit at n percent, n < 100) or
+  `idle` (its night screen shown, whatever its brightness), on every change
+  whatever caused it and on every connect. **The one exception**
   to «only the integration publishes under `state`» (Shared state and
   command topics above).
-- `display-off` is what the display timeout does; a touch wakes and is
-  swallowed. `display-on` wakes as a touch does. `dim n` holds until a
-  restart, a wake comes back at n; `dim 0` is `display-off` and keeps the
-  last level.
+- `display-off` makes the display dark, from its night screen too; a touch
+  wakes and is swallowed. `display-on` wakes as a touch does. `dim n` holds
+  until a restart, a wake comes back at n; `dim 0` is `display-off` and
+  keeps the last level. On the night screen `dim n` holds only until the
+  wake.
+- **The night screen** (docs/2026-12-06-night-screen.md, `idle`
+  2026-12-06): after «Idle after» untouched a device does «Then» - dark, or
+  a screen of the project lit at «Idle brightness» (full on a device
+  without `dimming`). `idle` does it at once. The first touch there only
+  wakes, to «On wake» or the screen shown before («Last screen»); MQTT
+  values do not wake it. «Wake mode» applies only where the light was off.
+  A device boots on «On wake» if set, else the first screen of the main
+  row (§2.10). An AMOLED device shows a moving «Screen saver» after 24 h
+  untouched with the panel lit, and still says `on`.
 - **Retained commands never run.** PubSubClient cannot tell a callback that a
   message was retained, so a board publishes an empty retained message to
   `schaltli/cmnd/device/<name>`, `schaltli/cmnd/device/all` and its
@@ -2187,7 +2198,8 @@ same name takes them over:
 - **Declare** `"device-commands"` once the device takes these, and
   `"dimming"` if it lights at levels between off and full. One without
   `dimming` lights at full for any `dim n > 0`. A device with no light (the
-  PaperS3) takes `restart` only and publishes no display state.
+  PaperS3) takes `restart`, `idle` and `display-on` (a wake from its night
+  screen), and says `on` or `idle`, never `off`.
 
 ### The clock: `schaltli/clock` (`clock`, 2026-12-06)
 
@@ -2601,7 +2613,8 @@ app may not open 80 (schaltli-android `test/AppTestInterface.kt`):
 bar, no notification banner), `POST /api/tap` (`x`, `y`), `POST /api/swipe`
 (`x1`, `y1`, `x2`, `y2`, `ms`), `GET /api/debug` (id, version, size,
 density, awake, broker, window brightness), `POST /api/restart`, `POST
-/api/device-settings` (`displayOffSeconds`) and `POST /api/mqtt`. Since
+/api/device-settings` (`displayOffSeconds`; since 2026-12-06 also
+`idleScreenId` «On wake», `nightScreenId` «Then», `idleBrightness`) and `POST /api/mqtt`. Since
 2026-10-14 the Android HIL drives the phone through it; adb only installs.
 `"{ip}"` in any URL is a placeholder the orchestrator substitutes with the
 real device address. The e-paper reference exposes all of this at

@@ -39,7 +39,7 @@ Die Icons wählst du im Designer in den Eigenschaften jedes Screens. Ein eigenes
 
 ## Display und Energie
 
-Nach 15 Sekunden ohne Berührung und ohne Drehen geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt und welcher Screen danach kommt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein. Werte, die über MQTT ankommen, halten das Display nicht wach.
+Nach 15 Sekunden ohne Berührung und ohne Drehen geht das Display aus. Die erste Berührung weckt es nur, sie schaltet nichts. Wie lange es an bleibt und welcher Screen danach kommt, stellst du in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ein. Statt dunkel zu werden, kann es auch einen [Nachtscreen](/geraete/einrichten#nachtscreen) zeigen. Werte, die über MQTT ankommen, halten das Display nicht wach.
 
 ## Die Einstellungen öffnen
 

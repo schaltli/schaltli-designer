@@ -56,13 +56,14 @@ Jedes Gerät hört auf Befehle an seinen [Namen](/geraete/einrichten#name). So s
 |---|---|
 | `schaltli/cmnd/device/<Name>` | ein Befehl an dieses Gerät, bleibt nicht liegen |
 | `schaltli/cmnd/device/all` | derselbe Befehl an alle Geräte, ausser `restart` |
-| `schaltli/state/device/<Name>/display` | was das Display gerade tut: `on`, `off` oder `dim 30`. Bleibt liegen, das Gerät meldet es selbst. |
+| `schaltli/state/device/<Name>/display` | was das Display gerade tut: `on`, `off`, `dim 30` oder `idle` (es zeigt seinen [Nachtscreen](/geraete/einrichten#nachtscreen)). Bleibt liegen, das Gerät meldet es selbst. |
 
 Die Befehle sind einfacher Text:
 
-- `display-off`: Das Display geht aus wie nach der eingestellten Zeit ohne Berührung. Eine Berührung weckt es wieder.
-- `display-on`: Das Display geht an wie bei einer Berührung. Danach gilt wieder <span class="ui fw">Display off after</span>.
-- `dim 30`: Helligkeit 30 Prozent, erlaubt sind 0 bis 100. Sie bleibt, bis das Gerät neu startet, auch wenn das Display zwischendurch ausgeht. `dim 0` schaltet aus und behält die letzte Helligkeit, `dim 100` ist volle Helligkeit.
+- `display-off`: Das Display wird dunkel, auch vom Nachtscreen aus. Eine Berührung weckt es wieder.
+- `display-on`: Das Display geht an wie bei einer Berührung. Danach gilt wieder <span class="ui fw">Idle after</span>.
+- `idle`: Das Gerät tut sofort, was sonst nach <span class="ui fw">Idle after</span> kommt: Es zeigt seinen Nachtscreen oder wird dunkel, je nach <span class="ui fw">Then</span>.
+- `dim 30`: Helligkeit 30 Prozent, erlaubt sind 0 bis 100. Sie bleibt, bis das Gerät neu startet, auch wenn das Display zwischendurch ausgeht. `dim 0` schaltet aus und behält die letzte Helligkeit, `dim 100` ist volle Helligkeit. Auf dem Nachtscreen gilt `dim` nur bis zum Aufwecken.
 - `restart`: Das Gerät startet neu, die Android-App startet sich neu.
 
 Nachts alle Displays aus, morgens wieder an:
@@ -72,7 +73,13 @@ mosquitto_pub -h localhost -t schaltli/cmnd/device/all -m display-off
 mosquitto_pub -h localhost -t schaltli/cmnd/device/all -m display-on
 ```
 
-Dimmen können das 4", der Knob, der T-Encoder Pro und die Android-App. Das 4.3B und das 7" kennen nur an und aus, ihr Hintergrundlicht hängt an einer Schaltleitung: Bei `dim` mit mehr als 0 leuchten sie voll und melden `on`. Der PaperS3 hat kein Licht und behält sein Bild ohne Strom. Er nimmt nur `restart` an und meldet keinen Zustand.
+Oder um 22 Uhr alle auf ihren Nachtscreen; wer keinen hat, wird dunkel:
+
+```bash
+mosquitto_pub -h localhost -t schaltli/cmnd/device/all -m idle
+```
+
+Dimmen können das 4", der Knob, der T-Encoder Pro und die Android-App. Das 4.3B und das 7" kennen nur an und aus, ihr Hintergrundlicht hängt an einer Schaltleitung: Bei `dim` mit mehr als 0 leuchten sie voll und melden `on`. Der PaperS3 hat kein Licht und behält sein Bild ohne Strom. Er nimmt `restart`, `idle` und `display-on` an und meldet `on` oder `idle`, nie `off`.
 
 Benennst du ein Gerät um, hört es nur noch auf das neue Topic, und sein Zustand steht unter dem neuen Namen. Befehle, die auf dem Broker liegen geblieben sind («retained»), führt kein Gerät aus. Sonst würde ein liegengebliebenes `restart` es nach jedem Start wieder neu starten. Die Einstellungs-PIN schützt die Befehle nicht: Wer auf den Broker schreiben darf, kann ohnehin ein Projekt übertragen.
 

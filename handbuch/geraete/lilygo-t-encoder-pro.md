@@ -36,7 +36,7 @@ Wie beim Knob: Du wischst zu den Nachbarn eines Screens, nach links und rechts d
 
 Nach 15 Sekunden ohne Berührung, Drehen oder Drücken geht das Display aus. Die erste Raste oder der erste Druck weckt es nur, ausgelöst wird dabei nichts.
 
-Ein AMOLED leuchtet Pixel für Pixel selbst, eine Hintergrundbeleuchtung hat es nicht. Ausgeschaltet ist es ganz schwarz. Steht derselbe Screen über Monate stundenlang an, können sich helle Flächen mit der Zeit einbrennen. Lass das Display deshalb ausgehen: <span class="ui fw">Never</span> unter <span class="ui fw">Display off after</span> in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ist beim T-Encoder Pro keine gute Wahl.
+Ein AMOLED leuchtet Pixel für Pixel selbst, eine Hintergrundbeleuchtung hat es nicht. Ausgeschaltet ist es ganz schwarz. Steht derselbe Screen über Monate stundenlang an, können sich helle Flächen mit der Zeit einbrennen. Lass das Display deshalb ausgehen: <span class="ui fw">Never</span> unter <span class="ui fw">Idle after</span> in den [Einstellungen des Geräts](/geraete/einrichten#geraet) ist beim T-Encoder Pro keine gute Wahl. Zum Schutz zeigt er nach 24 Stunden ohne Berührung bei leuchtendem Display stattdessen Schwarz mit einem kleinen, wandernden <span class="ui fw">Screen saver</span> / <span class="ui fw">touch to wake</span>, auch auf einem [Nachtscreen](/geraete/einrichten#nachtscreen). Eine Berührung weckt ihn.
 
 ## Die Einstellungen öffnen
 

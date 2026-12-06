@@ -105,7 +105,9 @@ Manche Handys zeigen auch ohne PIN noch einen Sperrbildschirm, den man nach oben
 
 Nach einer Weile ohne Berührung wird das Display schwarz und so dunkel wie möglich. Die nächste Berührung weckt es wieder und tut sonst nichts: Wer nachts nach dem dunklen Handy greift, schaltet damit nicht versehentlich das Licht. So halten es auch die Boards.
 
-Wie lange es dauert, stellst du in den Einstellungen der App unter <span class="ui fw">Display</span> › <span class="ui fw">Display off after</span> ein. Voreingestellt sind 60 Sekunden, <span class="ui fw">Never</span> lässt das Display immer an. Unter <span class="ui fw">Start screen</span> wählst du den Screen, zu dem die App beim Dunkelwerden zurückgeht. Werte, die über MQTT ankommen, zählen nicht als Berührung. Das geht ab Version 0.4.0 der App.
+Wie lange es dauert, stellst du in den Einstellungen der App unter <span class="ui fw">Display</span> › <span class="ui fw">Idle after</span> ein. Voreingestellt sind 60 Sekunden, <span class="ui fw">Never</span> lässt das Display immer an. Werte, die über MQTT ankommen, zählen nicht als Berührung.
+
+Statt schwarz zu werden, kann die App einen [Nachtscreen](/geraete/einrichten#nachtscreen) zeigen: Wähl bei <span class="ui fw">Then</span> einen Screen des Projekts und bei <span class="ui fw">Idle brightness</span>, wie hell er leuchtet. Bei <span class="ui fw">On wake</span> legst du fest, welcher Screen nach dem Aufwecken kommt und mit welchem die App startet; <span class="ui fw">Last screen</span> führt zurück, wo du warst. Die Zeilen bedeuten dasselbe wie auf den Boards, siehe [Display](/geraete/einrichten#geraet).
 
 Ganz aus schaltet die App das Display dabei nicht. Ein ausgeschaltetes Display bemerkt keine Berührung, dann wäre nur noch die Power-Taste ein Weg zurück. Sie schaltet aber die Beleuchtung so weit ab, wie das Gerät es zulässt. Auf Handys mit OLED-Display ist Schwarz praktisch aus, und es brennt sich nichts ein. Ein Tablet mit LCD wurde bis Version 0.7.0 im Dunkeln nur grau; ab 0.8.0 geht auch dort die Beleuchtung aus, soweit das Gerät es erlaubt.
 

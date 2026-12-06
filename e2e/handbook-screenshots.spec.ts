@@ -1297,3 +1297,33 @@ test.describe("handbook: the clock's ten styles", () => {
     expect(fs.statSync(path.join(dir, "uhr-stile.png")).size).toBeGreaterThan(20_000)
   })
 })
+
+// The night screen's picture (handbuch/geraete/einrichten.md, «Nachtscreen»,
+// docs/2026-12-06-night-screen.md): a hidden screen of a 4" with a Clock in
+// the style VFD and its date, black around it, as the device draws it at
+// night.
+test.describe("handbook: a night screen", () => {
+  test("nachtscreen", async ({ page }, testInfo) => {
+    test.setTimeout(120_000)
+    const dir = shotsDir(testInfo)
+    const project = {
+      name: "night", screenWidth: 480, screenHeight: 480,
+      settings: { colorDepth: "16bit", dateLanguage: "de" }, fonts: [], assets: [], topics: [],
+      screens: [{
+        id: "nacht", name: "Nacht", hidden: true, backgroundColor: "#000000",
+        objects: [{
+          id: "uhr", type: "clock", zIndex: 1, x: 40, y: 140, width: 400, height: 200,
+          properties: { style: "vfd", showDate: true, showSeconds: false, datePosition: "below", dateFormat: "medium", color: "#ffb000", textAlign: "center", fontSize: 24 },
+        }],
+      }],
+    }
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true, undefined, { timeout: 90_000 })
+    const url: string = await page.evaluate(
+      (p) => (window as any).__renderScreenForTest({ project: p, screenIndex: 0, topicOverrides: {}, clock: "2026-12-06T02:41:00+01:00" }),
+      project,
+    )
+    fs.writeFileSync(path.join(dir, "nachtscreen.png"), Buffer.from(url.replace(/^data:image\/png;base64,/, ""), "base64"))
+    expect(fs.statSync(path.join(dir, "nachtscreen.png")).size).toBeGreaterThan(3_000)
+  })
+})

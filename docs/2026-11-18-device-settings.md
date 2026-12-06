@@ -56,8 +56,11 @@ added on 2026-11-27, 14 and 15 the same day.
        and port; under «More» user and password. No TLS (2026-11-27): a
        board has no TLS client, and offering mqtts:// that then talks in
        the clear is what #70 took out of the old setup page.
-     - **Display:** display off after, start screen (from the project's
-       screens), keyboard layout. On the RGB boards (4", 4.3B, 7") also
+     - **Display:** «Idle after», «Then» («Display off» or a screen of
+       the project, the night screen), «Idle brightness» (on a device
+       that dims, with «Then» a screen), «On wake» («Last screen» or a
+       screen; it replaced the start screen and keeps its key), keyboard
+       layout - docs/2026-12-06-night-screen.md. On the RGB boards (4", 4.3B, 7") also
        «Wake mode» - Normal, Panel restart (the RGB output restarted after
        waking), Keep backlight (black on a lit panel, the panel never
        switched off), System restart (waking restarts the board, live

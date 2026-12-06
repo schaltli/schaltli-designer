@@ -14,14 +14,14 @@ Firmware: DeviceSettings `idleShowId` (NVS `idleShowId`), `idleBrightness`
 «Then», «Idle brightness», «On wake» with visibility rules and fallbacks
 (test/test_device_ui); `/api/device-settings` and the web form
 (DeviceSettingsHTML.h) with the same labels.
-- [ ] Native tests for rows, cycles, visibility, missing screens
-- [ ] All envs build
+- [x] Native tests for rows, cycles, visibility, missing screens
+- [x] All envs build
 
 ### N2: The idle state machine
 Firmware: a plain `IdleState` class (awake, night, saver, dark; wake
 target; wake mode only from dark; 24 h saver for AMOLED) with a native
 test; no board wiring yet.
-- [ ] Native test covers every transition of the spec's state machine
+- [x] Native test covers every transition of the spec's state machine
 
 ## Phase 2: boards
 
@@ -30,18 +30,18 @@ Wire IdleState into src/boards/rgbpanel/main.cpp: night screen at idle
 brightness (full on 4.3B/7"), first touch swallowed then «On wake»,
 «Last screen», boot on «On wake» else main row start, wake mode only from
 dark; DeviceNameService state `idle`, command `idle` (DeviceCommands).
-- [ ] HIL hil/night-screen.js on 4.3B and 4": night screen, `idle`, touch,
+- [x] HIL hil/night-screen.js on 4.3B and 4": night screen, `idle`, touch,
       fallback, boot
 
 ### N4: knob and T-Encoder Pro
-Same in src/main.cpp; T-Encoder screen saver «Screen saver · touch to
+Same in src/main.cpp; T-Encoder screen saver «Screen saver» / «touch to
 wake», moving every minute; `?set=saver=<s>` to shorten it for the HIL.
-- [ ] HIL night-screen.js on knob and T-Encoder, saver on the T-Encoder
+- [x] HIL night-screen.js on knob and T-Encoder, saver on the T-Encoder
 
 ### N5: PaperS3
 Rows «Idle after», «Then», «On wake»; «Display off» leaves the picture;
 never `off`.
-- [ ] HIL night-screen.js on the PaperS3
+- [x] HIL night-screen.js on the PaperS3
 
 ### Checkpoint: boards
 - [ ] `npm run test:quick` green on what this touches
@@ -52,7 +52,7 @@ never `off`.
 ScreenSleep/MainActivity: night screen at idle brightness, state `idle`,
 command `idle`, «Last screen», boot on «On wake»; DeviceSettingsPages
 rows; DataStore keys.
-- [ ] hil/android night-screen check passes on the phone
+- [x] hil/android night-screen check passes on the phone
 
 ### N7: Contract and handbook
 docs/device-contract.md, docs/2026-11-18-device-settings.md;
@@ -60,7 +60,7 @@ handbuch geraete/einrichten.md (rows, section «Nachtscreen»), android.md,
 knob.md, waveshare-4.md, waveshare-4-3b.md, waveshare-7.md,
 lilygo-t-encoder-pro.md, papers3.md, betrieb/mqtt.md; picture of a night
 screen from e2e/handbook-screenshots.spec.ts; humanizer pass.
-- [ ] handbook-labels spec and handbook build pass
+- [x] handbook-labels spec and handbook build pass
 
 ### Checkpoint: done
 - [ ] `npm run test:quick` green, HIL night-screen on all five boards and
