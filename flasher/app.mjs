@@ -7,7 +7,7 @@
 // has to render, explain itself and be testable without it.
 
 import { BOARDS, boardFor } from "./boards.mjs"
-import { APP_OFFSET, refuseChip, sha256Hex, verifyFactoryImage } from "./factory-image.mjs"
+import { APP_OFFSET, refuseChip, sha256Hex, verifyFactoryImage, writeRegions } from "./factory-image.mjs"
 import { restartBoard } from "./restart.mjs"
 
 const $ = (testid) => document.querySelector(`[data-testid="${testid}"]`)
@@ -196,18 +196,22 @@ async function flash() {
       log("chip erased")
     }
 
+    const regions = writeRegions(image)
     bar.hidden = false
     bar.value = 0
     say(`Writing ${board.name}…`)
     await loader.writeFlash({
-      fileArray: [{ data: image, address: 0x0 }],
+      // Around the settings partition, so WiFi and broker stay (writeRegions).
+      fileArray: regions,
       flashMode: "keep",
       flashFreq: "keep",
       flashSize: "keep",
       eraseAll: false,
       compress: true,
-      reportProgress: (_index, written, total) => {
-        bar.value = Math.round((written / total) * 100)
+      reportProgress: (index, written, total) => {
+        // Per piece from esptool-js; one bar over both.
+        const before = regions.slice(0, index).reduce((n, r) => n + r.data.length, 0)
+        bar.value = Math.round(((before + (written / total) * regions[index].data.length) / image.length) * 100)
         say(`Writing ${board.name}… ${bar.value}%`)
       },
     })

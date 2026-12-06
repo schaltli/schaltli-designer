@@ -5,7 +5,7 @@ import http from "http"
 import os from "os"
 import path from "path"
 import { spawnSync } from "child_process"
-import { mergeFactoryImage } from "../lib/factory-image.mjs"
+import { mergeFactoryImage, writeRegions, NVS_RANGE } from "../lib/factory-image.mjs"
 import { restartBoard } from "../flasher/restart.mjs"
 import { appImage, factoryParts } from "./factory-fixtures"
 
@@ -138,6 +138,26 @@ test("the board is restarted with an RTS pulse, DTR held off", async () => {
   expect(seen).toEqual(["DTR false", "RTS true DTR false", "RTS false DTR false"])
   expect(pauses[0]).toBeGreaterThanOrEqual(100)
   expect(lines).toEqual({ rts: false, dtr: false })
+})
+
+// What is written: everything but the settings partition. One piece at 0x0
+// wrote padding over it and wiped WiFi and broker on every board flashed
+// without «Erase the whole chip» (2026-12-06).
+test("writing leaves the settings partition alone", async () => {
+  const image = mergeFactoryImage(factoryParts())
+  const regions = writeRegions(image)
+  expect(regions.map((r) => [r.address, r.data.length])).toEqual([
+    [0, NVS_RANGE.offset],
+    [NVS_RANGE.end, image.length - NVS_RANGE.end],
+  ])
+  expect(NVS_RANGE).toEqual({ offset: 0x9000, end: 0xe000 })
+  // Together, every byte of the image outside that range, unchanged.
+  expect(Buffer.from(regions[0].data).equals(Buffer.from(image.subarray(0, NVS_RANGE.offset)))).toBe(true)
+  expect(Buffer.from(regions[1].data).equals(Buffer.from(image.subarray(NVS_RANGE.end)))).toBe(true)
+  // An image with something there is refused rather than written in part.
+  const odd = image.slice()
+  odd[NVS_RANGE.offset + 10] = 0
+  expect(() => writeRegions(odd)).toThrow(/settings partition/)
 })
 
 test.describe("flasher page", () => {

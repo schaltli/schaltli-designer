@@ -78,7 +78,9 @@ system generation rather than a tag number. Releases without a factory image
 are skipped, so the list starts at one entry and fills up.
 
 **7. Erasing is a checkbox, off by default.** Writing without erasing leaves
-NVS alone, so a device that already had Schaltli keeps its WiFi and MQTT
+NVS alone - the flasher writes the image in two pieces, around NVS at
+0x9000-0xe000 (`writeRegions`); until 2026-12-06 it wrote one piece at 0x0
+and its padding wiped NVS after all - so a device that already had Schaltli keeps its WiFi and MQTT
 credentials and is back on the broker the moment it boots; on a brand-new
 chip it makes no difference, nothing is there. The OTA selector at 0xe000 is
 part of the image and so is always reset, and a broken filesystem heals
