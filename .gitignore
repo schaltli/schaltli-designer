@@ -83,3 +83,4 @@ next-env.d.ts
 /hil/test-all-logs/
 /hil/placeholder-redraw-report/
 /hil/live-value-redraw-report/
+/hil/clock-draw-report/

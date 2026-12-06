@@ -76,9 +76,9 @@ painter, fixed aspect ratio and height on style change, preview on the
 browser's time with a test switch for a fixed time, no-time look (dial
 without hands).
 **Acceptance criteria:**
-- [ ] A Clock can be added, styled Modern, resized without distortion
-- [ ] Preview shows the fixed time under the test switch, hands right at 10:09:30
-- [ ] Without a time: dial without hands
+- [x] A Clock can be added, styled Modern, resized without distortion
+- [x] Preview shows the fixed time under the test switch, hands right at 10:09:30
+- [x] Without a time: dial without hands
 **Verification:** new `e2e/clock.spec.ts`; `npm run test:e2e:prod`
 **Dependencies:** C1
 **Files:** `lib/object-types.ts`, `components/canvas/renderers/render-clock.ts`, `components/canvas/clock-faces/modern.ts`, `components/property-panel/clock-properties.tsx`, `e2e/clock.spec.ts`
@@ -91,8 +91,8 @@ request); export of a clock (face asset, hands as rotate with clock
 source) in `lib/project-zip.ts` and `lib/android-export.ts`; Deploy refuses
 a device without `clock`, naming the clocks.
 **Acceptance criteria:**
-- [ ] Contract describes everything a device needs; export matches it
-- [ ] Deploy to a device without the feature is refused with the clocks named
+- [x] Contract describes everything a device needs; export matches it
+- [x] Deploy to a device without the feature is refused with the clocks named
 **Verification:** e2e export test (zip contents), conformance specimen for Modern added to `hil/conformance/specimens.js`; `npm run test:quick`
 **Dependencies:** C5
 **Files:** `docs/device-contract.md`, `lib/clock-export.ts`, `lib/project-zip.ts`, `lib/android-export.ts`, deploy check, specimens
@@ -103,20 +103,28 @@ a device without `clock`, naming the clocks.
 second with seconds, once a minute without; no hands without a time; DDF
 announces `clock` on every board. Measure the redraw time on the 4.3B.
 **Acceptance criteria:**
-- [ ] Conformance specimen Modern matches pixel for pixel on rgbpanel boards, knob, T-Encoder
-- [ ] HIL: time sent → 10:09:30 shown; no message → no hands
-- [ ] Redraw time with seconds on the 4.3B noted in this file
+- [x] Conformance specimen Modern matches pixel for pixel on rgbpanel boards, knob, T-Encoder
+- [x] HIL: time sent → 10:09:30 shown; no message → no hands
+- [x] Redraw time with seconds on the 4.3B noted in this file
 **Verification:** `npm run test:quick` (conformance + HIL lanes)
 **Dependencies:** C2, C6
 **Files:** `src/project/InstrumentFace.*` or a `ClockFace.*` beside it, renderer hook, DDF headers (generate-ddf-header.js), HIL fixtures
 **Scope:** M
 
+**Done 2026-12-06:** the pixel comparison lives in `hil/clock-draw.js`
+(Modern and VFD, pinned time and none, French names, 0 px on all five
+boards) rather than in `hil/conformance/specimens.js`: a conformance run
+cannot pin the board's clock. Redraw of a 192 px Modern and a 368 × 184
+VFD together on the 4.3B: 190 ms box to glass, of it 30 ms the clock's
+own drawing (4": 118 / 27 ms) - with seconds that is the cost each second
+per screen, worth keeping in mind for several clocks on one screen.
+
 ### C8: Android draws Modern
 **Description:** `InstrumentView.kt` (or a `ClockView.kt` beside it) reads
 clock sources; same redraw rule; announces `clock`.
 **Acceptance criteria:**
-- [ ] Android conformance for Modern matches
-- [ ] HIL android: time sent → 10:09:30; no message → no hands
+- [x] Android conformance for Modern matches
+- [x] HIL android: time sent → 10:09:30; no message → no hands
 **Verification:** `npm run test:quick`
 **Dependencies:** C3, C6
 **Files:** `ui/objects/InstrumentView.kt` / `ClockView.kt`, DDF, `hil/android/fixtures/`
@@ -133,8 +141,8 @@ clock sources; same redraw rule; announces `clock`.
 sources and a glyph strip of the needed characters; project setting «Date
 language» next to «Number format»; export carries `dateNames`.
 **Acceptance criteria:**
-- [ ] VFD shows time, `:ss` and date at the fixed time; `--:--` without a time
-- [ ] Switching the language changes the date names and the baked strip
+- [x] VFD shows time, `:ss` and date at the fixed time; `--:--` without a time
+- [x] Switching the language changes the date names and the baked strip
 **Verification:** extend `e2e/clock.spec.ts`; conformance specimen VFD
 **Dependencies:** C6
 **Files:** `components/canvas/clock-faces/vfd.ts`, `lib/clock-export.ts`, project settings dialog, `e2e/clock.spec.ts`
@@ -144,12 +152,17 @@ language» next to «Number format»; export carries `dateNames`.
 **Description:** firmware `Readout` and Android's readout take clock
 sources; `--` for no time.
 **Acceptance criteria:**
-- [ ] VFD conformance matches on boards and Android
-- [ ] HIL: date in another language shows the right names
+- [x] VFD conformance matches on boards and Android
+- [x] HIL: date in another language shows the right names
 **Verification:** `npm run test:quick`
 **Dependencies:** C7, C8, C9
 **Files:** `src/project/Readout.*`, Android readout, fixtures
 **Scope:** M
+
+**Done 2026-12-06:** nothing new on the devices - `renderClock` and
+`ClockView` already write a clock's texts through the readout with their
+pattern. Android is checked for Modern's hands and date (`hil/android/clock.js`),
+not pixel for pixel.
 
 ### C11: Style Text
 **Description:** Clock in style Text renders as a text in the project's

@@ -1077,6 +1077,27 @@ async function main() {
   for (const [name, device] of [["knob", WAVESHARE_DEVICE], ["tenc", TENCODER_DEVICE], ["4v3b", WAVESHARE_4V3B_DEVICE], ["ws4", WAVESHARE_4_DEVICE], ["papers3", PAPERS3_DEVICE]]) {
     step(name, () => exclusively("clock-broker", () => clockSync(name, device)), { quick: true })
   }
+  // A Clock drawn as the designer draws it (tasks/clock-todo.md C7): the
+  // board's time pinned, the same time in test-render, 0 px apart; and with no
+  // time. Pinned on the board itself, so no lane waits for another.
+  const clockDraw = async (name, device) => {
+    console.log(`
+=== ${name} clock drawn (device: ${device}) ===`)
+    const exitCode = await run("node", ["hil/clock-draw.js", "--device", device], { cwd: REPO_ROOT })
+    summary.push({
+      name: `${name}-clock-draw`,
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${device}, or it does not declare clock`
+          : exitCode === 0
+            ? "Modern and VFD at a pinned time with their date, and without a time, as the designer draws them, 0 px"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }
+  for (const [name, device] of [["knob", WAVESHARE_DEVICE], ["tenc", TENCODER_DEVICE], ["4v3b", WAVESHARE_4V3B_DEVICE], ["ws4", WAVESHARE_4_DEVICE], ["papers3", PAPERS3_DEVICE]]) {
+    step(name, () => clockDraw(name, device), { quick: true })
+  }
   // Two boards at once, so after their lanes.
   afterLanes(() => localTopics("pair", WAVESHARE_DEVICE, WAVESHARE_4V3B_DEVICE))
 
@@ -2276,6 +2297,19 @@ async function main() {
         }
       }
     }
+  }, { quick: true })
+
+  // A Clock in the app (tasks/clock-todo.md C8, hil/android/clock.js): the
+  // app's time pinned, the hands and the date where the designer draws them;
+  // with no time none of them.
+  step("android", async () => {
+    console.log("\n=== android clock (drawn) ===")
+    const exitCode = await run("node", ["hil/android/clock.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-clock",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail: exitCode === 2 ? "no phone with its test interface on, or the app does not declare clock" : exitCode === 0 ? "Modern at a pinned time, hands and date; without a time none" : `exit code ${exitCode} - see output above`,
+    })
   }, { quick: true })
 
   // The Camera in the app, against the fake camera (hil/android/camera.js):
