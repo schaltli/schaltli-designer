@@ -116,13 +116,14 @@ async function main() {
 
     // 4. Display: saved at the tap; no start screen with no project.
     await tapItem("Display")
-    s = await until("the Display page", (x) => x.page === "display" && item(x, "Display off after"))
-    const was = item(s, "Display off after").detail
-    result(!item(s, "Start screen"), "no «Start screen» with no project")
-    await tapItem("Display off after")
-    s = await until("the next choice", (x) => item(x, "Display off after")?.detail !== was)
+    s = await until("the Display page", (x) => x.page === "display" && item(x, "Idle after"))
+    const was = item(s, "Idle after").detail
+    // With no project no screens: «On wake» is «Last screen» (docs/2026-12-06-night-screen.md).
+    result(item(s, "On wake")?.detail === "Last screen", `«On wake» with no project: ${item(s, "On wake")?.detail}`)
+    await tapItem("Idle after")
+    s = await until("the next choice", (x) => item(x, "Idle after")?.detail !== was)
     const saved = (await phone.debug()).displayOffSeconds
-    result(saved !== displayOff, `«Display off after» ${was} -> ${item(s, "Display off after").detail}, saved at the tap (${displayOff} -> ${saved} s)`)
+    result(saved !== displayOff, `«Idle after» ${was} -> ${item(s, "Idle after").detail}, saved at the tap (${displayOff} -> ${saved} s)`)
     await tapItem("Back")
     await until("the main page again", (x) => x.page === "main")
 

@@ -2243,6 +2243,22 @@ async function main() {
     })
   }, { quick: true })
 
+  // The night screen (docs/2026-12-06-night-screen.md, #91).
+  step("android", async () => {
+    console.log("\n=== android night screen ===")
+    const exitCode = await run("node", ["hil/android/night-screen.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-night-screen",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone with its test interface on (node hil/android/test-interface.js on)"
+          : exitCode === 0
+            ? "«Then» a screen at «Idle brightness», idle state and command, the tap only wakes, «Last screen» and «On wake», a missing night screen"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   step("android", async () => {
     console.log("\n=== android device settings from a project ===")
     const exitCode = await run("node", ["hil/android/settings-open.js"], { cwd: REPO_ROOT })
