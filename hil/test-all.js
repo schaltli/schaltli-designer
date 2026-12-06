@@ -701,6 +701,9 @@ async function main() {
     for (const [script, what, extra] of [
       ["hil/device-name.js", "the name: rules, hostname, another device, typed on the board, hello.project", board.ring ? ["--ring", board.ring] : []],
       ["hil/device-commands.js", "the commands: display, dim, restart, a retained restart, a rename (to all: after the lanes)", []],
+      // docs/2026-12-06-night-screen.md: «Then» a screen, the touch that
+      // only wakes, `idle`, «On wake» at a wake and at boot, a missing screen.
+      ["hil/night-screen.js", "the night screen: idle, idle state, a touch wakes to the last screen, idle and display-off by command, On wake at wake and boot, a missing night screen", []],
     ]) {
       step(board.name, async () => {
         const short = path.basename(script, ".js")
