@@ -47,6 +47,20 @@ function offsetAt(t, tz) {
   return Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.s) / 1000 - Math.floor(t)
 }
 
+/**
+ * The schaltli/clock payload for `t` in the zone: RFC 3339 with the offset
+ * to local time, «2026-12-06T10:09:30+01:00» (docs/2026-12-06-clock.md,
+ * decision 3). Not toISOString(): a device shows local time and has no
+ * zone database.
+ */
+function clockPayload(t, tz) {
+  const p = partsAt(t, tz)
+  const off = offsetAt(t, tz)
+  const two = (n) => String(n).padStart(2, "0")
+  const abs = Math.abs(off)
+  return `${p.y}-${two(p.m)}-${two(p.d)}T${two(p.h)}:${two(p.min)}:${two(p.s)}${off < 0 ? "-" : "+"}${two(Math.floor(abs / 3600))}:${two(Math.floor(abs % 3600 / 60))}`
+}
+
 /** The calendar day `t` falls on in the zone, "YYYY-MM-DD". */
 function dateOf(t, tz) {
   const p = partsAt(t, tz)
@@ -280,6 +294,7 @@ function keptDates(tz, now) {
 }
 
 module.exports = {
+  clockPayload,
   Series,
   RESOLUTIONS,
   HOLD,

@@ -1628,8 +1628,26 @@ function createBridgeLogic() {
     ]
   }
 
+  // schaltli/clock (docs/2026-12-06-clock.md, decision 3): the Pi's local
+  // time as RFC 3339 with its offset, «2026-12-06T10:09:30+01:00». Not
+  // toISOString(), which is UTC: a display shows local time and has no zone
+  // database of its own.
+  function clockPayload(date) {
+    var two = function (n) {
+      return (n < 10 ? "0" : "") + n
+    }
+    var off = -date.getTimezoneOffset()
+    var abs = Math.abs(off)
+    return (
+      date.getFullYear() + "-" + two(date.getMonth() + 1) + "-" + two(date.getDate()) +
+      "T" + two(date.getHours()) + ":" + two(date.getMinutes()) + ":" + two(date.getSeconds()) +
+      (off < 0 ? "-" : "+") + two(Math.floor(abs / 60)) + ":" + two(abs % 60)
+    )
+  }
+
   return {
     clock: clock,
+    clockPayload: clockPayload,
     timeToGo: timeToGo,
     PRODUCER_GLOBALS: PRODUCER_GLOBALS,
     producers: producers,

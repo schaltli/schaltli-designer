@@ -8,12 +8,16 @@
 
 const os = require("os")
 const mqtt = require("mqtt")
-const { Series, RESOLUTIONS, dateOf, dayPayload, recentPayload, dailyPayload, keptDates, midnightOf, nextDate, previousDate } = require("./history")
+const { clockPayload, Series, RESOLUTIONS, dateOf, dayPayload, recentPayload, dailyPayload, keptDates, midnightOf, nextDate, previousDate } = require("./history")
 const store = require("./store")
 
 const PREFIX = "schaltli/history"
 const WANTS = `${PREFIX}/wants/`
 const PRESENCE = `${PREFIX}/recorder`
+// The time for the displays' Clocks (docs/2026-12-06-clock.md): not
+// retained, at start, once a minute and when a display asks.
+const CLOCK = "schaltli/clock"
+const CLOCK_GET = "schaltli/clock/get"
 // recent6: the last 6 hours at 5 minutes, under 2 KB - 48 hours were about
 // 10 KB, past a device's MQTT buffer (tasks/charts-firmware-plan.md decision 1).
 const RECENT6_SPAN = 6 * 3600
@@ -164,7 +168,10 @@ function createRecorder(options) {
       if (!s.wanted && (!dates || dates.size === 0) && s.steps.m15.size === 0 && s.periods.length === 0) series.delete(s.topic)
     }
     // Its clock once a minute: a display without one knows which day is today.
-    if (first || crossed(RESOLUTIONS.m1)) publish(`${PREFIX}/now`, JSON.stringify(nowPayload(now)))
+    if (first || crossed(RESOLUTIONS.m1)) {
+      publish(`${PREFIX}/now`, JSON.stringify(nowPayload(now)))
+      sendClock(now)
+    }
     lastTick = now
   }
 
@@ -178,6 +185,11 @@ function createRecorder(options) {
     dates.unshift(previousDate(dates[0]))
     dates.push(nextDate(dates[dates.length - 1]))
     return { time: Math.floor(now), tz, days: dates.map((date) => ({ date, start: midnightOf(date, tz) })) }
+  }
+
+  // Only the recorder that records: one source per broker from here.
+  function sendClock(now) {
+    if (client && active) client.publish(CLOCK, clockPayload(Math.floor(now), tz), { retain: false, qos: 0 })
   }
 
   function becomeActive() {
@@ -194,6 +206,10 @@ function createRecorder(options) {
 
   function onMessage(topic, buffer) {
     const payload = buffer.toString()
+    if (topic === CLOCK_GET) {
+      sendClock(clock())
+      return
+    }
     if (topic === PRESENCE) {
       if (active) return
       let other = null
@@ -243,7 +259,7 @@ function createRecorder(options) {
         client.on("message", onMessage)
         client.once("error", reject)
         client.on("connect", () => {
-          client.subscribe([`${WANTS}+`, PRESENCE], { qos: 1 }, () => {
+          client.subscribe([`${WANTS}+`, PRESENCE, CLOCK_GET], { qos: 1 }, () => {
             // The retained presence comes with the subscription; none at all
             // means nobody records here.
             setTimeout(() => {

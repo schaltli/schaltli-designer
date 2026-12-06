@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test"
+import { parseClock } from "../lib/clock-time"
 import { spawn } from "node:child_process"
 import { createServer, type IncomingMessage, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
@@ -1317,7 +1318,7 @@ test.describe("VanPi bridge flow", () => {
       { topic: "schaltli/state/date", value: "So 04.01." },
     ])
     const byId = Object.fromEntries(flow.nodes.map((n: { id: string }) => [n.id, n]))
-    expect(byId["sbb-clock"].wires).toEqual([["sbb-clock-fn"]])
+    expect(byId["sbb-clock"].wires[0]).toContain("sbb-clock-fn")
     expect(byId["sbb-clock-fn"].wires).toEqual([["sbb-state-out"]])
     const fn = nodeRedFunction(byId["sbb-clock-fn"], new Map())
     const first = fn.run({})
@@ -1326,6 +1327,34 @@ test.describe("VanPi bridge flow", () => {
     // Ten seconds later, mostly the same minute: nothing (or only the time).
     const again = fn.run({})
     expect(again === null || again[0].every((m: { topic: string }) => m.topic === "schaltli/state/time")).toBe(true)
+  })
+
+  test("schaltli/clock: the Pi's local time with its offset, every minute and when asked, never retained", () => {
+    // docs/2026-12-06-clock.md decisions 2-4: not toISOString(), which is UTC.
+    const logic = createBridgeLogic()
+    const winter = new Date(2026, 11, 6, 10, 9, 30)
+    const p = parseClock(logic.clockPayload(winter))
+    expect(p).toEqual({ utc: Math.floor(winter.getTime() / 1000), offset: -winter.getTimezoneOffset() * 60 })
+    expect(logic.clockPayload(winter)).toMatch(/^2026-12-06T10:09:30[+-]\d{2}:\d{2}$/)
+    const summer = new Date(2026, 6, 1, 0, 0, 5)
+    expect(parseClock(logic.clockPayload(summer))).toEqual({ utc: Math.floor(summer.getTime() / 1000), offset: -summer.getTimezoneOffset() * 60 })
+
+    const byId = Object.fromEntries(flow.nodes.map((n: { id: string; [k: string]: unknown }) => [n.id, n]))
+    // The ten-second tick: once per minute. A request: at once.
+    expect(byId["sbb-clock"].wires[0]).toContain("sbb-clock-now")
+    expect(byId["sbb-clock-get-in"]).toMatchObject({ type: "mqtt in", topic: "schaltli/clock/get" })
+    expect(byId["sbb-clock-get-in"].wires).toEqual([["sbb-clock-now"]])
+    expect(byId["sbb-clock-now"].wires).toEqual([["sbb-clock-out"]])
+    expect(byId["sbb-clock-out"]).toMatchObject({ type: "mqtt out", topic: "schaltli/clock", retain: "false" })
+    const fn = nodeRedFunction(byId["sbb-clock-now"], new Map())
+    const first = fn.run({})
+    expect(first).toMatchObject({ topic: "schaltli/clock", retain: false })
+    expect(parseClock(first.payload)).not.toBeNull()
+    // The same minute again from the tick: nothing - unless asked.
+    const again = fn.run({})
+    expect(again === null || parseClock(again.payload) !== null).toBe(true)
+    const answer = fn.run({ topic: "schaltli/clock/get", payload: "" })
+    expect(parseClock(answer.payload)).not.toBeNull()
   })
 
   test("its function nodes do on Node-RED's terms what the logic promises", async () => {

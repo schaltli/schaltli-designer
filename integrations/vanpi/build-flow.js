@@ -99,7 +99,66 @@ function buildBridgeFlow({ intervalSeconds = 2, tabId = TAB_ID } = {}) {
       topic: "",
       x: 170,
       y: 500,
-      wires: [["sbb-clock-fn"]],
+      wires: [["sbb-clock-fn", "sbb-clock-now"]],
+    },
+    {
+      id: "sbb-clock-get-in",
+      type: "mqtt in",
+      z,
+      name: "a display asks the time",
+      topic: "schaltli/clock/get",
+      qos: "0",
+      datatype: "utf8",
+      broker: BROKER_ID,
+      nl: false,
+      rap: true,
+      rh: 0,
+      inputs: 0,
+      x: 170,
+      y: 560,
+      wires: [["sbb-clock-now"]],
+    },
+    {
+      id: "sbb-clock-now",
+      type: "function",
+      z,
+      name: "schaltli/clock, each minute and when asked",
+      func: `const logic = context.get("logic");
+// docs/2026-12-06-clock.md: not retained, once a minute from the tick and at
+// once when a display asks on schaltli/clock/get.
+const now = new Date();
+const minute = Math.floor(now.getTime() / 60000);
+const asked = msg.topic === "schaltli/clock/get";
+if (!asked && context.get("minute") === minute) return null;
+context.set("minute", minute);
+return { topic: "schaltli/clock", payload: logic.clockPayload(now), retain: false };`,
+      outputs: 1,
+      timeout: 0,
+      noerr: 0,
+      initialize: LOGIC_INIT,
+      finalize: "",
+      libs: [],
+      x: 430,
+      y: 560,
+      wires: [["sbb-clock-out"]],
+    },
+    {
+      id: "sbb-clock-out",
+      type: "mqtt out",
+      z,
+      name: "schaltli/clock, not retained",
+      topic: "schaltli/clock",
+      qos: "0",
+      retain: "false",
+      respTopic: "",
+      contentType: "",
+      userProps: "",
+      correl: "",
+      expiry: "",
+      broker: BROKER_ID,
+      x: 690,
+      y: 560,
+      wires: [],
     },
     {
       id: "sbb-clock-fn",

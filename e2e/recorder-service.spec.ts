@@ -7,7 +7,8 @@ import { ownBroker, type OwnBroker } from "./own-broker"
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { createRecorder } = require("../recorder/service")
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { midnightOf } = require("../recorder/history")
+const { midnightOf, clockPayload } = require("../recorder/history")
+import { parseClock } from "../lib/clock-time"
 
 // The recorder against a broker (tasks/charts-recorder-plan.md R3, R4): wants
 // in, history out, one recorder per broker, and its file across a restart.
@@ -118,6 +119,42 @@ test.describe("the recorder on a broker (R3, R4)", () => {
     r.tick()
     await until(() => heard.length === 2)
     await client.endAsync()
+  })
+
+  test("schaltli/clock: local time with its offset, at start, once a minute and when asked; never retained", async () => {
+    // docs/2026-12-06-clock.md decisions 2-4. Its own clock and zone: 01:00
+    // on 2026-10-14 in Zurich is summer time, +02:00.
+    expect(clockPayload(now, TZ)).toBe("2026-10-14T01:00:00+02:00")
+    expect(parseClock(clockPayload(now, TZ))).toEqual({ utc: now, offset: 7200 })
+    expect(clockPayload(midnightOf("2026-12-06", TZ) + 36570, TZ)).toBe("2026-12-06T10:09:30+01:00")
+    expect(clockPayload(1796551770, "UTC")).toBe("2026-12-06T10:09:30+00:00")
+
+    const heard: string[] = []
+    const client = await mqtt.connectAsync(broker.url, { reconnectPeriod: 0 })
+    client.on("message", (t, m, packet) => {
+      if (t === "schaltli/clock") heard.push((packet.retain ? "retained " : "") + m.toString())
+    })
+    await client.subscribeAsync("schaltli/clock")
+    const r = recorder({ id: "pi", tickMs: undefined })
+    await r.start()
+    await until(() => heard.length === 1)
+    expect(heard[0]).toBe(clockPayload(now, TZ))
+    // Ten seconds on: nothing. The next minute: once more.
+    now += 10
+    r.tick()
+    await new Promise((res) => setTimeout(res, 200))
+    expect(heard).toHaveLength(1)
+    now += 60
+    r.tick()
+    await until(() => heard.length === 2)
+    // Asked, it answers at once.
+    const asked = Date.now()
+    await client.publishAsync("schaltli/clock/get", "")
+    await until(() => heard.length === 3, 1000)
+    expect(Date.now() - asked).toBeLessThan(1000)
+    expect(heard[2]).toBe(clockPayload(now, TZ))
+    await client.endAsync()
+    expect(await retained(broker.url, "schaltli/clock")).toBe("")
   })
 
   test("a second recorder on the same broker waits until the first is gone", async () => {

@@ -50,14 +50,14 @@ after each connect.
 **Files:** `ClockTime.kt`, its test, `MqttRepository.kt`, HIL fixture
 **Scope:** S
 
-### C4: Bridge and recorder write the time
+### C4: Bridge and recorder write the time - done
 **Description:** VanPi bridge (`integrations/vanpi/bridge-logic.js`,
 `build-flow.js`) and recorder (`recorder/`) write `schaltli/clock` on every
 full minute and on start, not retained, and answer `schaltli/clock/get`.
 `schaltli/state/time` and `.../date` stay for now (removed in C17).
 **Acceptance criteria:**
-- [ ] Both write a valid RFC 3339 string with the local offset (not `toISOString()`)
-- [ ] Both answer a request within a second; neither retains
+- [x] Both write a valid RFC 3339 string with the local offset (not `toISOString()`)
+- [x] Both answer a request within a second; neither retains
 **Verification:** extend `e2e/vanpi-bridge.spec.ts` and `e2e/recorder-service.spec.ts`; `npm run test:quick`
 **Dependencies:** C1 (the payload format, its vectors as the check)
 **Files:** `integrations/vanpi/bridge-logic.js`, `build-flow.js`, `recorder/service.js`, the two specs
