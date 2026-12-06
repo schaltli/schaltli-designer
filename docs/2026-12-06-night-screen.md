@@ -61,7 +61,8 @@ All by the user, 2026-12-06.
 8. **AMOLED protects itself.** The device decides, not the project. On an
    AMOLED (today the T-Encoder Pro), after 24 hours untouched with the
    panel lit, at «Then: a screen» as at «Never», the screen goes black and
-   shows, small and dim, «Screen saver · touch to wake», moved to another
+   shows, small and dim, «Screen saver» over «touch to wake» (two lines:
+   the board's built-in font has no middle dot), moved to another
    place every minute. A touch wakes as anywhere else. The display state
    stays `on`.
 9. **«Wake mode» only where the light was off.** Waking from the night

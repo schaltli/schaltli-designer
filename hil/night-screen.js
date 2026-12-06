@@ -8,7 +8,7 @@
 //     makes it dark (`off`); a touch wakes from there to the screen before.
 //  4. «On wake» a screen: a wake lands there, and so does a restart.
 //  5. A «Then» screen the project lacks: Display off, as before (`off`).
-//  6. AMOLED only (the DDF says `amoled`): the screen saver after a
+//  6. AMOLED only (the board answers ?set=saver=): the screen saver after a
 //     shortened 24 h (`?set=saver=<s>`), the state still `on`, a touch wakes.
 //  E-paper (the PaperS3) has no light: «Display off» leaves the picture, its
 //  state is `on` or `idle`, never `off`.
@@ -83,7 +83,8 @@ async function main() {
   }
   const ddf = await loadDdf(DEVICE)
   const board = await boardOf(DEVICE)
-  const amoled = !!ddf.screen.amoled
+  // An AMOLED answers ?set=saver= (its screen saver); others do not know it.
+  const amoled = /saver after/.test(await (await fetch(`${BASE}/api/debug?set=saver=86400`, { signal: AbortSignal.timeout(5000) })).text())
   const clientId = await instanceAt(DEVICE)
   if (!clientId) {
     console.log(`SKIPPED - no board with its test interface at ${DEVICE} on the broker`)
