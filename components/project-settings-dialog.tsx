@@ -43,6 +43,7 @@ import { AdornmentIcon } from "@/components/icons/adornment-icon"
 import { useToast } from "@/hooks/use-toast"
 import { ddfName } from "@/lib/ddf-name"
 import { NumberFormatField } from "@/components/number-format-field"
+import { DateLanguageField } from "@/components/date-language-field"
 import { unusedTopics } from "@/lib/topic-usage"
 import { projectOnDevice } from "@/lib/project-device"
 import { DeviceScanSection } from "@/components/device-scan-section"
@@ -762,6 +763,13 @@ export function ProjectSettingsDialog({
                               thousandsSeparator: separators.thousands,
                             },
                           })
+                        }
+                      />
+
+                      <DateLanguageField
+                        value={(project.settings as { dateLanguage?: string }).dateLanguage}
+                        onChange={(dateLanguage) =>
+                          onProjectUpdate({ ...project, settings: { ...project.settings, dateLanguage } })
                         }
                       />
 

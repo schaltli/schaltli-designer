@@ -173,3 +173,98 @@ test.describe("Clock in the palette", () => {
     await expect(page.getByTestId("palette").getByRole("button", { name: "Clock", exact: true })).toBeVisible()
   })
 })
+
+/** VFD 200 × 100 at (0, 50) on a white 200 × 200 screen, at `clock`; the pixels of the box `x0..x1 × y0..y1`. */
+async function drawVfd(page: Page, clock: string, properties: Record<string, unknown> = {}, dateLanguage = "de") {
+  await page.evaluate(
+    ([req]) => (window as any).__renderScreenForTest(req),
+    [
+      {
+        project: {
+          name: "clock",
+          screenWidth: 200,
+          screenHeight: 200,
+          settings: { colorDepth: "24bit", dateLanguage },
+          fonts: [],
+          assets: [],
+          topics: [],
+          screens: [
+            {
+              id: "s1",
+              name: "One",
+              backgroundColor: "#ffffff",
+              objects: [{ id: "c", type: "clock", zIndex: 1, x: 0, y: 50, width: 200, height: 100, properties: { style: "vfd", ...properties } }],
+            },
+          ],
+        },
+        screenIndex: 0,
+        topicOverrides: {},
+        clock,
+      },
+    ] as const,
+  )
+  return (x0: number, y0: number, x1: number, y1: number) =>
+    page.evaluate(
+      ([a, b, c, d]) => Array.from((document.querySelector("canvas") as HTMLCanvasElement).getContext("2d")!.getImageData(a, b, c - a, d - b).data),
+      [x0, y0, x1, y1],
+    )
+}
+
+/** Lit VFD pixels: the cyan at full strength, not the unlit «88:88» behind it. */
+const litCyan = (px: number[]) => {
+  let n = 0
+  for (let i = 0; i < px.length; i += 4) if (px[i + 1] > 150 && px[i + 2] > 120 && px[i] < 140) n++
+  return n
+}
+
+test.describe("VFD drawn", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/test-render")
+    await page.waitForFunction(() => (window as any).__testRenderReady === true)
+  })
+
+  // The face is 200 × 100 units here, a pixel a unit: the time's row is
+  // y 40..80 of the face, 90..130 on the screen; the seconds right of x 150.
+  test("the time lit at a fixed time; without a time only the dashes", async ({ page }) => {
+    const at = await drawVfd(page, FIXED)
+    const time = litCyan(await at(20, 90, 150, 130))
+    const none = litCyan(await (await drawVfd(page, "none"))(20, 90, 150, 130))
+    expect(time, "10:09 lights its digits").toBeGreaterThan(200)
+    expect(none, "--:-- lights only the dashes").toBeGreaterThan(5)
+    expect(none).toBeLessThan(time / 3)
+  })
+
+  test("with seconds they stand small at the right; without, nothing is lit there", async ({ page }) => {
+    // Right of the time (x 42..157 without seconds), where the seconds stand.
+    const without = litCyan(await (await drawVfd(page, FIXED))(162, 105, 190, 130))
+    const withSeconds = litCyan(await (await drawVfd(page, FIXED, { showSeconds: true }))(162, 105, 190, 130))
+    expect(without).toBe(0)
+    expect(withSeconds).toBeGreaterThan(20)
+  })
+
+  test("the date above the time, in the project's date language", async ({ page }) => {
+    const row = [12, 66, 190, 82] as const
+    expect(litCyan(await (await drawVfd(page, FIXED))(...row)), "no date without Show the date").toBe(0)
+    const de = await (await drawVfd(page, FIXED, { showDate: true }, "de"))(...row)
+    const fr = await (await drawVfd(page, FIXED, { showDate: true }, "fr"))(...row)
+    expect(litCyan(de)).toBeGreaterThan(20)
+    // «SO» against «DIM.»: the weekday at the left differs.
+    expect(de.join(",") === fr.join(","), "another language writes other names").toBe(false)
+  })
+})
+
+test.describe("Date language", () => {
+  test.beforeEach(async () => {
+    await seedRoundFixtureDdf()
+  })
+
+  test("in the project's settings, Deutsch by default, another language chosen there", async ({ page }) => {
+    await loadProject(page, await projectWithClock({ style: "vfd", showDate: true }))
+    await page.getByRole("button", { name: "Settings", exact: true }).click()
+    await expect(page.getByRole("dialog")).toContainText("Project Settings")
+    await expect(page.locator("#dateLanguage")).toContainText("Deutsch")
+    await page.locator("#dateLanguage").click()
+    await page.getByRole("option", { name: /^Français/ }).click()
+    await expect(page.locator("#dateLanguage")).toContainText("Français")
+  })
+})

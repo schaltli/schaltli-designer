@@ -17,10 +17,12 @@ import { bakeReadoutStrip, type ReadoutDescription, type ReadoutStrip } from "@/
 import { settle565 } from "@/components/canvas/instrument-faces/common"
 import type { ClockFaceDef, ClockHand, ClockTextLayout } from "@/components/canvas/clock-faces/common"
 import { MODERN } from "@/components/canvas/clock-faces/modern"
+import { VFD } from "@/components/canvas/clock-faces/vfd"
 
 /** The styles drawn as a face; the others are drawn as text (Text) or not yet. */
 const FACES: Partial<Record<ClockStyle, ClockFaceDef>> = {
   modern: MODERN,
+  vfd: VFD,
 }
 
 export function hasClockFace(style: ClockStyle): boolean {
