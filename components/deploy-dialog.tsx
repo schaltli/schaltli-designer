@@ -77,6 +77,7 @@ import { clipFeature } from "@/lib/clip"
 import { guardFeature } from "@/lib/guard"
 import { deviceSettingsUnknownNote, noSettingsButtonNote } from "@/lib/device-settings"
 import { faceMemory, formatBytes, instrumentFeature } from "@/lib/instrument-export"
+import { clockFeature } from "@/lib/clock-export"
 
 interface DeployDialogProps {
   project: Project
@@ -686,6 +687,9 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   // And a styled gauge or bar: a device without it would draw the flat look
   // in its place (docs/2026-11-23-instrument-styles.md, device contract §2.15).
   const instrument = instrumentFeature(project as any)
+  // And a Clock: a device without the feature would show nothing in its
+  // place (docs/2026-12-06-clock.md, decision 21).
+  const clock = clockFeature(project as any)
   // What its faces cost a board (decision 2: a style may exceed the limits).
   const faces = instrument ? faceMemory(project as any) : null
   // A phone draws box, line and fixed icon itself only from the app that
@@ -699,7 +703,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   const settingsUnknownNote = deployTarget
     ? deviceSettingsUnknownNote(project as any, deployTarget.name || deployTarget.instanceId, deviceFeatures)
     : null
-  const unsupportedFeatures = [localFeature, graphFeature, scaledFeature, buttonFeature, durationFeature, chartFeature, pinch, clip, guard, instrument, staticFeature].filter(
+  const unsupportedFeatures = [localFeature, graphFeature, scaledFeature, buttonFeature, durationFeature, chartFeature, pinch, clip, guard, instrument, clock, staticFeature].filter(
     (f): f is { feature: string; label: string } => f !== null && deviceFeatures !== null && !deviceFeatures.includes(f.feature),
   )
   const needs: ProjectNeed[] = [

@@ -68,6 +68,8 @@ import { renderMqttDataLine } from "./renderers/render-mqtt-data-line"
 import { renderSoftwareButton } from "./renderers/render-software-button"
 import { renderToggleButton } from "./renderers/render-toggle-button"
 import { CAMERA_DESIGN_HINT, renderCamera, type CameraPreviewEntry } from "./renderers/render-camera"
+import { renderClock, renderClockPlaceholder } from "./renderers/render-clock"
+import { CLOCK_STYLE_LABELS, clockAspect, normalizeClock } from "@/lib/clock"
 import { clampCameraSize } from "@/lib/camera-size"
 import { renderTextField, textFieldValue } from "./renderers/render-text-field"
 import { TextFieldEntry } from "./text-field-entry"
@@ -458,6 +460,8 @@ export interface CanvasProps {
   // the device the project is for - its model, and the instance it was last
   // deployed to.
   numberSeparators?: Separators
+  // The language a Clock writes the date in (docs/2026-12-06-clock.md).
+  dateLanguage?: string
   deviceModel?: string
   deviceId?: string
   // How the adornment (mockup image + hardware button hit-rects) is rotated
@@ -927,6 +931,7 @@ export function Canvas({
   screenHeight,
   projectName,
   numberSeparators = DEFAULT_SEPARATORS,
+  dateLanguage,
   deviceModel,
   deviceId,
   adornmentRotation = 0,
@@ -2910,6 +2915,20 @@ export function Canvas({
         else renderCamera(ctx, obj, undefined, CAMERA_DESIGN_HINT)
         break
 
+      case "clock":
+        if (
+          !renderClock({
+            ctx,
+            obj,
+            colorDepth,
+            screenBackgroundColor: resolvedBackgroundColor,
+            dateLanguage,
+            requestRedraw: redraw,
+          })
+        )
+          renderClockPlaceholder(ctx, obj, CLOCK_STYLE_LABELS[normalizeClock(obj.properties).style])
+        break
+
       case "toggle-button":
         renderToggleButton({
           ctx,
@@ -4698,6 +4717,16 @@ export function Canvas({
           newWidth = Math.max(newWidth, minSwitchWidth(stateCount))
           newHeight = Math.max(newHeight, SWITCH_MIN_HEIGHT)
         }
+        // A Clock keeps its style's shape (docs/2026-12-06-clock.md, decision
+        // 14): the width leads, the bottom edge stays when a top handle moves.
+        if (resizingObject?.type === "clock") {
+          const aspect = clockAspect(normalizeClock(resizingObject.properties))
+          if (aspect !== null) {
+            const h = Math.max(1, Math.round(newWidth / aspect))
+            if (handle === "nw" || handle === "ne") newY = y + height - h
+            newHeight = h
+          }
+        }
         // A Camera stays within what a device can draw (lib/camera-size.ts).
         if (resizingObject?.type === "camera") {
           const clamped = clampCameraSize(newWidth, newHeight)
@@ -4955,6 +4984,16 @@ export function Canvas({
           ...(type === "text-field" ? { minLength: 0, maxLength: 255 } : { minuteStep: 5 }),
           ...(startStyled("xl") ?? { fontId: fonts && fonts.length > 0 ? fonts[0].id : undefined }),
         },
+      }
+    }
+    if (type === "clock") {
+      return {
+        type,
+        x: Math.round(x),
+        y: Math.round(y),
+        width: Math.round(Math.abs(width)),
+        height: Math.round(Math.abs(width)),
+        properties: { style: "modern" },
       }
     }
     if (type === "camera") {

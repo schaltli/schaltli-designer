@@ -34,6 +34,7 @@ export function getObjectTypeSortOrder(type: ScreenObject["type"]): number {
     gauge: 7,
     slider: 7,
     dial: 7,
+    clock: 7,
     button: 8,
     switch: 8,
     "button-group": 8,

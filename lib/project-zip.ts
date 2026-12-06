@@ -10,6 +10,7 @@ import { exportedSettingsPin } from "@/lib/device-settings"
 import { dedupAssets, withMovedAssets } from "@/lib/asset-dedup"
 import { withExportedGuard } from "@/lib/guard"
 import { exportedInstrument, instrumentFeature } from "@/lib/instrument-export"
+import { exportedClock, exportedDateNames, projectHasClock } from "@/lib/clock-export"
 import { whenInstrumentFontsReady } from "@/lib/instrument-fonts"
 import { slimFontData } from "@/lib/project-font-data"
 import { assertCombinedExportable } from "@/lib/combined-topics"
@@ -297,7 +298,7 @@ export async function buildDeviceProjectZip(rawProject: Project, options: { devi
   assertCombinedExportable(rawProject)
   // A styled face is baked in the style typefaces: never in a fallback
   // (lib/instrument-fonts.ts).
-  if (instrumentFeature(rawProject as any)) await whenInstrumentFontsReady()
+  if (instrumentFeature(rawProject as any) || projectHasClock(rawProject as any)) await whenInstrumentFontsReady()
   // Everything below reads `project`, so this is the one place the rounding
   // has to happen for the bake and the JSON to agree. See
   // withIntegerProjectGeometry.
@@ -510,6 +511,14 @@ export async function buildDeviceProjectZip(rawProject: Project, options: { devi
   // colour, light (a styled face looks the same in dark, plan decision 1).
   const groundByScreen = new Map(projectWithResolvedBackgrounds.screens.map((s) => [s.id, String(s.backgroundColor || "#ffffff")]))
   const withInstrument = (obj: any, keyId: string): any => {
+    // A Clock its face, hands and texts (lib/clock-export.ts, §2.17).
+    if (obj.type === "clock") {
+      const clock = exportedClock(obj, groundByScreen.get(keyId) ?? "#ffffff", project.settings?.dateLanguage, project.settings?.colorDepth || "24bit")
+      if (!clock) return obj
+      assetsFolder.file(clock.file.name.replace(/^assets\//, ""), clock.file.data)
+      for (const extra of clock.extraFiles) assetsFolder.file(extra.name.replace(/^assets\//, ""), extra.data)
+      return { ...obj, clock: clock.clock }
+    }
     const exported = exportedInstrument(obj, groundByScreen.get(keyId) ?? "#ffffff", project.settings?.colorDepth || "24bit")
     if (!exported) return obj
     // Named by content: a second identical face writes the same file again.
@@ -743,6 +752,8 @@ export async function buildDeviceProjectZip(rawProject: Project, options: { devi
     ...((project.combinedTopics ?? []).length > 0 ? { combinedTopics: evaluationOrder(project.combinedTopics ?? []).order } : {}),
     decimalSeparator: projectSeparators(project.settings).decimal,
     thousandsSeparator: projectSeparators(project.settings).thousands,
+    // The names a Clock writes dates with (§2.17), only where there is one.
+    ...(projectHasClock(project as any) ? { dateNames: exportedDateNames(project.settings?.dateLanguage) } : {}),
     // The PIN that guards the device's settings (device contract §2.16,
     // lib/device-settings.ts); absent for none, and when it is not a valid
     // one, which the settings dialog never stores.

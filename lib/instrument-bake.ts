@@ -208,7 +208,7 @@ export const isGreyDepth = (colorDepth: string | undefined) => colorDepth === "4
  * device (lib/asset-converter.ts), so a gradient keeps its shape. Pixels
  * the face leaves transparent stay so and take no error.
  */
-function greyFace(ctx: CanvasRenderingContext2D, width: number, height: number) {
+export function greyFace(ctx: CanvasRenderingContext2D, width: number, height: number) {
   const img = ctx.getImageData(0, 0, width, height)
   const d = img.data
   const work = new Float32Array(width * height)
@@ -239,7 +239,7 @@ function greyFace(ctx: CanvasRenderingContext2D, width: number, height: number) 
   ctx.putImageData(img, 0, 0)
 }
 
-function hexToRgb(hex: string): { r: number; g: number; b: number } {
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
   const v = parseInt((hex || "#ffffff").replace("#", "").slice(0, 6).padEnd(6, "f"), 16)
   return { r: (v >> 16) & 255, g: (v >> 8) & 255, b: v & 255 }
 }

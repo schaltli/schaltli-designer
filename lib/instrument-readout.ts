@@ -80,15 +80,17 @@ export interface ReadoutStrip {
 /**
  * Bakes the strip for `font` (a ctx.font string) at `px`, with a glow of
  * `glowPx` (0: none). Each character in a cell of its own, the pen at `pad`.
+ * `chars`: the readout's own by default; a clock's text names its own
+ * (lib/clock-bake.ts), each one UTF-16 unit.
  */
-export function bakeReadoutStrip(font: string, px: number, glowPx: number): ReadoutStrip {
+export function bakeReadoutStrip(font: string, px: number, glowPx: number, chars: string = READOUT_CHARS): ReadoutStrip {
   const pad = Math.ceil(glowPx * 2) + 1
   const height = Math.ceil(px * 1.25) + 2 * pad
   const probe = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!
   probe.font = font
   const cells: [number, number, number][] = []
   let x = 0
-  for (const ch of READOUT_CHARS) {
+  for (const ch of chars) {
     const m = probe.measureText(ch)
     const advance = Math.max(1, Math.round(m.width))
     const w = advance + 2 * pad
@@ -104,7 +106,7 @@ export function bakeReadoutStrip(font: string, px: number, glowPx: number): Read
   ctx.textBaseline = "middle"
   ctx.fillStyle = "#ffffff"
   const draw = () => {
-    for (let i = 0; i < READOUT_CHARS.length; i++) ctx.fillText(READOUT_CHARS[i], cells[i][0] + pad, height / 2)
+    for (let i = 0; i < chars.length; i++) ctx.fillText(chars[i], cells[i][0] + pad, height / 2)
   }
   if (glowPx > 0) {
     ctx.filter = `blur(${glowPx}px)`

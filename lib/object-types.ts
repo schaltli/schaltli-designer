@@ -63,6 +63,9 @@ export const OBJECT_TYPES = [
   "chart",
   // A camera's picture, from a snapshot URL (docs/2026-11-09-camera.md).
   "camera",
+  // The time, read only, in one of ten styles (docs/2026-12-06-clock.md):
+  // a dial, digits, flip cards or a line of text.
+  "clock",
   // The designer's alone (lib/object-groups.ts): every export dissolves it
   // into the objects it holds, so no device declares or draws it.
   "group",
@@ -172,6 +175,8 @@ export function objectTypeLabel(type: string): string {
       return "Chart"
     case "camera":
       return "Camera"
+    case "clock":
+      return "Clock"
     case "group":
       return "Group"
     // «Area» since 2026-11-16 (docs/2026-11-16-areas.md, decision 15); the

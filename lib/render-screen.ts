@@ -35,6 +35,7 @@ import { renderSoftwareButton } from "@/components/canvas/renderers/render-softw
 import { renderSwitch } from "@/components/canvas/renderers/render-switch"
 import { renderToggleButton } from "@/components/canvas/renderers/render-toggle-button"
 import { renderCamera } from "@/components/canvas/renderers/render-camera"
+import { renderClock } from "@/components/canvas/renderers/render-clock"
 import { renderTextField } from "@/components/canvas/renderers/render-text-field"
 import { renderTimeField } from "@/components/canvas/renderers/render-time-field"
 import { sortChildrenByZIndex } from "@/lib/object-order"
@@ -408,6 +409,13 @@ export interface RenderScreenObjectsOptions {
 
   // Where an energy diagram's motion stands; absent, still at phase 0.
   energyMotion?: EnergyMotion
+
+  /**
+   * A Clock's date language and the time it shows (docs/2026-12-06-clock.md):
+   * local seconds, null for «no time»; absent, the browser's or the tests'
+   * fixed time (lib/clock.ts designerClockNow).
+   */
+  clock?: { dateLanguage?: string; now?: number | null }
 }
 
 export interface NavigatorContext {
@@ -685,6 +693,10 @@ export function renderScreenObjects(ctx: CanvasRenderingContext2D, objects: Scre
 
       case "camera":
         renderCamera(ctx, obj)
+        break
+
+      case "clock":
+        renderClock({ ctx, obj, colorDepth, screenBackgroundColor, dateLanguage: options.clock?.dateLanguage, now: options.clock?.now, requestRedraw })
         break
 
       case "toggle-button":

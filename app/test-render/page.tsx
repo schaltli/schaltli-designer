@@ -1,6 +1,15 @@
 "use client"
 
 import { whenInstrumentFontsReady } from "@/lib/instrument-fonts"
+import { parseClock } from "@/lib/clock-time"
+
+/** A request's clock as local seconds: null for "none", undefined (the browser's) when absent or not a payload. */
+function clockNowOf(clock: string | undefined): number | null | undefined {
+  if (clock === undefined) return undefined
+  if (clock === "none") return null
+  const p = parseClock(clock)
+  return p ? p.utc + p.offset : undefined
+}
 import { bakeCount } from "@/lib/instrument-bake"
 import { everyEnergyIcon } from "@/components/canvas/renderers/render-energy-diagram"
 import type { TimeRange } from "@/lib/chart"
@@ -162,6 +171,12 @@ interface RenderTestRequest {
    * description lists the feature.
    */
   pullTabs?: boolean
+  /**
+   * The time a Clock shows (docs/2026-12-06-clock.md): a schaltli/clock
+   * payload, as the HIL pinned it on the device, or "none" for a display
+   * that has heard none. Absent: the browser's time.
+   */
+  clock?: string
 }
 
 // Every icon-drawing renderer (render-icon.ts, render-mqtt-field.ts,
@@ -464,6 +479,7 @@ export default function TestRenderPage() {
         screenBackgroundColor: screen.backgroundColor || "#ffffff",
         ...(req.chartLive ? { chartLive: { ...req.chartLive, range: (screen as { timeRange?: TimeRange }).timeRange } } : {}),
         navigator: { screens: project.screens, activeScreenId: screen.id, scroll: req.navigatorScroll, marker: req.navigatorMarker },
+        clock: { dateLanguage: (project.settings as { dateLanguage?: string } | undefined)?.dateLanguage, now: clockNowOf(req.clock) },
       })
 
       // The pull tabs, over the screen and beside its navigator, as the device

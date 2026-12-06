@@ -1675,6 +1675,78 @@ its own, drawn by its firmware; a project only opens it and may guard it.
   setup hold (`noSettingsButtonNote`). The note names no gesture: how long
   and where a device is held is the firmware's, not the designer's.
 
+### 2.17 Clock - feature `clock` (designer side 2026-12-06)
+
+docs/2026-12-06-clock.md. A `clock` object shows the time, read only, in one
+of ten styles (`properties.style`, with `showDate`, `showSeconds`, and for
+Flip clock `animation`, for Text `dateFormat`, `datePosition`). Every style
+but Text is drawn as a styled gauge is (§2.15): a baked face, the hands as
+needle descriptions, the texts from a glyph strip. The export writes
+`clock` beside the properties (lib/clock-export.ts `exportedClock`):
+
+```jsonc
+"clock": {
+  "style": "modern",
+  "face": "assets/face-1a2b3c4d.s565",       // §2.15 «S565», the same format
+  "seconds": false,                          // true: redraw every second, the hands move with the seconds
+  "hands": [                                 // drawn in this order, after the texts
+    { "source": "hour" | "minute" | "second",
+      "needle": { "pivot": {…}, "layers": [ … ] } }   // §2.15 needle; the last carries the cap
+  ],
+  "texts": [                                 // a date window, digits
+    { "pattern": "{wd} {d}",                 // tokens below
+      "none": "",                            // shown while the device has no time («--:--», or nothing)
+      "glyphs": "assets/glyphs-5e6f7a8b.a8", // §2.15 strip; chars, cells, pad, height, x, y, align, color as a readout's
+      "chars": "0123456789 SoMDiFrSa", "cells": [[0, 9, 7], …], "pad": 1, "height": 16,
+      "x": 80, "y": 99, "align": "center", "color": 42295 }
+  ]
+}
+```
+
+and `dateNames` at the root of `project.json`, only where a project has a
+clock: the language's names and date patterns (lib/clock-time.ts
+`DATE_NAMES`), days Sunday first.
+
+```jsonc
+"dateNames": {
+  "dayShort": ["So", "Mo", …], "dayShortUpper": ["SO", …], "dayLong": ["Sonntag", …],
+  "monthShort": ["Jan.", …], "monthShortUpper": ["JAN", …], "monthLong": ["Januar", …],
+  "short": "{dd}.{MM}.", "medium": "{wd} {d}. {mon}", "long": "{WD}, {d}. {MON}"
+}
+```
+
+**The time** comes from `schaltli/clock` (§4, «The clock»), never from a
+clock of the device's own. Without one since the start: no hands at all, each
+text shows its `none`.
+
+**Drawing:** the face, then each text (`pattern` written with the fields of
+the local time, chars not in `chars` left out), then each hand at its
+source's angle in 1/64 degree, `floor(deg × 64 + 0.5)`, where with `h`,
+`m`, `s` the local hour, minute, second and `s` taken as 0 when
+`seconds` is false:
+
+- hour: `((h mod 12) × 3600 + m × 60 + s) × 360 / 43200`
+- minute: `(m × 60 + s) × 360 / 3600`
+- second: `s × 6`
+
+lib/clock-time.ts `clockAngles`; the cases are in lib/clock-time/vectors.json
+(`angles`). With `seconds` a clock redraws every second, without once a
+minute, and at once when `schaltli/clock` sets the time.
+
+**Tokens** (lib/clock-time.ts `formatClock`): `{HH}` `{mm}` `{ss}` two digits,
+`{d}` the day, `{dd}` two digits, `{MM}` the month in two digits, `{yyyy}`,
+`{wd}` `{WD}` `{wdU}` the day short, long, short in capitals, `{mon}` `{MON}`
+`{monU}` the month alike, `{short}` `{medium}` `{long}` the language's
+patterns; anything else stays as written. Vectors: `format`, `civil`.
+
+**E-paper** (a 4-bit device) gets a face without seconds hand and
+`seconds: false` from the export; it never animates.
+
+- **Declare** `"clock"` in `supportedFeatures` (§1) and in
+  `supportedObjectTypes` once the device keeps the time from
+  `schaltli/clock` and draws a clock's face, texts and hands. Deploy refuses a
+  device without the feature, naming the clocks.
+
 ## 3. Rendering parity rules — non-obvious, each cost real debugging time
 
 These came out of a real HIL campaign on the e-paper target (15177/18008
@@ -2079,6 +2151,30 @@ same name takes them over:
   `"dimming"` if it lights at levels between off and full. One without
   `dimming` lights at full for any `dim n > 0`. A device with no light (the
   PaperS3) takes `restart` only and publishes no display state.
+
+### The clock: `schaltli/clock` (`clock`, 2026-12-06)
+
+docs/2026-12-06-clock.md, decisions 1-8. A device has no clock a Clock (§2.17)
+may show; it follows this topic, on every device, the app included.
+
+- **`schaltli/clock`**: the local time as RFC 3339 with its offset,
+  `2026-12-06T10:25:00+01:00`. Fractions of a second are allowed and ignored;
+  the offset is required, `Z` means UTC; anything else is dropped. Not
+  retained. A source (the VanPi bridge, the recorder) writes it every full
+  minute and when it starts.
+- **`schaltli/clock/get`**: empty, published by a device after every connect;
+  a source answers on `schaltli/clock` at once.
+- The device runs on from the last message on a monotonic clock (on a board
+  the 64-bit esp_timer, not `millis()`) until it restarts. Every message
+  corrects it, a step back included: the seconds hand may then tick back.
+- Parsing, running on and the fields: lib/clock-time.ts `parseClock`,
+  `clockNow`, `clockFields`, with the cases in lib/clock-time/vectors.json
+  (`parse`, `runOn`, `civil`), which firmware and app test against.
+- **Test interface** (§6): a board answers `/api/debug?set=clock` with its
+  clock (`has`, `local`, `pinned`, `received`, `dropped`, `asked`);
+  `clock=pin:<payload>` sets it and ignores the broker until `clock=unpin`,
+  `clock=none` pins «no time», `clock=ask` asks again. The app the same on
+  `GET /api/clock?set=…` (hil/clock-sync.js).
 
 ### Implementation gotchas (found porting this to M5 Dial, 2026-08-10)
 

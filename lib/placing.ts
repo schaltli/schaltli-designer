@@ -14,6 +14,7 @@
 
 import { CAMERA_MAX } from "@/lib/camera-size"
 import { stepPx } from "@/lib/size-scale"
+import { CLOCK_DEFAULT_SIZE } from "@/lib/clock"
 
 // Proposed in the spec (2026-10-10), in millimetres.
 const BOX_MM = { width: 20, height: 10 }
@@ -57,6 +58,9 @@ export function placedSize(tool: string, pixelsPerMm: number): { width: number; 
       return { width: mm(CONTROL_WIDTH_MM), height: stepPx("control", "l", pixelsPerMm) }
     case "camera":
       return { ...CAMERA_MAX }
+    // Modern, round (docs/2026-12-06-clock.md).
+    case "clock":
+      return { ...CLOCK_DEFAULT_SIZE }
     case "box":
       return { width: mm(BOX_MM.width), height: mm(BOX_MM.height) }
     case "free":

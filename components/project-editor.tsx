@@ -440,6 +440,9 @@ export interface ProjectSettings {
   // Switzerland's (lib/placeholders.ts projectSeparators).
   decimalSeparator?: string
   thousandsSeparator?: string
+  // The language a Clock writes days and months in (docs/2026-12-06-clock.md,
+  // decision 17): de, en, fr or it; absent = de.
+  dateLanguage?: string
   // The PIN that guards the device's settings (docs/2026-11-18-device-
   // settings.md decision 8, lib/device-settings.ts): 4 to 6 digits, absent
   // for none. Goes to the device with every deploy; never into a template.
@@ -5083,6 +5086,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
             screenHeight={project.screenHeight}
             projectName={project.name}
             numberSeparators={projectSeparators(project.settings)}
+            dateLanguage={project.settings.dateLanguage}
             deviceModel={project.settings.deviceName}
             deviceId={project.settings.boundInstanceId}
             adornment={project.adornment}

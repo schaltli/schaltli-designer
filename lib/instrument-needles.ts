@@ -58,7 +58,7 @@ export function greyNeedle(desc: NeedleDescription): NeedleDescription {
 }
 
 /** A 200-unit length on an object `size` pixels across, in eighths of a pixel. */
-const e8 = (units: number, size: number) => Math.round((units * size * 8) / 200)
+export const e8 = (units: number, size: number) => Math.round((units * size * 8) / 200)
 
 /** A soft edge `px` pixels wide whose inside is `inner`/256, fading linearly. */
 export function softTable(inner: number, px: number): number[] {
@@ -67,10 +67,10 @@ export function softTable(inner: number, px: number): number[] {
   return out
 }
 
-function poly(points: [number, number][], size: number): { poly: [number, number][] } {
+export function poly(points: [number, number][], size: number): { poly: [number, number][] } {
   return { poly: points.map(([x, y]) => [e8(x, size), e8(y, size)]) }
 }
-function circle(cx: number, cy: number, r: number, size: number, rIn = 0) {
+export function circle(cx: number, cy: number, r: number, size: number, rIn = 0) {
   return { circle: [e8(cx, size), e8(cy, size), e8(r, size), e8(rIn, size)] as [number, number, number, number] }
 }
 

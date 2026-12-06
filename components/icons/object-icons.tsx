@@ -279,6 +279,13 @@ export const CameraIcon = (p: IconProps) => (
   </Glyph>
 )
 
+export const ClockIcon = (p: IconProps) => (
+  <Glyph {...p}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M12 7v5l3 2" stroke={ACCENT} />
+  </Glyph>
+)
+
 export const OBJECT_ICONS: Record<ObjectType, (p: IconProps) => JSX.Element> = {
   text: TextIcon,
   icon: IconIcon,
@@ -301,6 +308,7 @@ export const OBJECT_ICONS: Record<ObjectType, (p: IconProps) => JSX.Element> = {
   "energy-diagram": EnergyDiagramIcon,
   chart: ChartIcon,
   camera: CameraIcon,
+  clock: ClockIcon,
   group: GroupIcon,
   free: FreeIcon,
   table: TableIcon,

@@ -2,6 +2,7 @@ import JSZip from "jszip"
 import { withExportedGuard } from "@/lib/guard"
 import { exportedSettingsPin } from "@/lib/device-settings"
 import { exportedInstrumentPng, instrumentFeature, isStyledInstrument } from "@/lib/instrument-export"
+import { exportedClockPng, exportedDateNames, projectHasClock } from "@/lib/clock-export"
 import { whenInstrumentFontsReady } from "@/lib/instrument-fonts"
 import { assertCombinedExportable } from "./combined-topics"
 import { AssetExporter } from "./asset-export"
@@ -707,11 +708,21 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
   // PNG against its screen's colour, light - a styled face looks the same in
   // dark (docs/2026-11-23-instrument-styles.md). Worked out here, before the
   // JSON, because baking a PNG waits.
-  if (instrumentFeature(project as any)) await whenInstrumentFontsReady()
+  if (instrumentFeature(project as any) || projectHasClock(project as any)) await whenInstrumentFontsReady()
   const instruments = new Map<string, any>()
+  // A Clock's face, hands and texts the same way (lib/clock-export.ts, §2.17).
+  const clocks = new Map<string, any>()
   for (const { screen, jsonObjects, backgroundColor } of resolvedScreens) {
     const walk = async (objects: any[]) => {
       for (const o of objects ?? []) {
+        if (o.type === "clock") {
+          const exported = await exportedClockPng(o, backgroundColor || "#ffffff", project.settings?.dateLanguage)
+          if (exported) {
+            assets.file(exported.file.name.replace(/^assets\//, ""), exported.file.data)
+            for (const extra of exported.extraFiles) assets.file(extra.name.replace(/^assets\//, ""), extra.data)
+            clocks.set(`${screen.id}:${o.id}`, exported.clock)
+          }
+        }
         if (isStyledInstrument(o)) {
           const exported = await exportedInstrumentPng(o, backgroundColor || "#ffffff")
           if (exported) {
@@ -726,6 +737,8 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
     await walk(jsonObjects)
   }
   const withInstrument = (obj: any, screenId: string) => {
+    const clock = clocks.get(`${screenId}:${obj.id}`)
+    if (clock) return { ...obj, clock }
     const instrument = instruments.get(`${screenId}:${obj.id}`)
     return instrument ? { ...obj, instrument } : obj
   }
@@ -766,6 +779,8 @@ export async function exportAndroidProject(authoredProject: Project): Promise<Bl
     ...((project.combinedTopics ?? []).length > 0 ? { combinedTopics: evaluationOrder(project.combinedTopics ?? []).order } : {}),
     decimalSeparator: projectSeparators(project.settings).decimal,
     thousandsSeparator: projectSeparators(project.settings).thousands,
+    // The names a Clock writes dates with (§2.17), only where there is one.
+    ...(projectHasClock(project as any) ? { dateNames: exportedDateNames(project.settings?.dateLanguage) } : {}),
     // The PIN that guards the app's settings, as in the device zip (device
     // contract §2.16, lib/device-settings.ts); absent for none.
     ...(exportedSettingsPin(project.settings.settingsPin) ? { settingsPin: exportedSettingsPin(project.settings.settingsPin) } : {}),
