@@ -141,16 +141,29 @@ test("the dashboard shows only the buttons that fit: install, then open and upda
   const shown = (payload?: string) => {
     scope.msg = payload === undefined ? undefined : { payload }
     const state = scope.state()
-    // Which blocks Angular would show: each is a div with ng-if on the state.
-    return [...buttons.format.matchAll(/<div ng-if="([^"]+)">([\s\S]*?)<\/div>/g)]
+    // Which buttons Angular would show: each carries its ng-if on the state.
+    return [...buttons.format.matchAll(/<md-button ng-if="([^"]+)"[^>]*>([^<]+)<\/md-button>/g)]
       .filter(([, cond]) => new Function("state", `return ${cond}`)(() => state))
-      .flatMap(([, , body]) => [...body.matchAll(/>([^<]+)<\/md-button>/g)].map((b) => b[1]))
+      .map(([, , label]) => label)
   }
   expect(shown()).toEqual([])
-  expect(shown("not installed")).toEqual(["Install Schaltli"])
+  // As the exec node passes it on: with the line break at its end. Compared
+  // as it came, "Installing...\n" was a version and «Update Schaltli» stood
+  // there during the install (2026-12-07).
+  expect(shown("not installed\n")).toEqual(["Install Schaltli"])
   // During the install: follow it, but nothing to start a second time.
+  expect(shown("Installing...\n")).toEqual(["Open the designer", "Open updates"])
+  expect(shown("fw-2026.12.03.1\n")).toEqual(["Open the designer", "Open updates", "Update Schaltli"])
   expect(shown("Installing...")).toEqual(["Open the designer", "Open updates"])
-  expect(shown("fw-2026.12.03.1")).toEqual(["Open the designer", "Open updates", "Update Schaltli"])
+
+  // One button a row, as wide as the group, the same gap between each: all
+  // four in the one flex column, and a template tall enough for them (with
+  // no size the dashboard gave it one row and a scroll bar).
+  expect(buttons.format).toMatch(/\.schaltli-buttons \{[^}]*flex-direction: column;[^}]*gap: 8px/)
+  expect(buttons.format).toMatch(/\.schaltli-buttons \.md-button \{[^}]*width: 100%/)
+  const block = buttons.format.match(/<div class="schaltli-buttons">([\s\S]*?)<\/div>/)[1]
+  expect([...block.matchAll(/<md-button /g)]).toHaveLength(4)
+  expect([buttons.width, buttons.height]).toEqual(["6", "4"])
 
   // Each install button asks in the dialog, with its own title.
   for (const [label, title] of [["Install Schaltli", "Install Schaltli?"], ["Update Schaltli", "Update Schaltli?"]]) {
