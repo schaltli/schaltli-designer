@@ -328,6 +328,32 @@ serial log: a tap over USB and one through `/api/touch` must each come
 only wakes it, so `check` spends one on that. Scripts take the functions with
 `require("./usb-touch")` (`tap`, `hold`, `touch`, `release`).
 
+### The screen over USB
+
+`/snapshot.bmp` for a board with no network (firmware `hil-snap`,
+TestInterfaceSwitch.h; 2026-12-07): how a first setup is filmed and checked
+from an erased chip on, before the board knows a WiFi. No password, as the
+touch lines.
+
+```
+node hil/usb-snap.js out.png --port COM10
+```
+
+The board answers one line a row, RGB565 in base64 with the row's CRC-32,
+written only as fast as its USB send buffer has room: past that the S3's own
+USB drops bytes (a row at once broke every row, pieces of 256 bytes most of
+them). A frame with a row missing is asked for again, never stitched from
+two. About 3-4 s for the 4"'s 480 x 480; the board's loop stands still
+meanwhile. Scripts take `snap(port)`, `snapPng(port, file)` and
+`sameAsHttp(port, device)`.
+
+`first-setup.js` checks it in step 2, with no network, and in step 5 against
+`/snapshot.bmp`, pixel for pixel. For the installation video
+(docs/video/installation-drehbuch.md, chapter 8) it takes a picture after
+every tap: `--frames <dir>` (numbered PNGs and `frames.json` with each tap),
+`--no-flash` for a board just flashed by the flasher page, `--network camper`
+for the van's WiFi, `--stop-after 4` once MQTT is green.
+
 ## MQTT broker
 
 Every orchestrator used the public `test.mosquitto.org` broker until

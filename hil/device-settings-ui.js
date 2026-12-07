@@ -22,7 +22,13 @@ function ringFromArgs(argv = process.argv) {
   return how
 }
 
-function forPort(port, { ring = ringFromArgs() } = {}) {
+// `afterTap(x, y)`, if given, is awaited after every tap the helpers send -
+// first-setup.js --frames takes a picture there for the film.
+function forPort(port, { ring = ringFromArgs(), afterTap = null } = {}) {
+  const tapAt = async (x, y) => {
+    tap(port, x, y)
+    if (afterTap) await afterTap(x, y)
+  }
   if (ring) console.log(`  by the ring: hil-turn to an item, ${ring === "key" ? "hil-press" : "a tap beside every item"} to confirm it`)
   // The open settings page, or { page: "none" } when none is open, or null
   // when the board's answer could not be read.
@@ -63,7 +69,7 @@ function forPort(port, { ring = ringFromArgs() } = {}) {
   // display) is tapped either way.
   async function act(page, it) {
     if (!ring || it.action === "none") {
-      tap(port, ...middle(it))
+      await tapAt(...middle(it))
       return
     }
     await ringTo(page, it)
@@ -71,7 +77,7 @@ function forPort(port, { ring = ringFromArgs() } = {}) {
       const answer = send(port, "hil-press")
       if (!/\[hil\] press/.test(answer)) throw new Error(`hil-press not taken: ${answer.trim().slice(0, 80)}`)
     } else {
-      tap(port, ...beside(page))
+      await tapAt(...beside(page))
     }
   }
 
@@ -107,7 +113,7 @@ function forPort(port, { ring = ringFromArgs() } = {}) {
     const page = ui()
     const title = page?.items.find((i) => i.kind === "title")
     if (title) {
-      tap(port, ...middle(title))
+      await tapAt(...middle(title))
       await sleep(700)
     }
   }
