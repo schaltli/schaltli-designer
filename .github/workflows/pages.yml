@@ -27,6 +27,8 @@ on:
     paths:
       - firmware/manifest.json
       - handbuch/**
+      # The handbook shows the install flow itself, to copy (installieren/pekaway.md).
+      - deploy/node-red-install-flow.json
       - brand/**
       # The handbook's pictures are taken from the designer at publish time,
       # so a change to what the designer shows is a change to the handbook.
