@@ -24,7 +24,7 @@ Es gibt zwei Wege, und beide starten dasselbe Skript. Der erste kommt ohne SSH a
 3. Öffne in Node-RED oben rechts das Menü (☰) und wähle «Import». Füge den Flow ins Textfeld ein, klicke «Import» und danach «Deploy».
 4. Öffne dein Pekaway-Dashboard wie gewohnt. Im Menü steht jetzt der Tab «Schaltli». Neben «Installed» steht «not installed», darunter der Knopf «Install Schaltli».
 5. Tippe auf «Install Schaltli» und bestätige mit «Install».
-6. Neben «Installed» steht jetzt «Installing...», und an der Stelle des Knopfs erscheinen «Open the designer» und «Open updates». Tippe auf «Open the designer». Die Seite, die sich öffnet, zeigt, wie weit die Installation ist, und wenn sie fertig ist, erscheint an derselben Stelle der Designer. Bis sie das erste Mal antwortet, kann eine Minute vergehen.
+6. Nach ein paar Sekunden wechselt der Browser von selbst auf eine Seite, die zeigt, wie weit die Installation ist. Wenn sie fertig ist, erscheint an derselben Stelle der Designer. Bleibt der Browser im Dashboard, steht dort neben «Installed» «Installing...», und statt des Knopfs gibt es «Open the designer» und «Open updates». «Open the designer» öffnet dieselbe Seite.
 
 <<< ../../deploy/node-red-install-flow.json
 
@@ -32,7 +32,7 @@ Die Installation läuft ab dem Tippen von selbst weiter, auch wenn du das Dashbo
 
 Steht statt «The install runs» «The install script could not be downloaded», hat dein Pekaway kein Internet. Bei «The install did not start» steht der Grund gleich dahinter. Im Node-RED-Editor siehst du dasselbe unter dem Node «Started?»: grün «Started», rot «No download» oder «Not started».
 
-Der Tab «Schaltli» bleibt im Dashboard. Ist die Installation fertig, zeigt er neben «Installed» die Version und darunter drei Knöpfe: «Open the designer», «Open updates» für die [Update-Seite](/geraete/firmware-updates#update-seite), auf der du auch die Geräte aktualisierst, und «Update Schaltli», das dasselbe Skript noch einmal startet. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
+Der Tab «Schaltli» bleibt im Dashboard. Ist die Installation fertig, zeigt er neben «Installed» die Version und darunter drei Knöpfe: «Open the designer», «Open updates» für die [Update-Seite](/geraete/firmware-updates#update-seite), auf der du auch die Geräte aktualisierst, und «Update Schaltli», das dasselbe Skript noch einmal startet. Auch danach wechselt der Browser auf die Seite mit dem Fortschritt. Ein Update des VanPi OS übersteht der Tab, denn sein Flow trägt «userflow» im Namen. Flows ohne dieses Wort löscht ein solches Update.
 
 ### Über SSH
 

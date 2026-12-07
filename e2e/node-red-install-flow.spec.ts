@@ -54,8 +54,22 @@ test("what the click did shows under the node, for each way it ends", () => {
   // The exec node's return-code output: {code: 0}, or {code, message} where
   // message is "Command failed: <command>" and then stderr.
   const status: string[] = []
-  const run = (payload: object) => new Function("msg", "node", started.func)({ payload }, { status: (s: { text: string }) => status.push(s.text) }).payload
+  const call = (payload: object, socketid?: string) =>
+    new Function("msg", "node", started.func)({ payload, socketid }, { status: (s: { text: string }) => status.push(s.text) })
+  const run = (payload: object) => call(payload)[0].payload
   const failed = (stderr: string) => ({ code: 1, message: `Command failed: ${exec.command}\n${stderr}` })
+
+  // Its second output sends the browser that confirmed the dialog, and only
+  // that one, to the install's progress page: when the install started or
+  // already runs, and only when a browser asked (none from the editor).
+  expect(started.outputs).toBe(2)
+  const buttons = flow.find((n) => n.type === "ui_template")
+  expect(started.wires[1]).toEqual([buttons.id])
+  expect(call({ code: 0 }, "socket-1")[1]).toEqual({ topic: "follow the install", socketid: "socket-1" })
+  expect(call(failed("Failed to start transient service unit: Unit schaltli-install.service already exists."), "socket-1")[1]).toEqual({ topic: "follow the install", socketid: "socket-1" })
+  expect(call({ code: 0 })[1]).toBeNull()
+  expect(call(failed("sudo: a password is required"), "socket-1")[1]).toBeNull()
+  status.length = 0
 
   expect(run({ code: 0 })).toContain("Open the designer")
   expect(status.pop()).toMatch(/^Started/)
@@ -165,12 +179,52 @@ test("the dashboard shows only the buttons that fit: install, then open and upda
   expect([...block.matchAll(/<md-button /g)]).toHaveLength(4)
   expect([buttons.width, buttons.height]).toEqual(["6", "4"])
 
+  // "follow the install" is no version: the buttons stay as they were.
+  scope.msg = { payload: "Installing...\n" }
+  scope.state()
+  scope.msg = { topic: "follow the install", socketid: "socket-1" }
+  expect(scope.state()).toBe("installing")
+
   // Each install button asks in the dialog, with its own title.
   for (const [label, title] of [["Install Schaltli", "Install Schaltli?"], ["Update Schaltli", "Update Schaltli?"]]) {
     const call = buttons.format.match(new RegExp(`ng-click="(install\\([^"]+\\))">${label}<`))[1]
     new Function("install", call)(scope.install)
     expect(scope.sent.pop().topic).toBe(title)
   }
+})
+
+test("after «Install» in the dialog, the browser goes to the install's progress page once it answers", async () => {
+  const buttons = flow.find((n) => n.type === "ui_template")
+  const script = buttons.format.match(/<script>([\s\S]*)<\/script>/)[1]
+  const watchers: Record<string, (v: any) => void> = {}
+  const scope: any = { send() {}, $watch: (what: string, fn: (v: any) => void) => (watchers[what] = fn) }
+  const win = { location: { hostname: "pekaway", href: "http://pekaway:1880/ui/" } }
+  // Port 3000 closed for the first two asks, then the progress page answers.
+  const asked: { url: string; mode: string }[] = []
+  const fakeFetch = (url: string, init: { mode: string }) => {
+    asked.push({ url, mode: init.mode })
+    return asked.length <= 2 ? Promise.reject(new TypeError("Failed to fetch")) : Promise.resolve({})
+  }
+  const waits: number[] = []
+  const fakeTimeout = (fn: () => void, ms: number) => {
+    waits.push(ms)
+    queueMicrotask(fn)
+  }
+  new Function("scope", "window", "fetch", "setTimeout", script)(scope, win, fakeFetch, fakeTimeout)
+
+  // A version is not followed.
+  watchers.msg({ payload: "Installing...\n" })
+  await new Promise((r) => setTimeout(r, 20))
+  expect(asked).toEqual([])
+
+  watchers.msg({ topic: "follow the install", socketid: "socket-1" })
+  await new Promise((r) => setTimeout(r, 50))
+  expect(asked.map((a) => a.url)).toEqual(["http://pekaway:3000/", "http://pekaway:3000/", "http://pekaway:3000/"])
+  // Another port: no-cors, or the browser would refuse to say it answered.
+  expect(asked.every((a) => a.mode === "no-cors")).toBe(true)
+  expect(waits).toEqual([5000, 1000, 1000])
+  // In the same tab: a window opened without a click is blocked.
+  expect(win.location.href).toBe("http://pekaway:3000/")
 })
 
 test("every install puts the tab into Node-RED, after the VanPi bridge", () => {
