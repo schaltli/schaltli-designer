@@ -122,6 +122,12 @@ async function main() {
     let h = await hostnameIs(dflt, 30000)
     result(h === dflt, `the station's hostname is the default (${h})`)
     await softDns(dflt)
+    // The channels the radio searches: 1 to 13. With no country set it
+    // searched 1 to 11, and a router on 13 (the van's) never showed in the
+    // WiFi list (2026-12-07). A firmware from before says nothing: a warning.
+    const channels = /channels (\d+)-(\d+)/.exec(send(PORT, "hil-diag", 5000) || "")
+    if (!channels) console.log("  WARN hil-diag names no channels - a firmware before fw-2026.12.07.3?")
+    else result(channels[1] === "1" && channels[2] === "13", `the radio searches channels 1 to 13 (${channels[1]}-${channels[2]})`)
 
     // 2. Refusals, with the board's own reasons.
     for (const [bad, reason] of [
