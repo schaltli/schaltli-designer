@@ -24,9 +24,24 @@ function ringFromArgs(argv = process.argv) {
 
 // `afterTap(x, y)`, if given, is awaited after every tap the helpers send -
 // first-setup.js --frames takes a picture there for the film.
-function forPort(port, { ring = ringFromArgs(), afterTap = null } = {}) {
+//
+// `keepAwakeMs`, if given: when the last tap is longer ago than that, the
+// page's title is tapped first - it does nothing but keep «Idle after» (15 s
+// from the factory) from darkening the display and closing the page, which
+// pictures taken between taps can otherwise outlast (2026-12-07). That tap
+// gets no afterTap.
+function forPort(port, { ring = ringFromArgs(), afterTap = null, keepAwakeMs = 0 } = {}) {
+  let lastTapAt = Date.now()
   const tapAt = async (x, y) => {
+    if (keepAwakeMs && Date.now() - lastTapAt > keepAwakeMs) {
+      const title = ui()?.items.find((i) => i.kind === "title")
+      if (title) {
+        tap(port, ...middle(title))
+        await sleep(500)
+      }
+    }
     tap(port, x, y)
+    lastTapAt = Date.now()
     if (afterTap) await afterTap(x, y)
   }
   if (ring) console.log(`  by the ring: hil-turn to an item, ${ring === "key" ? "hil-press" : "a tap beside every item"} to confirm it`)

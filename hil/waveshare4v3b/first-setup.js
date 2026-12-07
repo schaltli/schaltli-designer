@@ -42,7 +42,7 @@
 const fs = require("fs")
 const path = require("path")
 const { spawnSync, execFileSync } = require("child_process")
-const { send } = require("../usb-touch")
+const { send, tap } = require("../usb-touch")
 const { forPort, item, sleep } = require("../device-settings-ui")
 
 const args = process.argv.slice(2)
@@ -82,13 +82,81 @@ const PASSWORD = process.env[`SCHALTLI_${NETWORK}_WIFI_PASSWORD`] ?? ENV[`SCHALT
 const FRAMES = opt("frames", null)
 const NO_FLASH = args.includes("--no-flash")
 const STOP_AFTER = Number(opt("stop-after", "5"))
+// --idle-never: «Idle after» set to «Never» before step 3, back to «15 s»
+// after step 4, both with no picture. Pictures over USB take 3 to 20 s with
+// the WiFi up, and 15 s of no touch darkened the display and closed the
+// keyboard mid-word (2026-12-07). The film shows no Display page, so nothing
+// of this is seen; the board ends as it started.
+const IDLE_NEVER = args.includes("--idle-never")
 const { snap, snapPng, sameAsHttp } = require("../usb-snap")
 const shots = []
+let lastPage = null
+
+// The taps that set the radio working - «WiFi» starts a search, «OK» joins
+// the network, «Save» the broker - get no picture: hil-snap's seconds of
+// USB right then kept the search from ever listing the van (2026-12-07,
+// the same search alone: 3 s). What they lead to has its own picture.
+let radioBusy = false // also: no picture after each tap while set
+async function radioTap(act) {
+  radioBusy = true
+  try {
+    await act()
+  } finally {
+    radioBusy = false
+  }
+}
+// The keyboard shows the WiFi password as typed: on that page the line is
+// pixelated before the picture is written, so no frame ever holds it.
+function hidePassword(file, page) {
+  if (page?.page !== "wifi-password") return
+  const line = page.items.find((i) => i.kind === "text")
+  if (!line) return
+  const { PNG } = require("pngjs")
+  const png = PNG.sync.read(fs.readFileSync(file))
+  const B = 12
+  for (let by = line.y; by < line.y + line.h; by += B) {
+    for (let bx = line.x; bx < line.x + line.w; bx += B) {
+      const sum = [0, 0, 0]
+      let n = 0
+      for (let y = by; y < Math.min(by + B, line.y + line.h, png.height); y++)
+        for (let x = bx; x < Math.min(bx + B, line.x + line.w, png.width); x++) {
+          const o = (y * png.width + x) * 4
+          sum[0] += png.data[o]; sum[1] += png.data[o + 1]; sum[2] += png.data[o + 2]; n++
+        }
+      for (let y = by; y < Math.min(by + B, line.y + line.h, png.height); y++)
+        for (let x = bx; x < Math.min(bx + B, line.x + line.w, png.width); x++) {
+          const o = (y * png.width + x) * 4
+          png.data[o] = sum[0] / n; png.data[o + 1] = sum[1] / n; png.data[o + 2] = sum[2] / n
+        }
+    }
+  }
+  fs.writeFileSync(file, PNG.sync.write(png))
+}
+
 async function frame(what, tapped = null) {
   if (!FRAMES) return
   fs.mkdirSync(FRAMES, { recursive: true })
   const file = `${String(shots.length + 1).padStart(3, "0")}-${what}.png`
-  snapPng(PORT, path.join(FRAMES, file))
+  // The page before the picture and after it: pixelated if either is the
+  // password page, so a page that changes in between cannot let it through.
+  // A page that could not be read counts as the password page if that was
+  // the last one seen.
+  const read = () => {
+    const page = ui()
+    if (page) lastPage = page
+    return page ?? lastPage
+  }
+  const before = read()
+  try {
+    snapPng(PORT, path.join(FRAMES, file), { deadlineMs: 6000 })
+  } catch (e) {
+    // One picture missing does not end the film: said, and left out.
+    console.log(`  (no picture «${what}»: ${e.message})`)
+    return
+  }
+  const after = read()
+  hidePassword(path.join(FRAMES, file), before)
+  hidePassword(path.join(FRAMES, file), after)
   shots.push({ file, what, tap: tapped, at: new Date().toISOString() })
   fs.writeFileSync(path.join(FRAMES, "frames.json"), JSON.stringify(shots, null, 2))
 }
@@ -96,12 +164,34 @@ async function frame(what, tapped = null) {
 const { ui, until, tapItem, wake, type, clearLine } = forPort(PORT, {
   // After a tap the board redraws within a few hundred ms (the keyboard's
   // line, a page); the picture waits for that.
-  afterTap: FRAMES ? async (x, y) => { await sleep(400); await frame("tap", [x, y]) } : null,
+  afterTap: FRAMES ? async (x, y) => { if (!radioBusy) { await sleep(400); await frame("tap", [x, y]) } } : null,
+  // A picture with its page reads takes some 5 s: kept awake past 8 s.
+  keepAwakeMs: FRAMES ? 8000 : 0,
 })
 let failed = 0
 const result = (ok, what) => {
   if (!ok) failed++
   console.log(`  ${ok ? "PASS" : "FAIL"} ${what}`)
+}
+
+// «Idle after» tapped round to `value` on the Display page and back to the
+// main page, with no pictures.
+async function idleAfter(value) {
+  radioBusy = true
+  try {
+    await wake()
+    await tapItem(ui(), "Display")
+    let page = await until((p) => p.page === "display", 8000)
+    for (let i = 0; i < 10 && item(page, "Idle after")?.detail !== value; i++) {
+      await tapItem(page, "Idle after", 600)
+      page = ui() ?? page
+    }
+    result(item(page, "Idle after")?.detail === value, `«Idle after» set to «${item(page, "Idle after")?.detail}» for the pictures`)
+    await tapItem(page, "Back")
+    await until((p) => p.page === "main", 8000)
+  } finally {
+    radioBusy = false
+  }
 }
 
 async function main() {
@@ -176,15 +266,30 @@ async function main() {
     console.log("  (this PC has no WiFi to look for an access point with - skipped)")
   }
 
+  if (IDLE_NEVER) await idleAfter("Never")
+
   // --- 3. WiFi through the settings
   console.log("  3. WiFi through the settings")
   await tapItem(page, "Schaltli is running") // wakes a dark display
-  await tapItem(page, "WiFi")
-  page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 40000)
-  // A scan can miss it on a weak board: «Scan» again, three times (as settings-wifi.js).
-  for (let again = 0; again < 3 && !page?.items.some((i) => i.kind === "network" && i.label === SSID); again++) {
-    await tapItem(page, "Scan", 1500)
-    page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 20000)
+  await radioTap(() => tapItem(page, "WiFi"))
+  // Waited for in turns shorter than «Idle after» (15 s from the factory): a
+  // wait with no touch let the display go dark and the page close
+  // (2026-12-07). Between turns the title is tapped, which keeps it awake and
+  // nothing else; «Scan» only every second turn, since every «Scan» starts
+  // the search over - tapped every 8 s, it never finished. If the page closed
+  // after all: wake, and open it again.
+  const listed = (p) => p?.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID)
+  page = await until((p) => listed(p) || p.page === "main", 6000)
+  for (let turn = 1; turn <= 20 && !listed(page); turn++) {
+    if (page?.page === "wifi") {
+      const title = page.items.find((i) => i.kind === "title")
+      if (turn % 2 === 0 && item(page, "Scan")) await radioTap(() => tapItem(page, "Scan", 1500))
+      else if (title) tap(PORT, title.x + (title.w >> 1), title.y + (title.h >> 1))
+    } else {
+      await wake()
+      await radioTap(() => tapItem(ui(), "WiFi"))
+    }
+    page = await until((p) => listed(p) || p.page === "main", 6000)
   }
   const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
   if (!row) throw new Error(`«${SSID}» is not in the list`)
@@ -192,7 +297,7 @@ async function main() {
   await tapItem(page, SSID, 0)
   await sleep(1000)
   await type(PASSWORD)
-  await tapItem(ui(), "OK", 1500)
+  await radioTap(() => tapItem(ui(), "OK", 1500))
   page = await until((p) => p.page === "main" && item(p, "WiFi")?.detailTone === "good", 60000)
   result(item(page, "WiFi")?.detailTone === "good", `WiFi green: «${item(page, "WiFi")?.detail}»`)
   await frame("wifi-green")
@@ -203,8 +308,15 @@ async function main() {
   // Waiting for the WiFi can outlast «Idle after» (15 s from the factory):
   // the display is dark then, and a tap on «MQTT» would only wake it.
   await wake()
+  // With the WiFi up the USB loses more, and a picture after every digit
+  // did not fit into «Idle after» any more (2026-12-07): three pictures here
+  // - the page, the address set, «connected».
+  radioBusy = true
   await tapItem(page, "MQTT")
   page = await until((p) => p.page === "mqtt", 8000)
+  radioBusy = false
+  await frame("mqtt-page")
+  radioBusy = true
   await tapItem(page, "Host")
   await clearLine()
   await type(brokerHost)
@@ -215,11 +327,18 @@ async function main() {
     await type(brokerPort)
     await tapItem(ui(), "OK", 900)
   }
+  // The address in «Host», the keyboard closed: the page stands still for
+  // its picture, the last tap only just done.
+  radioBusy = false
+  await frame("host-set")
+  radioBusy = true
   await tapItem(ui(), "Save", 1500)
+  radioBusy = false
   page = await until((p) => p.page === "main" && item(p, "MQTT")?.detailTone === "good", 30000)
   result(item(page, "MQTT")?.detail === `${broker} - connected`, `MQTT green: «${item(page, "MQTT")?.detail}»`)
   await frame("mqtt-green")
   stillUp("the broker")
+  if (IDLE_NEVER) await idleAfter("15 s")
   if (STOP_AFTER <= 4) {
     console.log(failed ? `FAIL - the first setup of ${DEVICE_ID}, to the broker` : `PASS - the first setup of ${DEVICE_ID}, to the broker (--stop-after 4)`)
     process.exit(failed ? 1 : 0)

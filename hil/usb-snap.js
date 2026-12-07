@@ -155,29 +155,38 @@ function frameOf(rows, width, height) {
   return { width, height, rgb }
 }
 
-function snap(port = "COM10", { tries = 4, seconds = 15 } = {}) {
+// `deadlineMs`: give up once that much time has gone, whatever is left -
+// first-setup.js --frames would rather leave a picture out than let «Idle
+// after» close the page meanwhile (42 s for one picture once, with the
+// board on WiFi, 2026-12-07).
+function snap(port = "COM10", { tries = 6, seconds = 15, deadlineMs = 0 } = {}) {
+  const until = deadlineMs ? Date.now() + deadlineMs : Infinity
+  const left = () => Math.max(1, Math.min(seconds, (until - Date.now()) / 1000))
   let last = ""
   let earlier = null
-  for (let i = 0; i < tries; i++) {
-    let frame = parse(read(port, seconds), earlier)
+  for (let i = 0; i < tries && Date.now() < until; i++) {
+    // A breath between tries: while a board joins a WiFi its USB answers
+    // little for a few seconds (2026-12-07, four tries in a row empty).
+    if (i > 0) execFileSync(python(), ["-c", "import time; time.sleep(1)"])
+    let frame = parse(read(port, left()), earlier)
     // From the board's copy: only the rows that went missing, from the same
     // picture, a fraction of a second each time.
-    for (let again = 0; frame.partial?.copy && again < 4; again++) {
+    for (let again = 0; frame.partial?.copy && again < 4 && Date.now() < until; again++) {
       const missing = []
       for (let y = 0; y < frame.partial.height; y++) if (!frame.partial.rows[y]) missing.push(y)
-      frame = fillFrom(read(port, seconds, `hil-snap-rows ${missing[0]} ${missing[missing.length - 1]}`), frame.partial)
+      frame = fillFrom(read(port, left(), `hil-snap-rows ${missing[0]} ${missing[missing.length - 1]}`), frame.partial)
     }
     if (!frame.error) return frame
     last = frame.error
     earlier = frame.partial ?? null
     if (/snap none/.test(last)) break
   }
-  throw new Error(`hil-snap on ${port}: ${last}`)
+  throw new Error(`hil-snap on ${port}: ${last || "out of time"}`)
 }
 
-function snapPng(port, file) {
+function snapPng(port, file, options = {}) {
   const { PNG } = require("pngjs")
-  const { width, height, rgb } = snap(port)
+  const { width, height, rgb } = snap(port, options)
   const png = new PNG({ width, height })
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
     png.data[j] = rgb[i]
