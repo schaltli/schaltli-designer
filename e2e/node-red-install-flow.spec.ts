@@ -341,3 +341,25 @@ test("the dashboard shows the installed version, and that an install runs", () =
   expect(Number(tick.repeat)).toBeLessThanOrEqual(60)
   expect(started.wires[0]).toContain(which.id)
 })
+
+test("the line that an install runs goes once it is over, a failure stays", () => {
+  const over = flow.find((n) => n.type === "function" && n.name === "Install over?")
+  const status = flow.find((n) => n.type === "ui_text" && n.name === "Status")
+  const which = flow.find((n) => n.type === "exec" && n.name === "Which version")
+  // Fed by «Which version», feeding the status line.
+  expect(which.wires[0]).toContain(over.id)
+  expect(over.wires[0]).toEqual([status.id])
+  const store: Record<string, unknown> = {}
+  const context = { get: (k: string) => store[k], set: (k: string, v: unknown) => (store[k] = v) }
+  const run = (payload: string) => new Function("msg", "context", over.func)({ payload }, context)
+  // Before any install, a version read says nothing to the line: a failure
+  // shown there («The install did not start») stays.
+  expect(run("not installed\n")).toBeNull()
+  expect(run("fw-2026.12.07.2\n")).toBeNull()
+  // While it runs, nothing either; the first version after it empties the line.
+  expect(run("Installing...\n")).toBeNull()
+  expect(run("Installing...\n")).toBeNull()
+  expect(run("fw-2026.12.07.3\n")).toEqual({ payload: "" })
+  // And only once.
+  expect(run("fw-2026.12.07.3\n")).toBeNull()
+})
