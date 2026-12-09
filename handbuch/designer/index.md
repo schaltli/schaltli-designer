@@ -2,6 +2,8 @@
 
 Der Designer hat eine feste Aufteilung: oben die Menüleiste, ganz links die Projekte, daneben die Screens und die Palette mit den Werkzeugen, in der Mitte der Screen, den du gerade bearbeitest, rechts die Objekte und ihre Eigenschaften.
 
+Der Designer ist englisch beschriftet, und das Handbuch nennt jeden Knopf so, wie er dort steht. Darum bietet der Browser für den Designer keine Übersetzung an.
+
 <Screenshot name="eigenschaften" alt="Der Designer mit ausgewählter Tankanzeige und ihren Eigenschaften rechts" caption="Die Tankanzeige ist ausgewählt; rechts stehen ihre Eigenschaften." />
 
 ## Menüleiste
