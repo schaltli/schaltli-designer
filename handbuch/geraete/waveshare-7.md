@@ -27,6 +27,8 @@ Schaltli läuft auf dem «ESP32-S3-Touch-LCD-7» mit 800 × 480 Pixeln. Das 7B s
 
 Das Board hat zwei USB-C-Buchsen. Zum [Flashen](/geraete/flashen) steckst du das Kabel in die mit «UART» beschriftete. Im Flasher wählst du «Waveshare ESP32-S3 Touch LCD 7"».
 
+Auf Rev 1.2 sitzt neben dem Knopf «BOOT» ein kleiner Schalter für UART 1 und UART 2. Stell ihn auf UART 1. Steht er auf UART 2, findet der Flasher das Board nicht und meldet, es sei keine Verbindung da.
+
 Läuft auf deinem Board noch das Image des 4.3B, wie es im Forum zuerst ausprobiert wurde, flash es einmal neu. Das Image des 4.3B schaltet auf dem 7" die zweite Buchse ab, und erst mit dem eigenen Image kennt der Designer das Board als 7".
 
 ## Strom

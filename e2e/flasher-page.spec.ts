@@ -7,6 +7,7 @@ import path from "path"
 import { spawnSync } from "child_process"
 import { mergeFactoryImage, writeRegions, NVS_RANGE } from "../lib/factory-image.mjs"
 import { restartBoard } from "../flasher/restart.mjs"
+import { boardFor } from "../flasher/boards.mjs"
 import { appImage, factoryParts } from "./factory-fixtures"
 
 // The flasher page, built the way the Pages workflow builds it and served the
@@ -143,6 +144,14 @@ test("the board is restarted with an RTS pulse, DTR held off", async () => {
 // What is written: everything but the settings partition. One piece at 0x0
 // wrote padding over it and wiped WiFi and broker on every board flashed
 // without «Erase the whole chip» (2026-12-06).
+// On the 7" Rev 1.2 the switch next to BOOT set to UART2 leaves the page with
+// no connection (forum, 2026-12-08): its note says to set it to UART1.
+test("the 7\" note names the UART switch", () => {
+  const note = boardFor("waveshare-touch-lcd-7").note
+  expect(note).toContain("UART1")
+  expect(note).toContain("BOOT")
+})
+
 test("writing leaves the settings partition alone", async () => {
   const image = mergeFactoryImage(factoryParts())
   const regions = writeRegions(image)

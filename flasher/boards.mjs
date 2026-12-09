@@ -42,7 +42,9 @@ export const BOARDS = [
     // Not on the bench: tested by forum users on Rev 1.2 (tasks/waveshare-7-plan.md).
     // Images before this board had its own firmware switched the USB socket
     // off (USB_SEL), and the UART socket works either way.
-    note: "Plug the cable into the USB-C socket marked UART. The 7B looks similar but has another screen and does not work with this firmware.",
+    // The switch: on Rev 1.2, set to UART2 the page reports no connection;
+    // UART1 works (forum, Michl, 2026-12-08).
+    note: "Plug the cable into the USB-C socket marked UART. Rev 1.2 has a small switch next to BOOT: set it to UART1, otherwise the page finds no board. The 7B looks similar but has another screen and does not work with this firmware.",
   },
   {
     id: "lilygo-t-encoder-pro",
