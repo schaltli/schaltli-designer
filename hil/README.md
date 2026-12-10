@@ -70,6 +70,13 @@ results are directly comparable:
   (`?set=coredump`). Resolve such an address with the toolchain's
   `xtensa-esp32s3-elf-addr2line -pfiaC -e firmware.elf <address>` against
   the build whose ELF SHA the line names.
+- `waveshare4v3b/wake-cycles.js` - the panel reset on the 4.3B and the 7"
+  (#94, step `4v3b-wake-cycles`): pulsed at boot, then 25
+  display-off/display-on cycles over MQTT in «Normal» and «Panel restart»,
+  one reset per wake, none failed, no restart; none under «Keep backlight».
+  Skipped on a board with no panel reset line (the 4"). It cannot show the
+  reset cures #86's colour cycle - our 4.3B never had it - only that it
+  does no harm.
 - `touch-corners.js --device <ip>` - with a person in it, so not in
   `test:all`: five buttons, the four corners and the middle, each sending
   its name over MQTT, tapped by hand in order; each must arrive in its turn.

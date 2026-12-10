@@ -1349,6 +1349,25 @@ async function main() {
     })
   }, { quick: true })
 
+  // The panel reset at boot and at every wake from dark (#94,
+  // tasks/panel-reset-plan.md): one pulse per wake over 25 cycles in each
+  // mode that drops DISP, none failed, no restart.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b panel reset over many wakes (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/waveshare4v3b/wake-cycles.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-wake-cycles",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}, or no panel reset line`
+          : exitCode === 0
+            ? "pulsed at boot; one reset per wake over 25 cycles in Normal and Panel restart, none failed, no restart; none under Keep backlight"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // Opened from the project (tasks/device-settings-todo.md F8): the DDF
   // declares device-settings; «Open device settings» and the old
   // goto-setup-mode open them; the hold only in a project with neither.
