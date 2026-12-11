@@ -34,7 +34,16 @@ function python() {
 }
 
 // Sends one line, returns the board's «[hil] …» answer (or what came, if none).
-function send(port, line, ms = 3000) {
+// With `expect`, the answer is the one to this line, «[hil] <expect>», and an
+// earlier line's answer that comes late is passed over (tap, hold, touch and
+// release say what they expect; hil-on or hil-snap-rows answer with other
+// words, so no word is guessed from the line). Why: a board now
+// and then answers only after the 4 s wait, so the line went out twice and
+// the first answer arrived during the next command - the 4.3B's «Test
+// wake-up» tap read a «[hil] diag» and the Display HIL failed on it
+// (2026-12-11; the knob does the same on USB).
+function send(port, line, ms = 3000, expect = null) {
+  const marker = expect ? `[hil] ${expect}` : "[hil]"
   const script = `
 import serial, sys, time
 s = serial.Serial()
@@ -52,14 +61,15 @@ end = time.time() + float(sys.argv[3])
 out = b""
 while time.time() < end:
     out += s.read(256)
-    if b"[hil]" in out and b"\\n" in out.split(b"[hil]", 1)[1]:
+    mark = sys.argv[4].encode()
+    if mark in out and b"\\n" in out.split(mark, 1)[1]:
         break
 s.close()
 sys.stdout.buffer.write(out)  # the bytes as they came: a str through a cp1252 console turned «ü» into U+FFFD
 `
   const once = () => {
     try {
-      return execFileSync(python(), ["-c", script, port, line, String(ms / 1000)], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+      return execFileSync(python(), ["-c", script, port, line, String(ms / 1000), marker], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
     } catch (e) {
       // No such port - the board is not on USB: no answer, so a script
       // skips as for a board that does not answer, instead of failing on a
@@ -75,7 +85,8 @@ sys.stdout.buffer.write(out)  # the bytes as they came: a str through a cp1252 c
   // restart). Once more; a board that answers anything at all is never sent
   // a line twice.
   if (out === "") out = once()
-  const answer = out.split(/\r?\n/).find((l) => l.includes("[hil]"))
+  const lines = out.split(/\r?\n/)
+  const answer = lines.find((l) => l.includes(marker)) ?? lines.find((l) => l.includes("[hil]"))
   return answer ? answer.slice(answer.indexOf("[hil]")).trim() : out.trim()
 }
 
@@ -84,11 +95,11 @@ function expectAnswer(answer, word) {
   return answer
 }
 
-const tap = (port, x, y) => expectAnswer(send(port, `hil-tap ${Math.round(x)} ${Math.round(y)}`), "tap")
-const hold = (port, x, y, ms) => expectAnswer(send(port, `hil-hold ${Math.round(x)} ${Math.round(y)} ${Math.round(ms)}`), "hold")
+const tap = (port, x, y) => expectAnswer(send(port, `hil-tap ${Math.round(x)} ${Math.round(y)}`, 3000, "tap"), "tap")
+const hold = (port, x, y, ms) => expectAnswer(send(port, `hil-hold ${Math.round(x)} ${Math.round(y)} ${Math.round(ms)}`, 3000, "hold"), "hold")
 const touch = (port, points) =>
-  expectAnswer(send(port, `hil-touch ${points.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(" ")}`), "touch")
-const release = (port) => expectAnswer(send(port, "hil-release"), "released")
+  expectAnswer(send(port, `hil-touch ${points.map(([x, y]) => `${Math.round(x)} ${Math.round(y)}`).join(" ")}`, 3000, "touch"), "touch")
+const release = (port) => expectAnswer(send(port, "hil-release", 3000, "released"), "released")
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
