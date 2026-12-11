@@ -14,6 +14,11 @@
 //     instead and opens its settings again, the mode still set. A touch in
 //     the dark ends the test early and does nothing else. Elsewhere neither
 //     is offered.
+//     On the 4.3B (#94) also «Pixel clock»: 12 MHz (recommended), 14, 16 and
+//     round, saved at the tap (the board's own stored as 0) and switched
+//     live; 16 is left set for 3., whose restart must come up at 16, and
+//     then put back to the board's own over HTTP, live again. A board that
+//     says «not offered» in /api/debug has no such row.
 //  3. A project deployed while they are open: they are open again after the
 //     restart, and «Close» shows the new project.
 //  4. The display going dark closes them, without saving.
@@ -152,6 +157,7 @@ async function main() {
       idleScreenId: before.idleScreenId ?? "",
       nightScreenId: before.nightScreenId ?? "",
       ...(before.wakeMode !== undefined ? { wakeMode: String(before.wakeMode) } : {}),
+      ...(before.pixelClockMHz !== undefined ? { pixelClockMHz: String(before.pixelClockMHz) } : {}),
       ...(before.keyboardLayout ? { keyboardLayout: before.keyboardLayout } : {}),
     })
     await fetch(`${BASE}/api/device-settings`, { method: "POST", body, signal: AbortSignal.timeout(8000) }).catch(() => {})
@@ -212,6 +218,22 @@ async function wakeModes(page) {
   return page
 }
 
+// «Pixel clock» (#94), on the Display page; leaves it on it, at 16 MHz.
+const clockLine = async () => (/pixel clock [^\n]*/.exec(await debugText()) || [""])[0]
+async function pixelClocks(page) {
+  result(item(page, "Pixel clock")?.detail === "12 MHz (recommended)" && (await settings()).pixelClockMHz === 0,
+    `«Pixel clock» shows the board's own: «${item(page, "Pixel clock")?.detail}»`)
+  for (const [label, stored, mhz] of [["14 MHz", 14, "14.0"], ["16 MHz", 16, "16.0"], ["12 MHz (recommended)", 0, "12.0"], ["14 MHz", 14, "14.0"], ["16 MHz", 16, "16.0"]]) {
+    await tapItem(page, "Pixel clock")
+    page = ui()
+    const s = await settings()
+    const line = await clockLine()
+    result(item(page, "Pixel clock")?.detail === label && s.pixelClockMHz === stored && line.startsWith(`pixel clock ${mhz} MHz`),
+      `a tap: «${item(page, "Pixel clock")?.detail}», saved ${s.pixelClockMHz}, in effect - «${line}»`)
+  }
+  return page
+}
+
 async function run() {
   console.log("  installing the smoke test's six screens")
   const screens = await install()
@@ -220,6 +242,9 @@ async function run() {
   // The RGB boards say their wake mode in /api/debug and offer it (#86).
   const offersWake = /\n\s*wake mode /.test(await debugText())
   if (offersWake) await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ wakeMode: "0" }), signal: AbortSignal.timeout(8000) })
+  // The 4.3B offers «Pixel clock» and says so in /api/debug (#94).
+  const offersClock = (await clockLine()).includes(", offered")
+  if (offersClock) await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ pixelClockMHz: "0" }), signal: AbortSignal.timeout(8000) })
   // Settings an earlier run left open stay open over the install (F7):
   // closed first, so this run starts on the project.
   let left = ui()
@@ -286,6 +311,8 @@ async function run() {
   } else {
     page = await wakeModes(page)
   }
+  if (offersClock) page = await pixelClocks(page)
+  else result(!item(page, "Pixel clock"), "no «Pixel clock»: not offered on this board")
   await tapItem(page, "Back")
   page = await until((p) => p.page === "main", 6000)
   await tapItem(page, "MQTT")
@@ -305,6 +332,14 @@ async function run() {
   result(uptimeMs() < t0 || t0 < 0, "the board restarted onto the new project")
   page = await until((p) => p.page === "main", 20000)
   result(page?.page === "main", `the settings are open again after the restart: «${page?.page}»`)
+  if (offersClock) {
+    result((await clockLine()).startsWith("pixel clock 16.0 MHz"), `the restart came up at the clock chosen: «${await clockLine()}»`)
+    const res = await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ pixelClockMHz: "0" }), signal: AbortSignal.timeout(8000) })
+    result(res.ok && (await settings()).pixelClockMHz === 0 && (await clockLine()).startsWith("pixel clock 12.0 MHz"),
+      `over HTTP back to the board's own, live: «${await clockLine()}»`)
+    const bad = await fetch(`${BASE}/api/device-settings`, { method: "POST", body: new URLSearchParams({ pixelClockMHz: "13" }), signal: AbortSignal.timeout(8000) })
+    result(!(await bad.json()).success && (await settings()).pixelClockMHz === 0, "13 MHz refused, nothing changed")
+  }
   await tapItem(page, "Close", 1500)
   page = ui()
   result(page?.page === "none", `«Close» shows the project: «${page?.page}»`)

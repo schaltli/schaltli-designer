@@ -69,6 +69,13 @@ added on 2026-11-27, 14 and 15 the same day.
        «Test wake-up», three seconds dark in that mode (#86, 2026-12-05: a
        4.3B in the field woke to the panel's colour bars, the bench's never
        did). `wakeMode` 0-3 in /api/device-settings.
+       «Pixel clock», on the 4.3B only (#94, 2026-12-11) - 12 MHz
+       (recommended, the board's own), 14, 16: the RGB panel's clock, from
+       boot on and switched live. The panel reset did not cure the field
+       board's colour cycle; 16 is Waveshare's value but slows the 4.3B's
+       WiFi, so the owner tries it, not a build of ours. Not on the 7",
+       which crashed at 12. `pixelClockMHz` 0 (the board's own), 12, 14 or
+       16 in /api/device-settings.
      - **Test pattern:** decision 11.
    - Below them «Restart» and «Close» («Close» only when there is a
      project to go back to).
