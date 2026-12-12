@@ -200,7 +200,7 @@ test.describe("Rename in the deploy dialog", () => {
 
     await dialog.getByRole("button", { name: "Rename" }).click()
     const field = dialog.getByLabel("Device name")
-    const save = dialog.getByRole("button", { name: "Save" })
+    const save = dialog.getByRole("button", { name: "Save", exact: true })
 
     await field.fill("Küche")
     await expect(dialog.getByTestId("device-rename-message")).toHaveText("Only a-z, 0-9 and -")

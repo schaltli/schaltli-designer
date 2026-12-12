@@ -281,6 +281,29 @@ function readResults(reportDir) {
   }
 }
 
+// The 4.3B's «Pixel clock» as someone set it (#94), or null where it cannot
+// be read; setPixelClock saves one, 0 being the board's own.
+async function pixelClockOf(device) {
+  try {
+    const res = await fetch(`http://${device}/api/device-settings`, { signal: AbortSignal.timeout(8000) })
+    return (await res.json()).pixelClockMHz ?? null
+  } catch {
+    return null
+  }
+}
+async function setPixelClock(device, mhz) {
+  try {
+    const res = await fetch(`http://${device}/api/device-settings`, {
+      method: "POST",
+      body: new URLSearchParams({ pixelClockMHz: String(mhz) }),
+      signal: AbortSignal.timeout(8000),
+    })
+    return (await res.json()).success === true
+  } catch {
+    return false
+  }
+}
+
 async function main() {
   const summary = []
   // How long each block took: the time since the entry before it in the same
@@ -514,6 +537,10 @@ async function main() {
       console.warn(`SKIPPED - fixture not found: ${WAVESHARE_PROJECT}`)
       summary.push({ name: "waveshare-smoke", status: "SKIPPED", detail: "fixture missing" })
     } else {
+      // The smoke test asks for the recovery copy, which only a deploy over
+      // the broker leaves - a board whose project was erased has none
+      // (2026-12-12). As before the RGB boards' pixel parity below.
+      await run("node", ["hil/deploy-check.js", "--device", WAVESHARE_DEVICE], { cwd: REPO_ROOT })
       const exitCode = await run("node", ["hil/waveshare/verify-smoke-test.js", WAVESHARE_DEVICE], { cwd: REPO_ROOT })
       summary.push({
         name: "waveshare-smoke",
@@ -2503,6 +2530,16 @@ async function main() {
     plainWarn(`production server not started (${err.message}) - the e2e suite fails, the HIL scripts use the dev server`)
   }
 
+  // The 4.3B at its recommended pixel clock, whatever it is set to: at 16 MHz
+  // the WiFi drops to a tenth and drawing slows, and its camera, redraw time,
+  // clock, navigator and more failed on that alone (2026-12-12). Set back
+  // after the last step.
+  const ownClock = await pixelClockOf(WAVESHARE_4V3B_DEVICE)
+  if (ownClock) {
+    const ok = await setPixelClock(WAVESHARE_4V3B_DEVICE, 0)
+    plainLog(`4.3B pixel clock ${ownClock} MHz -> the recommended one for this run${ok ? "" : " FAILED"}`)
+  }
+
   // The lanes at once, each its steps in order; then what waits for all.
   fs.rmSync(LOG_DIR, { recursive: true, force: true })
   fs.mkdirSync(LOG_DIR, { recursive: true })
@@ -2525,6 +2562,9 @@ async function main() {
   )
   lastEntryAt = Date.now()
   for (const fn of finale) await fn()
+  if (ownClock && !(await setPixelClock(WAVESHARE_4V3B_DEVICE, ownClock))) {
+    plainWarn(`could not set the 4.3B's pixel clock back to ${ownClock} MHz - set it on its Display page`)
+  }
   stopProductionServer()
 
   console.log("\n=== Test Summary ===")

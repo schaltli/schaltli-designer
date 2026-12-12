@@ -115,6 +115,8 @@ test.describe("Deploy saves first", () => {
       // The device is still at it, so closing asks first (#95).
       await page.keyboard.press("Escape")
       await page.getByRole("button", { name: "Close anyway" }).click()
+      // The File menu it was opened from is still open (see version-history.spec.ts).
+      await page.keyboard.press("Escape")
       await expect(page.getByRole("dialog")).toHaveCount(0)
       await page.getByRole("button", { name: "File" }).click()
       await page.getByRole("menuitem", { name: "Version History" }).click()

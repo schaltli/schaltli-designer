@@ -619,6 +619,8 @@ test.describe("Undo across loads", () => {
       // Deploy dialog, then the File menu it was opened from (see
       // version-history.spec.ts for why that menu is still open).
       await page.keyboard.press("Escape")
+      // The device is still at it, so closing asks first (#95).
+      await page.getByRole("button", { name: "Close anyway" }).click()
       await page.keyboard.press("Escape")
 
       await page.keyboard.press("ControlOrMeta+z")

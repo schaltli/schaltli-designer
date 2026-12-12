@@ -1086,9 +1086,11 @@ async function main() {
   setBlanking(2)
   await sleep(3000)
   const returned = readDebug()
+  // Since the night screen (docs/2026-12-06-night-screen.md) the chosen
+  // screen is «On wake»: dark leaves the screen as it is, the wake switches.
   check(
-    "going dark returns it to the idle screen",
-    returned.displayIsOff === true && returned.screenIndex === 1,
+    "going dark leaves the screen as it is",
+    returned.displayIsOff === true && returned.screenIndex === 0,
     `displayIsOff ${returned.displayIsOff}, screenIndex ${returned.screenIndex}`,
   )
 
