@@ -53,6 +53,10 @@ function get(url, timeoutMs) {
       const chunks = []
       res.on("data", (c) => chunks.push(c))
       res.on("end", () => resolve({ status: res.statusCode, body: Buffer.concat(chunks), ms: Date.now() - started }))
+      // A link lost in the middle of an answer ends it without «end»: this
+      // then left silently with exit code 0, the clock never set back
+      // (the 4" by hand at 16 MHz, 2026-12-12).
+      res.on("close", () => reject(new Error("the connection broke in the middle of the answer")))
     })
     req.on("timeout", () => {
       req.destroy()
@@ -85,7 +89,11 @@ async function main() {
   const { device } = parseArgs(process.argv)
   const base = `http://${device}`
   try {
-    await get(`${base}/api/debug`, 5000)
+    const debug = (await get(`${base}/api/debug`, 5000)).body.toString("utf8")
+    if (/pixel clock [\d.]+ MHz, default 8\.0/.test(debug) && COMPARE_HZ > 12000000) {
+      console.error(`FAIL - this is a 4": at ${COMPARE_HZ / 1e6} MHz it loses its WiFi until a restart; run with --compare 12000000`)
+      process.exit(1)
+    }
   } catch (e) {
     console.warn(`SKIPPED - ${base}/api/debug not reachable (${e.message})`)
     process.exit(2)
