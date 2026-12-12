@@ -293,6 +293,12 @@ armed as the others) sets it up from an erased chip. `settings-display.js`,
 quarter, beside the 360×360 project (`boardOf().empty` and `.holdMs`), and
 its Display page has the keyboard alone.
 
+`hil/settings-keyboard.js` (steps `ws4-`, `knob-`, `tenc-`,
+`papers3-settings-keyboard`) puts a finger beside keys of the settings'
+keyboard, over USB: the nearest key types as it lands, the serial log names
+no key, and a cursor blinks after the text (`--still` on e-paper, where it
+stands); a finger on the line moves it, and keys act there. On the name page, left by «Cancel»; nothing is changed.
+
 `hil/settings-wifi-late.js` (steps `knob-settings-wifi-late`,
 `tenc-settings-wifi-late`) restarts a board with its WiFi held back
 (`/api/debug?set=latewifi=<s>`, longer than the boot waits) and checks the

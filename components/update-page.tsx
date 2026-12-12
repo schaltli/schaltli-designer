@@ -381,6 +381,12 @@ export function UpdatePage() {
         {deviceList.length === 0 ? (
           <p className="text-muted-foreground">{isConnected ? "No device has announced itself yet." : "Connecting to the broker..."}</p>
         ) : (
+          <>
+          {busy && (
+            <p className="mb-3 text-muted-foreground" data-testid="install-hint">
+              The display can go dark for a while. That is normal: leave the device switched on and don&apos;t restart it.
+            </p>
+          )}
           <ul aria-label="Devices" className="divide-y divide-border">
             {deviceList.map((device) => {
               const row = rowOf(device, shipped)
@@ -453,6 +459,7 @@ export function UpdatePage() {
               )
             })}
           </ul>
+          </>
         )}
       </section>
     </main>

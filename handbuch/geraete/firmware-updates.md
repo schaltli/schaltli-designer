@@ -16,7 +16,9 @@ Rufst du die Seite als `/updates?autoUpdate` auf, aktualisiert sie ohne Rückfra
 
 Das macht [Deploy to Device](/designer/deploy) von selbst. Wählst du dort ein Board, steht unter der Liste, welche Firmware es hat und ob der Designer eine neuere mitbringt: «Firmware fw-2026.10.04.2 · Deploy installs fw-2026.10.09.1 first». Ein Klick auf <span class="ui">Update & Deploy</span> spielt zuerst die Firmware auf und dann das Projekt.
 
-Das Board lädt die Firmware, prüft sie und startet neu. Der Dialog zeigt jeden Schritt. Auf dem Board steht währenddessen «Firmware-Update / bitte nicht ausschalten».
+Das Board lädt die Firmware, prüft sie und startet neu. Der Dialog zeigt jeden Schritt und wie lange er dauert. Fertig ist das Update erst, wenn das Board mit der neuen Firmware zurück ist. Beim Aufspielen ohne Projekt steht dann <span class="ui">Installed</span>.
+
+Auf dem Board steht währenddessen <span class="ui fw">Firmware update</span> und <span class="ui fw">do not switch off</span>. Das Waveshare 4", das 4.3B und das 7" zeigen die Ansage nur ein paar Sekunden und werden dann bis zum Neustart schwarz, weil ihr Bild beim Schreiben der Firmware flackern würde. Mit einer älteren Firmware flackert das Display während des Updates noch. Auch dann läuft das Update weiter.
 
 Geht dabei etwas schief, bricht das Board ab und läuft mit seiner bisherigen Firmware weiter. Es schreibt die neue in einen zweiten Speicherbereich und wechselt erst, wenn sie vollständig und geprüft ist. Das Projekt wird dann nicht übertragen.
 

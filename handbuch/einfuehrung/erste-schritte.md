@@ -67,9 +67,9 @@ Darunter weist der Dialog darauf hin, dass dein Screen keinen Button für die Ei
 
 <Screenshot narrow name="deploy-dialog" alt="Der Dialog Deploy to Device mit dem ausgewählten Board" />
 
-Klicke auf <span class="ui">Deploy</span>. Das Board lädt das Projekt herunter, prüft es und startet neu. Der Dialog zeigt jeden Schritt. Bei <span class="ui">Rebooting</span> ist die Übertragung durch.
+Klicke auf <span class="ui">Deploy</span>. Das Board lädt das Projekt herunter, prüft es und startet neu. Der Dialog zeigt jeden Schritt. Das Display kann dabei dunkel werden. Lass das Board trotzdem eingeschaltet. Fertig ist es, wenn <span class="ui">Deploy successful</span> dasteht.
 
-<Screenshot narrow name="deploy-fertig" alt="Der Dialog meldet Rebooting: die Übertragung ist abgeschlossen" />
+<Screenshot narrow name="deploy-fertig" alt="Der Dialog meldet Deploy successful: das Board ist mit dem Projekt zurück" />
 
 Nach dem Neustart zeigt das Board deinen Screen, mit den Werten deines Vans. Tippst du auf den Schalter, geht das Licht an.
 

@@ -36,7 +36,6 @@ import {
   statusOf,
   updateFirmware,
   type DeployStatus,
-  type DeployStatusState,
 } from "@/lib/firmware-ota-client"
 import { crc32 } from "@/lib/crc32"
 import { loadDeviceDescriptionByPath } from "@/lib/device-description"
@@ -67,9 +66,11 @@ import { navigatorNotOnDevices, themeSwitchNotOnDevices } from "@/lib/navigator-
 import { popupOpeners } from "@/lib/popup"
 import { collectObjectTypes } from "@/lib/object-tree"
 import { firmwareStanding, type FirmwareStanding } from "@/lib/firmware-build"
+import { InstallProgress } from "./install-progress"
+import { addStep, isInstallEnd, type InstallStep } from "@/lib/install-steps"
 import { FirmwareUpdateSection, type ReleaseImage } from "./firmware-update-section"
 import type { Project } from "./project-editor"
-import { Wifi, WifiOff, Loader2, AlertCircle, CheckCircle2, Rocket, AlertTriangle } from "lucide-react"
+import { Wifi, WifiOff, Loader2, AlertCircle, Rocket, AlertTriangle } from "lucide-react"
 import { loadAnnouncedDdf } from "@/lib/announced-ddf"
 import { DeviceAddressLine } from "./device-address-line"
 import { DeviceRename } from "./device-rename"
@@ -150,7 +151,13 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null)
   const [isDeploying, setIsDeploying] = useState(false)
   const [deployError, setDeployError] = useState<string | null>(null)
-  const [deployStatus, setDeployStatus] = useState<DeployStatus | null>(null)
+  const [deployStatus, showDeployStatus] = useState<DeployStatus | null>(null)
+  // Every step so far, for the running account in the progress view (#95).
+  const [installSteps, setInstallSteps] = useState<InstallStep[]>([])
+  // «Close» while an install runs asks first: closing drops the connection,
+  // and between a firmware update and its project nothing would send the
+  // project any more.
+  const [confirmClose, setConfirmClose] = useState(false)
   // The object types this project places that the selected device's live
   // description does not declare - a block, since 2026-10-10 (#66): rather
   // nothing on the device than a project with holes in it.
@@ -176,6 +183,11 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   // Read inside the MQTT message handler, which is registered once per
   // connection and would only ever see the first render's statusKind.
   const activeKindRef = useRef<"deploy" | "firmware">("deploy")
+  // Refs and setters only: the MQTT handler keeps the first render's copy.
+  const setDeployStatus = (status: DeployStatus | null) => {
+    showDeployStatus(status)
+    setInstallSteps((steps) => (status ? addStep(steps, activeKindRef.current, status, Date.now()) : []))
+  }
   const { config, setConfig, isConnecting, isConnected, error: connectionError, connect, disconnect, clientRef } =
     useMqttConnection("schaltli-deploy")
 
@@ -190,6 +202,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
       setDeviceFeatures(null)
       setFirmwareError(null)
       setShowFirmware(false)
+      setConfirmClose(false)
       activeDeployIdRef.current = null
       return
     }
@@ -580,7 +593,30 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
     activeKindRef.current = "firmware"
     setStatusKind("firmware")
     setDeployStatus({ deployId: updateId, state: "downloading", percent: 0 })
-    void publishTrigger(selectedInstanceId, "firmware", updateId, { updateId, ...fields })
+    // Done once the board is back, as for a project (#52, #95): its hello
+    // after «applying» or «rebooting» - the last of them can be lost as the
+    // radio goes down.
+    const instanceId = selectedInstanceId
+    let restarting = false
+    let ended = false
+    const back = awaitMessage((l, i, payload) => {
+      if (i !== instanceId) return false
+      if (l === "hello") return restarting
+      const status = l === "deploy-status" ? statusOf(payload) : null
+      if (!status || status.deployId !== updateId) return false
+      if (status.state === "applying" || status.state === "rebooting") restarting = true
+      return (ended = ["error", "busy", "up_to_date"].includes(status.state))
+    }, FIRMWARE_MS + RETURN_MS)
+    void publishTrigger(selectedInstanceId, "firmware", updateId, { updateId, ...fields }).then(async (answered) => {
+      if (!answered) return
+      const message = await back
+      if (ended || activeDeployIdRef.current !== updateId) return
+      setDeployStatus(
+        message
+          ? { deployId: updateId, state: "deployed" }
+          : { deployId: updateId, state: "error", error: "The device did not come back after the update. Check that it is on." },
+      )
+    })
   }
 
   const handleInstallRelease = (release: ReleaseImage, standing: FirmwareStanding) => {
@@ -620,6 +656,8 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
       setIsDeploying(false)
     }
   }
+
+  const installing = !!deployStatus && !isInstallEnd(deployStatus.state)
 
   const selectedDevice = selectedInstanceId ? devices.get(selectedInstanceId) : null
   // A device the project is not made for: chosen, explained, never deployed to.
@@ -744,7 +782,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
         {children}
       </div>
 
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog open={open} onOpenChange={(next) => (!next && installing ? setConfirmClose(true) : setOpen(next))}>
         <DialogContent className="max-w-lg w-full">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -777,11 +815,29 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
             </div>
           ) : deployStatus ? (
             <div className="py-4 space-y-4">
-              <DeployProgress
+              <InstallProgress
                 status={deployStatus}
                 deviceName={selectedDevice?.name || selectedInstanceId || ""}
                 kind={statusKind}
+                steps={installSteps}
+                onDevice={selectedDevice?.platform !== "android"}
               />
+              {confirmClose && installing && (
+                <div role="alertdialog" aria-label="Close while installing?" className="space-y-2 rounded-md bg-muted/50 p-2">
+                  <p className="text-xs">
+                    The install is still running. If you close this now, you no longer see how it goes, and a project that has
+                    not been sent yet stays here.
+                  </p>
+                  <div className="flex gap-2">
+                    <Button size="sm" className="flex-1" onClick={() => setConfirmClose(false)}>
+                      Keep watching
+                    </Button>
+                    <Button size="sm" variant="outline" className="flex-1" onClick={() => setOpen(false)}>
+                      Close anyway
+                    </Button>
+                  </div>
+                </div>
+              )}
               {(deployStatus.state === "error" ||
                 deployStatus.state === "busy" ||
                 deployStatus.state === "up_to_date" ||
@@ -1015,66 +1071,5 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
         </DialogContent>
       </Dialog>
     </>
-  )
-}
-
-
-const STATE_LABELS: Record<DeployStatusState, string> = {
-  queued: "Offline - will apply automatically when the device reconnects",
-  downloading: "Downloading",
-  download_complete: "Download complete",
-  verifying: "Verifying",
-  applying: "Applying",
-  rebooting: "Rebooting",
-  applied: "Done",
-  deployed: "Deploy successful",
-  error: "Failed",
-  busy: "Device is busy with another deploy",
-  up_to_date: "Already up to date",
-}
-
-function DeployProgress({
-  status,
-  deviceName,
-  kind,
-}: {
-  status: DeployStatus
-  deviceName: string
-  kind: "deploy" | "firmware"
-}) {
-  // A board's project deploy ends when it is back (#52); a firmware update
-  // on its own still ends at its restart.
-  const isDone = status.state === "deployed" || status.state === "applied" || (kind === "firmware" && status.state === "rebooting")
-  const isError = status.state === "error" || status.state === "busy"
-
-  return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 text-sm font-medium">
-        {isError ? (
-          <AlertCircle className="h-4 w-4 text-destructive" />
-        ) : status.state === "queued" ? (
-          <WifiOff className="h-4 w-4 text-muted-foreground" />
-        ) : isDone || status.state === "up_to_date" ? (
-          <CheckCircle2 className="h-4 w-4 text-green-600" />
-        ) : (
-          <Loader2 className="h-4 w-4 animate-spin" />
-        )}
-        <span>
-          {deviceName}: {kind === "firmware" ? `Firmware update - ${STATE_LABELS[status.state]}` : STATE_LABELS[status.state]}
-        </span>
-      </div>
-
-      {/* Applying says how far too, where the device tells (the 4" takes a while to unpack, 2026-11-15). */}
-      {(status.state === "downloading" || (status.state === "applying" && (status.percent ?? -1) >= 0)) && (
-        <div className="h-2 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full bg-primary transition-all"
-            style={{ width: `${status.percent ?? 0}%` }}
-          />
-        </div>
-      )}
-
-      {status.error && <p className="text-sm text-destructive">{status.error}</p>}
-    </div>
   )
 }

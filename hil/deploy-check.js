@@ -220,6 +220,13 @@ async function main() {
     const inOrder = order.every((s) => states.includes(s)) &&
       order.every((s, i) => i === 0 || states.indexOf(s) > states.indexOf(order[i - 1]))
     check(inOrder && !states.includes("error"), `1. ${order.join(" -> ")} (${describe || "nothing arrived"})`)
+    // Unpacking says how far it is from the start to the end (#95): below 10 %
+    // nothing came, and the dialog stood still until it did.
+    const unpacked = seen.filter((s) => s.state === "applying").map((s) => s.percent)
+    check(
+      unpacked[0] === 0 && unpacked[unpacked.length - 1] === 100 && unpacked.every((p, i) => i === 0 || p > unpacked[i - 1]),
+      `1b. unpacking reports from 0 to 100, never backwards (${unpacked.join(", ")})`,
+    )
 
     // Back, and running this deploy's screen - not merely answering.
     let after = null

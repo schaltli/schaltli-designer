@@ -268,8 +268,26 @@ test.describe("Deploy to Device dialog", () => {
     publishStatus("verifying")
     await expect(page.getByText(`Camper Dashboard ${epaperId}: Verifying`)).toBeVisible()
 
-    publishStatus("applying")
+    publishStatus("applying", { percent: 0 })
     await expect(page.getByText(`Camper Dashboard ${epaperId}: Applying`)).toBeVisible()
+    // The running account (#95): every step so far, the one at work with how
+    // far it is, and that a dark display is no crash.
+    const steps = page.getByTestId("install-steps")
+    await expect(steps.getByRole("listitem")).toHaveText([/^Loading the project onto the device/, /^Checking the project/, /^Unpacking the project 0%/])
+    publishStatus("applying", { percent: 62 })
+    await expect(steps.getByRole("listitem").last()).toHaveText(/^Unpacking the project 62%/)
+    await expect(page.getByTestId("install-hint")).toContainText("The display can go dark")
+    // The clock runs with nothing new from the device.
+    const before = await page.getByTestId("install-elapsed").textContent()
+    await expect(page.getByTestId("install-elapsed")).not.toHaveText(before!, { timeout: 5000 })
+
+    // Closing asks while it runs, and the install stays on screen.
+    await page.keyboard.press("Escape")
+    const ask = page.getByRole("alertdialog", { name: "Close while installing?" })
+    await expect(ask).toBeVisible()
+    await ask.getByRole("button", { name: "Keep watching" }).click()
+    await expect(ask).toHaveCount(0)
+    await expect(steps).toBeVisible()
 
     publishStatus("rebooting")
     await expect(page.getByText(`Camper Dashboard ${epaperId}: Rebooting`)).toBeVisible()
@@ -283,6 +301,11 @@ test.describe("Deploy to Device dialog", () => {
       { retain: true },
     )
     await expect(page.getByText(`Camper Dashboard ${epaperId}: Deploy successful`)).toBeVisible()
+    await expect(steps.getByRole("listitem").last()).toHaveText("The device is back with the project")
+    await expect(page.getByTestId("install-hint")).toHaveCount(0)
+    // Over: closing asks nothing any more.
+    await page.keyboard.press("Escape")
+    await expect(page.getByRole("dialog")).toHaveCount(0)
   })
 
   test("shows a clear error and lets the user go back on a failed deploy", async ({ page }) => {

@@ -139,6 +139,11 @@ test.describe("Firmware in the Deploy dialog", () => {
     await expect(page.getByText(`Van Panel ${instanceId}: Firmware update - Verifying`)).toBeVisible()
     publishStatus(id, "rebooting")
     await expect(page.getByText(`Van Panel ${instanceId}: Firmware update - Rebooting`)).toBeVisible()
+    // Not done at «Rebooting» (#95): once the board is back, as a project is.
+    await expect(page.getByTestId("install-hint")).toBeVisible()
+    announce("fw-2026.09.15.2")
+    await expect(page.getByText(`Van Panel ${instanceId}: Firmware update - Installed`)).toBeVisible()
+    await expect(page.getByTestId("install-steps").getByRole("listitem").last()).toHaveText("The device is back with the new firmware")
   })
 
   // #66: Deploy brings a board up to the designer's release first - the
@@ -175,12 +180,24 @@ test.describe("Firmware in the Deploy dialog", () => {
     // Not before the board is back with the new build.
     await page.waitForTimeout(1500)
     expect(projectTriggers).toEqual([])
+    // Nothing looks finished meanwhile (#95): until then a green tick stood
+    // here, and closing the dialog on it meant the project was never sent.
+    await expect(page.getByTestId("install-hint")).toBeVisible()
+    await page.keyboard.press("Escape")
+    await page.getByRole("button", { name: "Keep watching" }).click()
     announce("fw-2026.09.15.2")
     await expect.poll(() => projectTriggers.length, { timeout: 30_000 }).toBe(1)
     const project = JSON.parse(projectTriggers[0])
     expect(project.url).toContain(`/api/deploy/${instanceId}`)
     publishStatus(project.deployId, "applying")
     await expect(page.getByText(`Van Panel ${instanceId}: Applying`)).toBeVisible()
+    // One account for both halves.
+    await expect(page.getByTestId("install-steps").getByRole("listitem")).toHaveText([
+      /^Loading the firmware onto the device/,
+      /^Restarting with the new firmware/,
+      /^Loading the project onto the device/,
+      /^Unpacking the project/,
+    ])
     deviceClient.publish(deployTopic, "", { retain: true })
   })
 

@@ -187,7 +187,7 @@ async function main() {
       await wake()
       page = ui() ?? page
       const nameItem = page.items.find((i) => i.action === "edit-name")
-      result(!!nameItem && nameItem.label.startsWith(peerName), `the main page shows the name (${nameItem?.label})`)
+      result(!!nameItem && nameItem.detail === peerName, `«${nameItem?.label}» on the main page shows the name (${nameItem?.detail})`)
       await tapItem(page, nameItem.label)
       page = await until((p) => p.page === "name", 5000)
       result(page?.page === "name" && !!item(page, "Device name"), "tapped, it opens «Device name»")

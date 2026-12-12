@@ -2120,11 +2120,16 @@ e.g. `"EPaper-" + MAC`, `"M5Dial-" + MAC`):
   published by the device through
   `downloading → download_complete → verifying → applying → rebooting`,
   or `error`/`busy`/`up_to_date`. `percent` (0-100, integer) is read
-  directly by the designer's progress bar (`deploy-dialog.tsx`, via
-  `status.percent ?? 0`) — omit it and the bar simply never moves even
-  though every other part of the flow is working correctly. Report it at
-  least at each throttled step during `downloading` (e.g. every 10%), not
-  just at start/end.
+  directly by the designer's progress view (`install-progress.tsx`;
+  without it the bar only pulses). Report it during `downloading` and
+  `applying`, from 0 to 100 and counted in bytes, whenever it has changed
+  but at most twice a second: a burst of publishes silenced the topic
+  altogether once. Keep it coming: the dialog counts the seconds since the
+  last message and says so after 30 (#95, 2026-12-12).
+  A display that cannot hold its picture while the flash is written (the RGB
+  panels) says what is coming for three seconds and then shows black until
+  the restart; every other one says «Installing project» or «Firmware
+  update» throughout.
 
 ### Device name and device commands (`device-name`, `device-commands`, `dimming`, 2026-12-02)
 

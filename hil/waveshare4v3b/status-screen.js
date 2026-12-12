@@ -119,12 +119,11 @@ async function main() {
   result(page?.page === "main", `the settings' main page is open: ${page?.page}`)
   result(!!item(page, "Schaltli is running"), "«Schaltli is running»")
   result(!!item(page, "No project yet - build a screen in the designer and deploy it."), "what to do with no project")
-  // On a round screen the name stands alone; its IP is in the WiFi entry (K1).
   // The name is its own since 2026-12-02 (docs/2026-12-02-device-name-and-
-  // commands.md): `schaltli-<mac>` from the factory, or one given it - the
-  // item that opens «Device name».
-  result(page?.items.some((i) => i.action === "edit-name" && i.kind === "text" && (board.round ? /^[a-z0-9-]{1,31}$/.test(i.label) : / - /.test(i.label) && i.label.endsWith(` - ${DEVICE}`))),
-    board.round ? "its name" : "its name and IP")
+  // commands.md): `schaltli-<mac>` from the factory, or one given it - on
+  // «Change name», the button that opens «Device name» (2026-12-12).
+  const own = item(page, "Change name")
+  result(own?.action === "edit-name" && own.kind === "entry" && /^[a-z0-9-]{1,31}$/.test(own.detail), `«Change name» with its name: «${own?.detail}»`)
   const wifi = item(page, "WiFi")
   result(wifi?.detailTone === "good" && wifi.detail.endsWith(` - ${DEVICE}`), `WiFi green with its IP: «${wifi?.detail}»`)
   const mqtt = item(page, "MQTT")

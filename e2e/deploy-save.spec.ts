@@ -112,8 +112,10 @@ test.describe("Deploy saves first", () => {
       await expect(page.getByTestId("project-title")).toHaveText(name)
 
       // Listed in Version History with where it went.
+      // The device is still at it, so closing asks first (#95).
       await page.keyboard.press("Escape")
-      await page.keyboard.press("Escape")
+      await page.getByRole("button", { name: "Close anyway" }).click()
+      await expect(page.getByRole("dialog")).toHaveCount(0)
       await page.getByRole("button", { name: "File" }).click()
       await page.getByRole("menuitem", { name: "Version History" }).click()
       await expect(page.getByRole("list", { name: "Versions" })).toContainText(`Deployed to ${device.label}`, {

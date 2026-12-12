@@ -39,13 +39,19 @@ Darunter können zwei Hinweise stehen. Hat das Projekt keinen Button und keine T
 
 Klick auf <span class="ui">Deploy</span>. Vorher speichert der Designer das Projekt, denn was auf einem Gerät läuft, soll auch im Designer liegen. Hat das Projekt noch keinen Namen, fragt er zuerst danach, wie beim ersten [Speichern](/designer/projekte#speichern). Brichst du dort ab, wird nichts übertragen.
 
-Danach zeigt der Dialog jeden Schritt:
+Danach zeigt der Dialog, was gerade läuft, wie weit es ist und wie lange es schon dauert. Darunter sammelt er die Schritte, vom Laden bis zur Rückkehr des Geräts.
+
+Auf dem Waveshare 4", 4.3B und 7" kündigt das Display an, dass es dunkel wird, und bleibt dann bis zum Neustart schwarz. Lass das Gerät eingeschaltet und starte es nicht neu, es arbeitet weiter. Hört der Designer 30 Sekunden lang nichts vom Gerät, steht das im Dialog. Warte dann noch ein paar Minuten.
+
+Schliesst du den Dialog, während etwas läuft, fragt er nach. Mit <span class="ui">Keep watching</span> bleibt er offen. Mit <span class="ui">Close anyway</span> siehst du nicht mehr, wie es ausgeht, und ein Projekt, das noch nicht unterwegs ist, wird nicht mehr übertragen.
+
+Oben steht jeweils der Stand:
 
 | Anzeige | Bedeutung |
 |---|---|
 | <span class="ui">Downloading</span> | das Gerät lädt das Projekt |
 | <span class="ui">Verifying</span> | es prüft das Projekt |
-| <span class="ui">Applying</span> | es entpackt und übernimmt das Projekt; der Balken zeigt, wie weit. Auf dem Waveshare 4" dauert das bei einem grossen Projekt gut eine Minute, das Display steht so lange still |
+| <span class="ui">Applying</span> | es entpackt und übernimmt das Projekt; der Balken zeigt, wie weit. Auf dem Waveshare 4" dauert das bei einem grossen Projekt gut eine Minute |
 | <span class="ui">Rebooting</span> | es startet neu; der Dialog wartet, bis es wieder da ist |
 | <span class="ui">Deploy successful</span> | das Board ist mit dem neuen Projekt zurück, fertig |
 | <span class="ui">Done</span> | fertig (Android-App, ohne Neustart) |

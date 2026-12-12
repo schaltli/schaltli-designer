@@ -577,6 +577,7 @@ async function main() {
     for (const [script, name, what, byRing, extra = []] of [
       ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, round"],
       ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, one finger, the long press back"],
+      ["hil/settings-keyboard.js", "settings-keyboard", "a finger beside a key types it as it lands; the log names no key"],
       ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
       ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "the WiFi page by the ring: a wrong password kept the old network, with none back through the page", true],
       ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "the MQTT page by the ring: a broker out of reach not taken, one set through the page", true],
@@ -606,6 +607,7 @@ async function main() {
   for (const [script, name, what, extra = []] of [
     ["hil/waveshare4v3b/status-screen.js", "status-screen", "the main page with no project, black on white, no frame"],
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, two fingers, the long press back"],
+    ["hil/settings-keyboard.js", "settings-keyboard", "a finger beside a key types it as it lands; the log names no key", ["--still"]],
     ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
     // P2: the WiFi and MQTT pages, typed on its keyboard.
     ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "a wrong password kept the old network, with none back through the page"],
@@ -1392,6 +1394,7 @@ async function main() {
   for (const [script, name] of [
     ["hil/waveshare4v3b/status-screen.js", "status-screen"],
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern"],
+    ["hil/settings-keyboard.js", "settings-keyboard"],
     ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi"],
     ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt"],
     ["hil/waveshare4v3b/settings-display.js", "settings-display"],

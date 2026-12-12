@@ -227,6 +227,6 @@ function main() {
   }
 }
 
-module.exports = { send, tap, hold, touch, release }
+module.exports = { send, tap, hold, touch, release, listen }
 
 if (require.main === module) main()
