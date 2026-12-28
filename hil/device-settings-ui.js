@@ -169,7 +169,35 @@ function forPort(port, { ring = ringFromArgs(), afterTap = null, keepAwakeMs = 0
     }
   }
 
-  return { ui, until, tapItem, wake, type, clearLine, ring }
+  // From the main page: WiFi, the scan, the network, its password, OK.
+  // `check(ok, what)` hears what each step showed.
+  async function joinWifi(ssid, password, check = () => {}) {
+    let page = await until((p) => p.page === "main", 10000)
+    await tapItem(page, "Schaltli is running") // wakes a dark display; does nothing else
+    await tapItem(page, "WiFi")
+    page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network"), 30000)
+    // A scan can miss a network a weak board hears only now and then (the
+    // knob at -74 dBm, 2026-11-28 - and was then left with no WiFi): «Scan»
+    // again, three times, before giving up.
+    for (let again = 0; again < 3 && !page?.items.some((i) => i.kind === "network" && i.label === ssid); again++) {
+      console.log(`  «${ssid}» not in the list yet: «Scan» again`)
+      await tapItem(page, "Scan", 1500)
+      page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === ssid), 20000)
+    }
+    const row = page?.items.find((i) => i.kind === "network" && i.label === ssid)
+    if (!row) throw new Error(`«${ssid}» is not in the list: ${page?.items.filter((i) => i.kind === "network").map((i) => i.label).join(", ")}`)
+    await tapItem(page, ssid, 0)
+    await sleep(1000)
+    page = ui()
+    if (page?.page !== "wifi-password") throw new Error(`picking «${ssid}» did not open its password: ${page?.page}`)
+    check(!!item(page, `Password for ${ssid}`), `its password asked on the keyboard: «Password for ${ssid}»`)
+    await type(password)
+    page = ui()
+    check(!!item(page, password), "the line shows what was typed")
+    await tapItem(page, "OK", 1500)
+  }
+
+  return { ui, until, tapItem, wake, type, clearLine, joinWifi, ring }
 }
 
 // A spot beside every item that acts, on the top edge above the page's
@@ -240,4 +268,21 @@ async function installSmokeProject(base, deviceId, mutate = null) {
   return project
 }
 
-module.exports = { forPort, item, middle, sleep, boardOf, installSmokeProject }
+// This bench's network, for the scripts that take a board off it and bring it
+// back: SCHALTLI_HOME_WIFI_SSID / _PASSWORD from the environment or
+// .env.local, as hil/boards-network.js reads them.
+function homeWifi() {
+  const fs = require("fs")
+  const file = require("path").join(__dirname, "..", ".env.local")
+  const env = {}
+  if (fs.existsSync(file)) {
+    for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
+      const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
+      if (m) env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2")
+    }
+  }
+  const of = (name) => process.env[name] ?? env[name]
+  return { ssid: of("SCHALTLI_HOME_WIFI_SSID") ?? "datentrampolin", password: of("SCHALTLI_HOME_WIFI_PASSWORD") }
+}
+
+module.exports = { forPort, item, middle, sleep, boardOf, homeWifi, installSmokeProject }

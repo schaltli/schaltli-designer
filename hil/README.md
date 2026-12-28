@@ -306,6 +306,15 @@ settings' main page shows meanwhile, no access point, and that the project
 comes back by itself with the WiFi - the stand-in for a router switched off.
 Any board with that hook; the 4.3B has had it since 2026-09-14.
 
+`hil/settings-wifi-away.js` (steps `*-settings-wifi-away`) takes a board to
+another place (#96): it stores a network that does not exist, so the board
+is connecting all the time - which `settings-wifi-late.js` does not do - and
+checks the WiFi page's search finds the networks that are there, that the
+board goes on trying after the page is left in the middle of a search, and
+that the network picked is still its own after a restart. It needs
+`SCHALTLI_HOME_WIFI_PASSWORD`; a run stopped halfway leaves the board without
+its network, and the next one brings it back through the page.
+
 `settings-wifi.js`, `settings-mqtt.js` and `settings-display.js` run on the
 round boards by the ring (steps `knob-settings-*`, `tenc-settings-*`): with
 `--ring tap` or `--ring key`, `hil/device-settings-ui.js` moves the focus

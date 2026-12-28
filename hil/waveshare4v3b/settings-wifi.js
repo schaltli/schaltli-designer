@@ -17,10 +17,8 @@
 // has it erased first: the status screen is where the settings open by
 // themselves. Exit 2 when the board cannot be reached or no password is set.
 
-const fs = require("fs")
-const path = require("path")
 const { execFileSync } = require("child_process")
-const { forPort, item, sleep } = require("../device-settings-ui")
+const { forPort, item, sleep, homeWifi } = require("../device-settings-ui")
 const { eraseProjectOverUsb } = require("../usb-erase")
 
 const args = process.argv.slice(2)
@@ -32,19 +30,7 @@ const DEVICE = opt("device", "192.168.1.117")
 const PORT = opt("port", "COM3")
 const BASE = `http://${DEVICE}`
 
-function envLocal() {
-  const env = {}
-  const file = path.join(__dirname, "..", "..", ".env.local")
-  if (!fs.existsSync(file)) return env
-  for (const line of fs.readFileSync(file, "utf8").split(/\r?\n/)) {
-    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim())
-    if (m) env[m[1]] = m[2].replace(/^(["'])(.*)\1$/, "$2")
-  }
-  return env
-}
-const ENV = envLocal()
-const SSID = process.env.SCHALTLI_HOME_WIFI_SSID ?? ENV.SCHALTLI_HOME_WIFI_SSID ?? "datentrampolin"
-const PASSWORD = process.env.SCHALTLI_HOME_WIFI_PASSWORD ?? ENV.SCHALTLI_HOME_WIFI_PASSWORD
+const { ssid: SSID, password: PASSWORD } = homeWifi()
 
 let failed = 0
 const result = (ok, what) => {
@@ -68,34 +54,9 @@ async function waitReachable(ms) {
   return false
 }
 
-const { ui, until, tapItem, type } = forPort(PORT)
+const { ui, until, tapItem, joinWifi } = forPort(PORT)
 
-// From the main page: WiFi, the scan, the network, its password, OK.
-async function joinThroughThePage(password) {
-  let page = await until((p) => p.page === "main", 10000)
-  await tapItem(page, "Schaltli is running") // wakes a dark display; does nothing else
-  await tapItem(page, "WiFi")
-  page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network"), 30000)
-  // A scan can miss a network a weak board hears only now and then (the
-  // knob at -74 dBm, 2026-11-28 - and was then left with no WiFi): «Scan»
-  // again, three times, before giving up.
-  for (let again = 0; again < 3 && !page?.items.some((i) => i.kind === "network" && i.label === SSID); again++) {
-    console.log(`  «${SSID}» not in the list yet: «Scan» again`)
-    await tapItem(page, "Scan", 1500)
-    page = await until((p) => p.page === "wifi" && p.items.some((i) => i.kind === "network" && i.label === SSID), 20000)
-  }
-  const row = page?.items.find((i) => i.kind === "network" && i.label === SSID)
-  if (!row) throw new Error(`«${SSID}» is not in the list: ${page?.items.filter((i) => i.kind === "network").map((i) => i.label).join(", ")}`)
-  await tapItem(page, SSID, 0)
-  await sleep(1000)
-  page = ui()
-  if (page?.page !== "wifi-password") throw new Error(`picking «${SSID}» did not open its password: ${page?.page}`)
-  result(!!item(page, `Password for ${SSID}`), `its password asked on the keyboard: «Password for ${SSID}»`)
-  await type(password)
-  page = ui()
-  result(!!item(page, password), "the line shows what was typed")
-  await tapItem(page, "OK", 1500)
-}
+const joinThroughThePage = (password) => joinWifi(SSID, password, result)
 
 async function main() {
   if (!PASSWORD) {

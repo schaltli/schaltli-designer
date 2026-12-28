@@ -606,6 +606,7 @@ async function main() {
       ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, one finger, the long press back"],
       ["hil/settings-keyboard.js", "settings-keyboard", "a finger beside a key types it as it lands; the log names no key"],
       ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+      ["hil/settings-wifi-away.js", "settings-wifi-away", "its WiFi not there: the search finds the others, the one picked is kept", true],
       ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "the WiFi page by the ring: a wrong password kept the old network, with none back through the page", true],
       ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "the MQTT page by the ring: a broker out of reach not taken, one set through the page", true],
       ["hil/waveshare4v3b/settings-display.js", "settings-display", "the Display page by the ring, Restart and Close", true],
@@ -636,6 +637,7 @@ async function main() {
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern", "the pattern, two fingers, the long press back"],
     ["hil/settings-keyboard.js", "settings-keyboard", "a finger beside a key types it as it lands; the log names no key", ["--still"]],
     ["hil/settings-wifi-late.js", "settings-wifi-late", "no WiFi at boot: the settings, then the project"],
+    ["hil/settings-wifi-away.js", "settings-wifi-away", "its WiFi not there: the search finds the others, the one picked is kept"],
     // P2: the WiFi and MQTT pages, typed on its keyboard.
     ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi", "a wrong password kept the old network, with none back through the page"],
     ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt", "a broker out of reach not taken, one set through the page"],
@@ -1323,6 +1325,23 @@ async function main() {
   // the old network; with its WiFi forgotten the board opens no access point
   // and gets back on its network through the page alone, typed over USB. A
   // board an earlier run left with no WiFi is joined through the page first.
+  // Taken along to another place (#96): the WiFi it knows is not there.
+  step("4v3b", async () => {
+    console.log(`
+=== 4v3b away from its WiFi (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
+    const exitCode = await run("node", ["hil/settings-wifi-away.js", "--device", WAVESHARE_4V3B_DEVICE, "--port", WAVESHARE_4V3B_PORT], { cwd: REPO_ROOT })
+    summary.push({
+      name: "4v3b-settings-wifi-away",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${WAVESHARE_4V3B_DEVICE}, or no SCHALTLI_HOME_WIFI_PASSWORD`
+          : exitCode === 0
+            ? "its WiFi not there: the search finds the others, the one picked is kept"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   step("4v3b", async () => {
     console.log(`
 === 4v3b WiFi page (device: ${WAVESHARE_4V3B_DEVICE}, port: ${WAVESHARE_4V3B_PORT}) ===`)
@@ -1422,6 +1441,7 @@ async function main() {
     ["hil/waveshare4v3b/status-screen.js", "status-screen"],
     ["hil/waveshare4v3b/test-pattern.js", "test-pattern"],
     ["hil/settings-keyboard.js", "settings-keyboard"],
+    ["hil/settings-wifi-away.js", "settings-wifi-away"],
     ["hil/waveshare4v3b/settings-wifi.js", "settings-wifi"],
     ["hil/waveshare4v3b/settings-mqtt.js", "settings-mqtt"],
     ["hil/waveshare4v3b/settings-display.js", "settings-display"],
