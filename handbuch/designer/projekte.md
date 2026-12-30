@@ -96,7 +96,7 @@ Schickt dir jemand statt der Projektdatei so einen Export, öffnest du ihn trotz
 | <span class="ui">Adornment</span> | den Gerätrahmen |
 | <span class="ui">Snap Grid</span> | Hilfslinien, an denen Objekte beim Verschieben einrasten |
 | <span class="ui">Cards</span> | Eckradius, Rand und Padding aller [Karten](/objekte/anordnen#card), dazu der Eckradius aller [Buttons](/objekte/bedienen#button) |
-| <span class="ui">Topics</span> | die MQTT-Topics, siehe [MQTT-Topics](/designer/topics) |
+| <span class="ui">Topics</span> | die MQTT-Topics, siehe [MQTT-Topics](/designer/topics), und der Schalter für den [Akku des Displays](/designer/topics#akku) |
 
 Unter <span class="ui">Device</span> kannst du dem Projekt auch ein anderes Gerät geben (<span class="ui">Load Device</span>). Grösse, Farbtiefe, Rahmen, Tasten und Schriften kommen dann vom neuen Gerät. Deine Objekte bleiben, wo sie sind, und können danach ausserhalb des Screens liegen. Texte mit einer [Schriftgrösse](/designer/schriftgroessen) bekommen die passende Schrift des neuen Geräts: Ein Text in XL bleibt in XL, nur in dessen Schrift. Texte mit einer von Hand gewählten Schrift («Custom») behalten ihre. Objekttypen, die das neue Gerät nicht kann, markiert der Designer mit einem orangen gestrichelten Rahmen. Speicherst du danach, läuft die Versionsgeschichte unter demselben Namen weiter.
 

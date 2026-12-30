@@ -2419,6 +2419,19 @@ async function main() {
     })
   }, { quick: true })
 
+  // The phone's own battery (docs/2026-12-29-device-battery.md, contract
+  // 2.18): what hil/device-battery.js checks on a board, and the system's
+  // own number.
+  step("android", async () => {
+    console.log("\n=== android display battery ===")
+    const exitCode = await run("node", ["hil/android/battery.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-display-battery",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail: exitCode === 2 ? "no phone with its test interface on" : exitCode === 0 ? "the prebuilt shows made-up values as in the designer, nothing with no battery, the system's own number after" : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
+
   // The Camera in the app, against the fake camera (hil/android/camera.js):
   // rate, delay and every way a camera can fail, as on the boards.
   step("android", async () => {

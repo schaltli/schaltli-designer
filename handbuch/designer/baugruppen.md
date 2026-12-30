@@ -2,7 +2,7 @@
 
 Baugruppen sind fertig zusammengesetzte Elemente, die schon an ihre Werte gebunden sind. Du musst kein Topic kennen: Der Reiter <span class="ui">Prebuilt</span> der [Palette](/designer/#palette) zeigt, was die Geräte auf deinem Broker anbieten, mit ihren eigenen Namen, und eine Baugruppe bindet sich selbst daran.
 
-Die Einträge kommen von Geräten, die sich im Discovery-Format von Home Assistant anmelden, etwa Zigbee2MQTT, ESPHome, Tasmota, Shelly mit Skript oder OpenMQTTGateway. Sie legen für jedes Ding eine Beschreibung auf den Broker, unter einem Präfix, meist `homeassistant`. Der Designer liest dort nur mit und schickt selbst nichts. Welches Präfix er liest, stellst du beim [Broker](/designer/topics#topics-vom-broker-holen) unter <span class="ui">Discovery prefix</span> ein. Ohne Broker gibt es keine Baugruppen.
+Die Einträge kommen von Geräten, die sich im Discovery-Format von Home Assistant anmelden, etwa Zigbee2MQTT, ESPHome, Tasmota, Shelly mit Skript oder OpenMQTTGateway. Sie legen für jedes Ding eine Beschreibung auf den Broker, unter einem Präfix, meist `homeassistant`. Der Designer liest dort nur mit und schickt selbst nichts. Welches Präfix er liest, stellst du beim [Broker](/designer/topics#topics-vom-broker-holen) unter <span class="ui">Discovery prefix</span> ein. Ohne Broker gibt es keine Baugruppen, ausser dem [Akku des Displays](#akku).
 
 Manche Absender beschreiben ein Gerät zusätzlich als Ganzes, in einem eigenen Format von Schaltli unter `schaltli/blocks`. Dann steht unter <span class="ui">Prebuilt</span> diese eine fertige Baugruppe, und die einzelnen Einträge, die sie ersetzt, fallen weg. Mehr dazu unter [Teile je nach Betrieb](#je-nach-betrieb).
 
@@ -52,6 +52,12 @@ Jede Baugruppe ist eine [Karte](/objekte/anordnen#card), auch eine aus einem ein
 Willst du nur ein Objekt darin ändern, doppelklickst du hinein oder wählst es in der Objektliste. Das Gerät bekommt die Objekte einzeln.
 
 Alles Weitere, Farben, Grösse, die Beschriftung, änderst du danach in den Eigenschaften wie bei jedem anderen Objekt.
+
+## Der Akku des Displays {#akku}
+
+Hast du unter <span class="ui">Settings</span> › <span class="ui">Topics</span> den [Akku des Displays](/designer/topics#akku) eingeschaltet, steht zuoberst unter <span class="ui">Prebuilt</span> die Gruppe <span class="ui">This device</span> mit dem Eintrag <span class="ui">Display battery</span>. Er kommt vom Display selbst, einen Broker braucht er nicht.
+
+Auf den Screen kommen zwei Icons nebeneinander, ohne Karte, klein genug für eine Kopfzeile: eine Batterie in sechs Stufen von leer bis voll und ein Blitz, solange der Akku lädt. Hat das Display keinen Akku, bleibt beides leer.
 
 ## Mehrere Teile {#mehrere-teile}
 

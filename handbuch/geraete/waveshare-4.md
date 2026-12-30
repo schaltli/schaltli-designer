@@ -23,6 +23,16 @@ Schaltli läuft auf der Ausführung, auf deren Rückseite «Rev 4.0» steht. Ein
 
 Der grüne Klemmenblock auf der Rückseite nimmt 7 bis 36 Volt. Das 12-V-Netz des Vans kannst du direkt anschliessen, ein 24-V-Netz ebenso. Achte auf die Polung und sichere die Leitung ab wie bei jedem anderen Verbraucher. Zum Flashen und Ausprobieren am Schreibtisch reicht USB-C.
 
+## Mit einem Akku {#akku}
+
+Das Board hat einen Anschluss für eine einzelne Lithium-Zelle und lädt sie selbst, über USB-C wie über die Schraubklemmen. Prüfe vor dem Anstecken, ob Plus und Minus am Stecker der Zelle so liegen wie am Anschluss des Boards. Die Belegung ist nicht bei allen Zellen gleich, und verpolt kann das Board Schaden nehmen.
+
+Wie voll die Zelle ist und ob sie lädt, kann ein Screen anzeigen, siehe [Der Akku des Displays](/designer/topics#akku). Den Ladestand schätzt das Display aus der Spannung, in Schritten von 5 %. Weil die Spannung beim Laden höher ist, springt der Wert, wenn du das Kabel ein- oder aussteckst. Nach dem Start dauert es etwa 20 Sekunden, bis das Display weiss, ob eine Zelle dran ist. So lange bleibt die Anzeige leer.
+
+::: warning Noch nicht mit einer Zelle erprobt
+Geprüft ist bisher nur, dass das Display ohne Zelle nichts anzeigt und vorgegebene Werte richtig zeichnet. Betreibst du eines mit Akku und die Anzeige stimmt nicht, hilft ein Foto der Hauptseite seiner [Einstellungen](/geraete/einrichten#die-hauptseite): In der Zeile <span class="ui fw">Display battery: …</span> steht die gemessene Spannung.
+:::
+
 ## Bedienung
 
 Bedient wird es wie der 4.3B. Wischgesten belegst du im Designer in den Eigenschaften des Screens unter <span class="ui">Swipe navigation</span>, und die Seite folgt beim Wischen dem Finger. Das Display erkennt zwei Finger, du kannst also auch <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> belegen. Ein [Diagramm](/objekte/anzeigen#chart) mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit.

@@ -10,7 +10,7 @@ Ein E-Paper-Display mit 960 × 540 Pixeln in 16 Graustufen und Touch. E-Paper is
 |---|---|
 | Display | E-Paper, 960 × 540 Pixel, 16 Graustufen, nur quer |
 | Bedienung | Touch |
-| Strom | USB-C |
+| Strom | USB-C oder der eingebaute [Akku](#akku) |
 | Schriften | Helvetica, Lucida Sans, Logisoso, FreeUniversal und Sieben-Segment-Ziffern, scharfkantig, siehe [Schriftgrössen und Typografie](/objekte/anzeigen#stile) |
 | Im Designer | «M5Stack PaperS3» |
 | Einstellungen | ohne Button dafür: einen Finger zehn Sekunden still auf das obere linke Viertel halten |
@@ -30,6 +30,10 @@ Jede Änderung zeichnet das Display nur an der Stelle neu, die sich geändert ha
 Bewegung gibt es auf E-Paper nicht. Ein [Energy diagram](/objekte/anzeigen#energiediagramm) steht still, mit seinen Punkten an der Stelle, an der sie im Designer stehen. Ändert sich ein Wert, zeichnet der PaperS3 das Diagramm neu.
 
 Auch das PaperS3 erkennt zwei Finger, <span class="ui">Pinch in</span> und <span class="ui">Pinch out</span> wirken wie auf dem 4.3B. In einem [Chart](/objekte/anzeigen#chart) sind Bänder und Balken schraffiert und Linien gestrichelt, damit sich die Datenreihen in Grau unterscheiden. Ein Chart mit <span class="ui">Scrolling</span> ziehst du seitwärts durch die Zeit. Es folgt dem Finger nicht, sondern springt beim Loslassen dorthin, wo du losgelassen hast, ab 24 Stunden auf ganze Tage.
+
+## Der Akku {#akku}
+
+Das PaperS3 hat einen Akku eingebaut. Wie voll er ist und ob er lädt, kann ein Screen anzeigen, siehe [Der Akku des Displays](/designer/topics#akku). Den Ladestand schätzt das Gerät aus der Spannung, in Schritten von 5 %. Weil sie beim Laden höher ist, springt der Wert, wenn du das Kabel ein- oder aussteckst.
 
 ## Die Einstellungen öffnen
 

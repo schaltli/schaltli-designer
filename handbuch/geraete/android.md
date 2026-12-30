@@ -111,6 +111,10 @@ Statt schwarz zu werden, kann die App einen [Nachtscreen](/geraete/einrichten#na
 
 Ganz aus schaltet die App das Display dabei nicht. Ein ausgeschaltetes Display bemerkt keine Berührung, dann wäre nur noch die Power-Taste ein Weg zurück. Sie schaltet aber die Beleuchtung so weit ab, wie das Gerät es zulässt. Auf Handys mit OLED-Display ist Schwarz praktisch aus, und es brennt sich nichts ein. Ein Tablet mit LCD wurde bis Version 0.7.0 im Dunkeln nur grau; ab 0.8.0 geht auch dort die Beleuchtung aus, soweit das Gerät es erlaubt.
 
+## Der Akku {#akku}
+
+Den Akku des Handys kann ein Screen anzeigen, siehe [Der Akku des Displays](/designer/topics#akku). Die App nimmt die Zahl, die Android meldet, also dieselbe wie in der Statusleiste. Meldet Android keinen Akku, etwa auf einem Autoradio, bietet der Designer <span class="ui">Display battery</span> für dieses Gerät nicht an.
+
 ## Gut zu wissen
 
 - Schliess das Handy im Van an ein Ladegerät an, nicht an einen Computer. Am Computer fragt manches Handy nach jedem Start, ob es nur laden oder Daten übertragen soll, und diese Frage steht dann vor Schaltli.

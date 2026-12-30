@@ -109,6 +109,27 @@ Trägt der Broker ein echtes Topic mit dem Namen eines Local topics, erreicht es
 Knob, 4.3B und PaperS3 kennen Local topics ab der Firmware fw-2026.10.13.2, die Android-App ab Version 0.11.0. Eine ältere Version würde eines wie ein gewöhnliches Topic behandeln: Sie abonniert es auf dem Broker und publiziert, was ein Schalter hineinschreibt. Deshalb überträgt <span class="ui">Deploy</span> ein Projekt mit Local topics nur auf ein Gerät, das sie kennt. Ein älteres Board bringt der Designer vorher auf den neuen Stand. Bei der App bittet er um ein Update.
 :::
 
+## Der Akku des Displays {#akku}
+
+Manche Displays laufen mit einem eigenen Akku, etwa das PaperS3 oder ein Handy mit der Android-App. Wie voll er ist, kann ein Screen anzeigen. Gemeint ist immer der Akku im Display oder am Display, nicht die Batterie des Vans: Deren Werte kommen über MQTT, wie alles andere auch.
+
+Den Akku schaltest du unter <span class="ui">Settings</span> › <span class="ui">Topics</span> ein, mit <span class="ui">Display battery</span> im Abschnitt <span class="ui">This device</span>. Den Abschnitt gibt es nur, wenn das Gerät des Projekts seinen Akku messen kann. Das können der [Waveshare 4"](/geraete/waveshare-4#akku), das [PaperS3](/geraete/papers3#akku) und die [Android-App](/geraete/android#akku) auf einem Gerät mit Akku. Danach hat das Projekt zwei Topics mehr:
+
+| Topic | Wert |
+|---|---|
+| `device/battery` | der Ladestand in Prozent, eine ganze Zahl von 0 bis 100 |
+| `device/charging` | `true`, solange der Akku lädt, sonst `false`; ist er am Kabel voll, steht hier `false` |
+
+Beide liest ein Objekt wie jedes andere Topic, und in der Auswahl stehen sie in einer eigenen Gruppe <span class="ui">This device</span>. Schreiben kann sie niemand ausser dem Display selbst. Auf den Broker gehen sie nicht: Jedes Display zeigt seinen eigenen Akku, auch ohne Verbindung. Am schnellsten setzt du ihn als [fertige Baugruppe](/designer/baugruppen#akku) auf den Screen. Willst du die Zahl sehen, bindest du einen Text an `device/battery`.
+
+Findet das Display keinen Akku, haben die Topics keinen Wert, und die Stelle auf dem Screen bleibt leer. Ein Projekt passt so für das Display an der Wand und für das auf dem Tisch. In der [Vorschau](/designer/vorschau) steht der Beispielwert. Leerst du ihn rechts in den Topic-Werten, siehst du den Screen ohne Akku.
+
+Schaltest du <span class="ui">Display battery</span> wieder aus, während noch Objekte den Akku lesen, fragt der Designer nach. Mit <span class="ui">Switch off</span> bleiben die Objekte auf ihren Screens und zeigen nichts mehr. Hat das Projekt schon ein eigenes Topic mit einem der beiden Namen, lässt sich der Akku erst einschalten, wenn du dieses gelöscht hast.
+
+::: warning Ältere Firmware
+Der Akku braucht auf den Boards eine Firmware, die neuer ist als fw-2026.12.30.1, und eine Android-App, die neuer ist als Version 0.22.0. Auf einem älteren Gerät bleibt die Stelle leer.
+:::
+
 ## Welcher Broker?
 
 Der Designer spricht den Broker über WebSocket an, unter derselben Adresse, unter der du den Designer geöffnet hast, auf Port 9001. Gibt der Server mit `SCHALTLI_BROKER_URL` einen anderen vor, nimmt er diesen, siehe [Designer in Docker](/betrieb/verbindungen#docker). Auf einem Pekaway-System richtet das [Installationsskript](/installieren/pekaway) das ein. Gibst du in einem der Dialoge eine andere Adresse ein, merkt sich der Browser sie. Von da an spricht alles mit diesem Broker: das Mithören, die Live-Vorschau, Geräte finden und Übertragen. Wechseln kannst du ihn jederzeit unter <span class="ui">Listen to Broker</span> › <span class="ui">Connection settings</span>, auch wenn der bisherige antwortet. Oben im Fenster steht, mit welchem Broker der Designer gerade spricht. Benutzername und Passwort für den Broker behält der Designer selbst, für jeden Browser, siehe [Anmeldung am Broker](/betrieb/verbindungen#anmeldung).

@@ -8,7 +8,7 @@ with the user on 2026-12-29, question by question.
 Status: approved by the user on 2026-12-29. Changed with the user on
 2026-12-30: always called «Display battery», off until switched on (decision
 18), and the prebuilt has no number (decision 16). Built: designer, contract,
-4" and PaperS3. Open: Android, handbook.
+4", PaperS3, Android, handbook. Not released yet.
 
 ## Objective
 
