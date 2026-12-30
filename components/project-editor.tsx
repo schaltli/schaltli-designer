@@ -3808,7 +3808,18 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
             const zip = new JSZip()
 
             // Load the zip file
-            const zipContent = await zip.loadAsync(file)
+            let zipContent = await zip.loadAsync(file)
+
+            // A device export (Export Project, or a deploy saved from the
+            // wire) carries the editable project one level in, as
+            // _source/project.zip (lib/project-zip.ts buildDeviceProjectZip).
+            // An editable project never has that entry, so its presence says
+            // which file this is: open the project inside, as recovery does.
+            // Its own project.json is the device's model and opens as nothing.
+            const embeddedProjectEntry = zipContent.file("_source/project.zip")
+            if (embeddedProjectEntry) {
+              zipContent = await new JSZip().loadAsync(await embeddedProjectEntry.async("uint8array"))
+            }
 
             // Extract project.json
             const projectJsonFile = zipContent.file("project.json")
@@ -3818,6 +3829,13 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
 
             const projectJsonContent = await projectJsonFile.async("text")
             projectData = JSON.parse(projectJsonContent)
+            // A device export from before it carried the project (2026-08-15).
+            if (!embeddedProjectEntry && "exportColorDepth" in projectData) {
+              throw new Error(
+                "This file is a device export (Export Project) and does not contain the editable project. " +
+                  "Open a file from Download Project instead.",
+              )
+            }
             validateProjectSchemaVersion(projectData)
             ;({ project: projectData, menuGone } = migrateOpened(projectData))
 

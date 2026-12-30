@@ -81,6 +81,8 @@ Ein gelöschtes Projekt ist mit allen Versionen weg, Rückgängig holt es nicht 
 - <span class="ui">File</span> › <span class="ui">Upload Project</span> öffnet so eine Datei wieder, auf der Startseite geht das über <span class="ui">Choose File...</span>. Eine hochgeladene Datei ist ein Projekt ohne Namen. Speicherst du sie, schlägt der Dialog den Namen aus der Datei vor. Gibt es den schon, fragt er, ob du ersetzen willst.
 - <span class="ui">File</span> › <span class="ui">Export Project</span> lädt das Projekt in dem Format herunter, das ein Gerät liest. Das brauchst du nur, um ein Gerät von Hand zu bespielen. Zum Aufbewahren nimm <span class="ui">Download Project</span>.
 
+Schickt dir jemand statt der Projektdatei so einen Export, öffnest du ihn trotzdem mit <span class="ui">Upload Project</span>. Im Export steckt eine Kopie des Projekts, und die öffnet der Designer. Nur Exporte von vor Mitte August 2026 haben keine solche Kopie; bei ihnen sagt er das.
+
 ## Projekteinstellungen
 
 <span class="ui">Settings</span> öffnet <span class="ui">Project Settings</span> mit diesen Bereichen:

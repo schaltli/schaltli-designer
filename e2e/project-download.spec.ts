@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test"
 import JSZip from "jszip"
-import { createProject, COMBINED_TEST_PROJECT, loadProject, chooseDevice, ROUND_FIXTURE_DEVICE_ID, waitForDeviceGate } from "./helpers"
+import { createProject, COMBINED_TEST_PROJECT, loadProject, chooseDevice, ROUND_FIXTURE_DEVICE_ID, waitForDeviceGate, waitForEditorReady } from "./helpers"
 import { seedRoundFixtureDdf } from "./ddf-seed"
 import { SYSTEM_GENERATION_STRING } from "../lib/system-generation"
 
@@ -170,6 +170,87 @@ test.describe("Download Project", () => {
     const embeddedEntry2 = outerZip2.file("_source/ddf.zip")
     expect(embeddedEntry2).not.toBeNull()
     expect(await embeddedEntry2!.async("nodebuffer")).toEqual(embeddedBytes)
+  })
+
+  // A device export carries the editable project as _source/project.zip
+  // (lib/project-zip.ts buildDeviceProjectZip). People pass that file around
+  // (found 2026-12-18: an "Export Project" zip sent over Telegram), and
+  // opening it gave only a cryptic error - the designer read the device's
+  // own project.json as if it were the editable one. It opens the project
+  // inside now, the same one Download Project writes.
+  test("opens a device export as the editable project inside it", async ({ page, context }) => {
+    await loadProject(page, COMBINED_TEST_PROJECT)
+
+    const downloadZip = async (p: typeof page, item: string) => {
+      await p.getByRole("button", { name: "File" }).click()
+      const [download] = await Promise.all([
+        p.waitForEvent("download", { timeout: 60000 }),
+        p.getByRole("menuitem", { name: item }).click(),
+      ])
+      const chunks: Buffer[] = []
+      for await (const chunk of await download.createReadStream()) chunks.push(Buffer.from(chunk))
+      // "Export Project" leaves the File menu open (label-placeholders.spec.ts).
+      await p.keyboard.press("Escape")
+      return Buffer.concat(chunks)
+    }
+    const projectOf = async (buf: Buffer) =>
+      JSON.parse(await (await JSZip.loadAsync(buf)).file("project.json")!.async("string"))
+
+    const original = await projectOf(await downloadZip(page, "Download Project"))
+    const exported = await downloadZip(page, "Export Project")
+    expect((await JSZip.loadAsync(exported)).file("_source/project.zip")).not.toBeNull()
+
+    // A fresh tab: the Startup Gate, as for someone who was just sent the file.
+    const fresh = await context.newPage()
+    let refused: string | null = null
+    fresh.on("dialog", async (dialog) => {
+      if (dialog.type() === "beforeunload") return
+      refused = dialog.message()
+      await dialog.accept()
+    })
+    await fresh.goto("/")
+    const [fileChooser] = await Promise.all([
+      fresh.waitForEvent("filechooser"),
+      fresh.getByRole("button", { name: "Choose File..." }).click(),
+    ])
+    await fileChooser.setFiles({ name: "Womo-Display.zip", mimeType: "application/zip", buffer: exported })
+    await waitForEditorReady(fresh)
+    expect(refused).toBeNull()
+
+    const reopened = await projectOf(await downloadZip(fresh, "Download Project"))
+    expect(reopened.name).toBe(original.name)
+    expect(reopened.settings.deviceId).toBe(original.settings.deviceId)
+    expect(reopened.screens.map((s: any) => [s.id, s.name, s.objects.length])).toEqual(
+      original.screens.map((s: any) => [s.id, s.name, s.objects.length]),
+    )
+    expect(reopened.topics.map((t: any) => t.topic)).toEqual(original.topics.map((t: any) => t.topic))
+    expect(reopened.assets.map((a: any) => a.id).sort()).toEqual(original.assets.map((a: any) => a.id).sort())
+    await fresh.close()
+  })
+
+  // An export from before 2026-08-15 has no project inside: said so, by name.
+  test("says so when a device export carries no editable project", async ({ page }) => {
+    const zip = new JSZip()
+    zip.file(
+      "project.json",
+      JSON.stringify({ name: "Old Export", systemGeneration: "1.0", deviceId: "x", screens: [], exportColorDepth: "24bit" }),
+    )
+    const buffer = await zip.generateAsync({ type: "nodebuffer" })
+
+    await page.goto("/")
+    const dialogMessage = new Promise<string>((resolve) => {
+      page.once("dialog", async (dialog) => {
+        resolve(dialog.message())
+        await dialog.accept()
+      })
+    })
+    const [fileChooser] = await Promise.all([
+      page.waitForEvent("filechooser"),
+      page.getByRole("button", { name: "Choose File..." }).click(),
+    ])
+    await fileChooser.setFiles({ name: "old-export.zip", mimeType: "application/zip", buffer })
+
+    expect(await dialogMessage).toContain("device export")
   })
 
   // Covers project-editor.tsx's validateProjectSchemaVersion(), called from
