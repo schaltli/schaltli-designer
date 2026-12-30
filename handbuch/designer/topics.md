@@ -127,7 +127,7 @@ Findet das Display keinen Akku, haben die Topics keinen Wert, und die Stelle auf
 Schaltest du <span class="ui">Display battery</span> wieder aus, während noch Objekte den Akku lesen, fragt der Designer nach. Mit <span class="ui">Switch off</span> bleiben die Objekte auf ihren Screens und zeigen nichts mehr. Hat das Projekt schon ein eigenes Topic mit einem der beiden Namen, lässt sich der Akku erst einschalten, wenn du dieses gelöscht hast.
 
 ::: warning Ältere Firmware
-Der Akku braucht auf den Boards eine Firmware, die neuer ist als fw-2026.12.30.1, und eine Android-App, die neuer ist als Version 0.22.0. Auf einem älteren Gerät bleibt die Stelle leer.
+Den Akku gibt es auf den Boards ab der Firmware fw-2026.12.30.2 und in der Android-App ab Version 0.23.0. Auf einem älteren Gerät bleibt die Stelle leer.
 :::
 
 ## Welcher Broker?
