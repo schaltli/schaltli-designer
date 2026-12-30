@@ -942,6 +942,25 @@ async function main() {
     })
   })
 
+  // A swipe on the phone across which the theme changes
+  // (hil/android/swipe-interrupted.js, 2026-12-30). After the lanes as the
+  // navigator above, for the same reason: it sets schaltli/state/theme.
+  afterLanes(async () => {
+    console.log("\n=== android swipe interrupted ===")
+    const exitCode = await run("node", ["hil/android/swipe-interrupted.js"], { cwd: REPO_ROOT })
+    summary.push({
+      name: "android-swipe-interrupted",
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? "no phone with its test interface on"
+          : exitCode === 0
+            ? "the theme changed in the middle of a swipe: one screen, whole, and the next swipe works"
+            : `exit code ${exitCode} - see output above`,
+      lane: "android",
+    })
+  })
+
   // The install gate (2026-11-01): a project whose deviceId cannot be read is
   // refused before /PROJECT is touched, as one for another device is. Until
   // then "could not read" passed as "names no device", and the 4.3B under

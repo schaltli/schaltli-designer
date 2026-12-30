@@ -201,11 +201,29 @@ test.describe("the pull tab's nudge", () => {
     await page.getByRole("button", { name: "Preview", exact: true }).click()
     const { canvas } = await getMainCanvas(page)
     await expect(canvas).toHaveAttribute("data-pull-tabs", /down/)
-    // At rest the picture stays as it is, through a whole period of the nudge.
+    // The preview asks for pictures of its own (16 here), and draws again as
+    // each arrives: late ones, on a busy machine, changed the canvas after
+    // «at rest» was taken (2026-12-30, seen with images 700 ms late). So at
+    // rest is once they are all there and the canvas stood still a second.
     const picture = () => canvas.screenshot()
-    const rest = await picture()
+    let rest = await picture()
+    let since = Date.now()
+    await expect(async () => {
+      const now = await picture()
+      if (!now.equals(rest)) {
+        rest = now
+        since = Date.now()
+      }
+      expect(Date.now() - since).toBeGreaterThan(1000)
+    }).toPass({ timeout: 20000, intervals: [200] })
+    // From there the picture stays as it is, through a whole period of the nudge.
     await page.waitForTimeout(PULL_TAB.period + 200)
-    expect((await picture()).equals(rest)).toBe(true)
+    const later = await picture()
+    if (!later.equals(rest)) {
+      await testInfo.attach("at-rest", { body: rest, contentType: "image/png" })
+      await testInfo.attach("a-period-later", { body: later, contentType: "image/png" })
+    }
+    expect(later.equals(rest)).toBe(true)
     // Set, it moves the tab.
     await page.evaluate(() => ((window as any).__pullTabFrozenNudge = 6))
     await expect.poll(async () => (await picture()).equals(rest)).toBe(false)

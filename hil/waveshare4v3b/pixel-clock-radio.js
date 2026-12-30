@@ -71,8 +71,18 @@ const median = (xs) => {
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2
 }
 
+// Asked again for a while: at the compare clock the link may be gone for
+// moments, and the way back to the default goes over that link.
 async function setClock(base, hz) {
-  const r = await get(`${base}/api/debug?set=pclk=${hz}`, 60000)
+  let r
+  for (let i = 0; !r; i++) {
+    try {
+      r = await get(`${base}/api/debug?set=pclk=${hz}`, 8000)
+    } catch (e) {
+      if (i >= 14) throw e
+      await new Promise((resolve) => setTimeout(resolve, 1500))
+    }
+  }
   const text = r.body.toString("utf8")
   const m = text.match(/pixel clock -> (\d+) Hz: (\w+) \((\d+) is this build's default/)
   if (!m || m[2] !== "ok") throw new Error(`the board refused pixel clock ${hz}: ${text.slice(0, 200)}`)
@@ -108,7 +118,15 @@ async function main() {
       for (const hz of [defaultHz, COMPARE_HZ]) {
         await setClock(base, hz)
         for (let i = 0; i < PER_SETTING; i++) {
-          const kbps = await snapshotKbps(base)
+          // A picture the compare clock does not get across at all is its
+          // slowest answer, 0 KB/s: on channel 1 the 4.3B at 16 MHz lost
+          // every one, at 12 MHz none (2026-12-30, the released firmware
+          // the same). Lost at the default, it fails the check.
+          const kbps = await snapshotKbps(base).catch((e) => {
+            if (hz === defaultHz) throw new Error(`at the default clock: ${e.message}`)
+            console.log(`  ${(hz / 1e6).toFixed(0)} MHz: ${e.message}`)
+            return 0
+          })
           at[hz].push(kbps)
           console.log(`  ${(hz / 1e6).toFixed(0)} MHz: ${kbps.toFixed(0)} KB/s`)
         }

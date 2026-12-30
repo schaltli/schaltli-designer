@@ -16,13 +16,15 @@
 //
 // Exit code: 0 pass, 1 fail, 2 skipped (nothing on the port, settings not open).
 
+const path = require("path")
 const { forPort, sleep } = require("./device-settings-ui")
 const { listen, tap, touch, release } = require("./usb-touch")
-const { snap } = require("./usb-snap")
+const { snap, writePng } = require("./usb-snap")
 
 const at = process.argv.indexOf("--port")
 const PORT = at >= 0 ? process.argv[at + 1] : "COM10"
 const STILL = process.argv.includes("--still")
+const OUT_DIR = path.join(__dirname, "settings-keyboard-report")
 const { ui, until, tapItem, wake } = forPort(PORT, { ring: null })
 
 let failed = 0
@@ -112,35 +114,52 @@ async function main() {
       // «Idle after» (15 s) from closing the page, and draws nothing.
       // One lost on the USB (the knob, 2026-12-12) is asked for again.
       const picture = async (again = 5) => {
-        tap(PORT, title.x + title.w / 2, title.y + title.h / 2)
-        await sleep(200 + Math.random() * 1060) // anywhere in the blink, on and off
         try {
+          tap(PORT, title.x + title.w / 2, title.y + title.h / 2)
+          await sleep(200 + Math.random() * 1060) // anywhere in the blink, on and off
           // Well under the 15 s, the tap and the wait before it included.
           const frame = snap(PORT, { deadlineMs: 10000 })
           if (ui()?.page !== "name") throw new Error("the page closed while its picture was taken")
           return frame
         } catch (e) {
           if (!again) throw e
+          // The rows of a picture given up still come for a while, and the
+          // next tap read them as its answer (the knob, 2026-12-30): the
+          // board stops sending once nobody has read for a second.
+          await sleep(1500)
           return picture(again - 1)
         }
       }
       const first = await picture()
       let changed = null
+      let pair = []
       for (let i = 0; i < 8 && !changed; i++) {
         const next = await picture()
-        const xs = [], ys = []
+        // Folded, not spread: a whole picture that differs is more numbers
+        // than a call takes arguments.
+        const box = { x: Infinity, y: Infinity, right: -1, bottom: -1, n: 0 }
         for (let p = 0; p < next.rgb.length; p += 3) {
           if (next.rgb[p] === first.rgb[p] && next.rgb[p + 1] === first.rgb[p + 1] && next.rgb[p + 2] === first.rgb[p + 2]) continue
-          xs.push((p / 3) % next.width)
-          ys.push(Math.floor(p / 3 / next.width))
+          const x = (p / 3) % next.width
+          const y = Math.floor(p / 3 / next.width)
+          box.x = Math.min(box.x, x)
+          box.y = Math.min(box.y, y)
+          box.right = Math.max(box.right, x)
+          box.bottom = Math.max(box.bottom, y)
+          box.n++
         }
-        if (xs.length) changed = { x: Math.min(...xs), y: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys), n: xs.length }
+        if (box.n) {
+          changed = box
+          pair = [first, next]
+        }
       }
       result(
         changed && changed.x > field.x && changed.right < field.x + field.w && changed.y > field.y && changed.bottom < field.y + field.h &&
           changed.n === (changed.right - changed.x + 1) * (changed.bottom - changed.y + 1) && changed.right - changed.x < 8,
         `a cursor blinks in the line, nothing else changes: ${JSON.stringify(changed)}`,
       )
+      // The two pictures, to see what else it was.
+      if (failed) pair.forEach((frame, i) => writePng(frame, path.join(OUT_DIR, `${PORT}-${i + 1}.png`)))
     }
   } finally {
     release(PORT)

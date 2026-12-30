@@ -7,7 +7,9 @@
 //      cannot read - the deploy-status "applied" is what it can);
 //   2. the display goes dark after its timeout with the backlight off - the
 //      window's brightness override at the device's floor, not a dimmed
-//      glow - and a touch brings it back.
+//      glow - and a touch brings it back;
+//   3. a caller of the test interface that hangs up before its answer is
+//      there does not end the app (2026-12-30).
 //
 // Not covered here: the address in the announcement after a WiFi change
 // (schaltli-android#6) - Android lets no computer switch a phone's WiFi.
@@ -17,6 +19,7 @@
 // Exit 0 pass, 1 fail, 2 no phone.
 const fs = require("fs")
 const path = require("path")
+const net = require("net")
 const mqtt = require("mqtt")
 // The phone through the app's test interface, not adb (phone.js, #70).
 const phoneApi = require("./phone")
@@ -100,6 +103,24 @@ async function main() {
     await phoneApi.tap(size.width / 2, size.height * 0.9)
     await sleep(800)
     check((await brightnessOverride(serial)) === -1, "   a touch brings the brightness back")
+
+    // 3. A caller of the test interface that hangs up before its answer is
+    // there: the app stays. Until 2026-12-30 that ended the whole app.
+    const { base } = await phoneApi.phone(MQTT_URL)
+    const { hostname, port } = new URL(base)
+    for (let i = 0; i < 6; i++) {
+      await new Promise((resolve) => {
+        const socket = net.connect(Number(port), hostname, () => {
+          const pw = encodeURIComponent(process.env.HIL_PASSWORD || "")
+          socket.write(`GET /${i % 2 ? "api/debug" : "snapshot.png"}?pw=${pw} HTTP/1.1\r\nHost: phone\r\n\r\n`, () => socket.resetAndDestroy())
+        })
+        socket.on("error", () => {})
+        socket.once("close", resolve)
+      })
+      await sleep(700)
+    }
+    const alive = await phoneApi.debug().then(() => true, () => false)
+    check(alive, "3. six callers hung up before their answer: the app is still there")
   } finally {
     await phoneApi.setDisplayOff(Number(displayOffBefore)).catch(() => {})
     client.end(true)

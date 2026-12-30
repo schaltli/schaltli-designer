@@ -209,6 +209,20 @@ async function main() {
     console.log(`  ${ok ? "PASS" : "FAIL"} ${name}${detail ? ` - ${detail}` : ""}`)
   }
 
+  // Awake for the whole run: a board as it comes goes idle after 15 s, and
+  // the tap after a pause then only woke it (the 4.3B, 2026-12-30). Put back
+  // at the end.
+  const idleAfter = async (seconds) => {
+    const r = await fetch(`${base}/api/device-settings`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `displayOffAfterSeconds=${seconds}`,
+      signal: AbortSignal.timeout(10000),
+    })
+    if (r.status !== 200) throw new Error(`/api/device-settings answered ${r.status}`)
+  }
+  const idleBefore = JSON.parse((await get(`${base}/api/device-settings`)).body).displayOffAfterSeconds
+
   const browser = await chromium.launch()
   try {
     const page = await browser.newPage()
@@ -238,6 +252,7 @@ async function main() {
       await sleep(3000)
     }
     await sleep(3000)
+    await idleAfter(900)
 
     const touch = async (x, y, down) => {
       const r = await fetch(`${base}/api/touch?x=${Math.round(x)}&y=${Math.round(y)}&down=${down ? 1 : 0}`, { method: "POST", signal: AbortSignal.timeout(5000) })
@@ -495,6 +510,7 @@ async function main() {
     await publish(THEME_STATE, "")
     await settle()
   } finally {
+    await idleAfter(idleBefore).catch((e) => console.warn(`could not put «Idle after» back to ${idleBefore} s: ${e.message}`))
     await browser.close()
     client.end()
   }

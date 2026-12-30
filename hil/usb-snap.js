@@ -184,9 +184,8 @@ function snap(port = "COM10", { tries = 6, seconds = 15, deadlineMs = 0 } = {}) 
   throw new Error(`hil-snap on ${port}: ${last || "out of time"}`)
 }
 
-function snapPng(port, file, options = {}) {
+function writePng({ width, height, rgb }, file) {
   const { PNG } = require("pngjs")
-  const { width, height, rgb } = snap(port, options)
   const png = new PNG({ width, height })
   for (let i = 0, j = 0; i < rgb.length; i += 3, j += 4) {
     png.data[j] = rgb[i]
@@ -194,8 +193,14 @@ function snapPng(port, file, options = {}) {
     png.data[j + 2] = rgb[i + 2]
     png.data[j + 3] = 255
   }
+  fs.mkdirSync(path.dirname(file), { recursive: true })
   fs.writeFileSync(file, PNG.sync.write(png))
-  return { width, height }
+}
+
+function snapPng(port, file, options = {}) {
+  const frame = snap(port, options)
+  writePng(frame, file)
+  return { width: frame.width, height: frame.height }
 }
 
 // /snapshot.bmp's 24-bit BMP as the same { width, height, rgb } as snap().
@@ -238,7 +243,7 @@ async function sameAsHttp(port, device) {
   return { same: differing === 0, detail: `${differing} of ${usb.width * usb.height} pixels differ` }
 }
 
-module.exports = { snap, snapPng, parse, fillFrom, bmpToRgb, sameAsHttp }
+module.exports = { snap, snapPng, writePng, parse, fillFrom, bmpToRgb, sameAsHttp }
 
 if (require.main === module) {
   const args = process.argv.slice(2)
