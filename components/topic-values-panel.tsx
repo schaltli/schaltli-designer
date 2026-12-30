@@ -95,7 +95,8 @@ export function TopicValuesPanel({
       )}
 
       {topics.map((topic) => {
-        const local = topic.local === true
+        // A device's own value is the preview's to set as well (lib/device-topics.ts).
+        const local = topic.local === true || topic.device === true
         const readOnly = live && !local
         const currentValue = local
           ? (localValues[topic.topic] ?? "")
@@ -112,7 +113,7 @@ export function TopicValuesPanel({
                 {topic.topic}
               </Label>
               <div className="flex shrink-0 gap-1">
-                {local && <Badge variant="secondary">local</Badge>}
+                {local && <Badge variant="secondary">{topic.device ? "this device" : "local"}</Badge>}
                 <Badge variant="outline">{topic.type}</Badge>
               </div>
             </div>

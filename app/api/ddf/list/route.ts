@@ -5,6 +5,7 @@ import JSZip from "jszip"
 import { computeDdfHash } from "@/lib/ddf-name"
 import { refuseInDemo } from "@/lib/demo-mode"
 import { migrateDeclaredTypes } from "@/lib/object-types"
+import { readDeviceTopics, type DeviceTopic } from "@/lib/device-topics"
 
 // This route reads its DDF directories from disk on every request. Without
 // this, Next.js may treat a GET route handler with no dynamic APIs as
@@ -26,6 +27,7 @@ interface DdfListEntry {
   // (lib/device-upgrade.ts). Null when the zip could not be read.
   supportedObjectTypes: string[] | null
   supportedFeatures: string[] | null
+  deviceTopics: DeviceTopic[] | null
 }
 
 async function scanDdfDir(
@@ -81,10 +83,11 @@ async function scanDdfDir(
           retired: manifest?.device?.retired === true,
           supportedObjectTypes: Array.isArray(manifest?.supportedObjectTypes) ? migrateDeclaredTypes(manifest.supportedObjectTypes) : null,
           supportedFeatures: Array.isArray(manifest?.supportedFeatures) ? manifest.supportedFeatures : [],
+          deviceTopics: readDeviceTopics(manifest?.deviceTopics),
         }
       } catch (error) {
         console.error(`[v0] Error parsing DDF "${file}":`, error)
-        return { name: file, path, deviceId: null, deviceName: file, ddfHash: null, source, adornmentSvg: null, retired: false, supportedObjectTypes: null, supportedFeatures: null }
+        return { name: file, path, deviceId: null, deviceName: file, ddfHash: null, source, adornmentSvg: null, retired: false, supportedObjectTypes: null, supportedFeatures: null, deviceTopics: null }
       }
     }),
   )

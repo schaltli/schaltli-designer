@@ -16,6 +16,7 @@ import { chartPreview } from "@/lib/chart-preview"
 import type { TimeRange } from "@/lib/chart"
 import { combinedSources, computeCombined, type CombinedTopic } from "@/lib/combined-topics"
 import { isLocalTopic } from "@/lib/local-topics"
+import { deviceTopicNamed, type DeviceTopic } from "@/lib/device-topics"
 import { isTested, type LiveValueTest } from "@/lib/live-value-test"
 import type { LiveValue } from "@/lib/live-value"
 import type { ScreenObject, ProjectFont, ProjectAsset, Topic } from "@/components/project-editor"
@@ -267,14 +268,23 @@ export function previewHeardTopics(
 // (the firmware's ProjectLoader::setTopicValue), so a reference the editor
 // never declared - a text pasted, imported or written before 2026-09-25 -
 // would stay empty there for good.
-export function exportedTopics(project: { topics?: Topic[]; screens?: { objects: ScreenObject[]; iconLive?: LiveValue }[] }): Topic[] {
-  const topics = [...(project.topics ?? [])]
+//
+// A device topic goes out as a local one too (device contract
+// §2.18): firmware that does not know `device` then neither subscribes
+// it nor has a value for it, and what reads it stays empty.
+export function exportedTopics(project: {
+  topics?: Topic[]
+  screens?: { objects: ScreenObject[]; iconLive?: LiveValue }[]
+  settings?: { deviceTopics?: DeviceTopic[] }
+}): Topic[] {
+  const own = (topic: Topic): Topic => (topic.device ? { ...topic, local: true } : topic)
+  const topics = (project.topics ?? []).map(own)
   const walk = (objects: ScreenObject[]) => {
     for (const obj of objects) {
       for (const reference of objectReferencedTopics(obj)) {
         const topic = splitTopicPath(reference).topic
         if (topic && !topics.some((t) => t.topic === topic)) {
-          topics.push({ id: `topic_ref_${topics.length}`, topic, type: "text", examples: [] })
+          topics.push(own({ id: `topic_ref_${topics.length}`, ...(deviceTopicNamed(topic, project.settings?.deviceTopics) ?? { topic, type: "text", examples: [] }) }))
         }
       }
       if (obj.children?.length) walk(obj.children)

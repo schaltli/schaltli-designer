@@ -2,6 +2,7 @@
 
 import { CombinedTopicsSection } from "@/components/combined-topics-section"
 import { LocalTopicsSection } from "@/components/local-topics-section"
+import { DeviceTopicsSection } from "@/components/device-topics-section"
 import { CardSettingsSection } from "@/components/card-settings-section"
 import { resolveScale } from "@/lib/size-scale"
 import { useEffect, useMemo } from "react"
@@ -114,7 +115,8 @@ export function ProjectSettingsDialog({
   const [snapGridInput, setSnapGridInput] = useState(project.settings.snapGrid)
   const topics = project.topics || []
   // Local topics have a list of their own (components/local-topics-section.tsx).
-  const mqttTopics = topics.filter((t) => !t.local)
+  // So have the device's own (components/device-topics-section.tsx).
+  const mqttTopics = topics.filter((t) => !t.local && !t.device)
   const fonts = project.fonts || [] // Added fonts state
   const [addTopicDialogOpen, setAddTopicDialogOpen] = useState(false)
   const [editingTopic, setEditingTopic] = useState<Topic | null>(null)
@@ -1116,6 +1118,7 @@ export function ProjectSettingsDialog({
                           )}
                           <CombinedTopicsSection project={project} onProjectUpdate={onProjectUpdate} />
                           <LocalTopicsSection project={project} onProjectUpdate={onProjectUpdate} />
+                          <DeviceTopicsSection project={project} onProjectUpdate={onProjectUpdate} />
                         </div>
                       </ScrollArea>
                     </div>

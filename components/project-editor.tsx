@@ -10,6 +10,8 @@ import { useState, useCallback, useMemo, useEffect, useRef, type Dispatch, type 
 import { flushSync } from "react-dom"
 import { buildMockEngine } from "@/lib/mock-engine"
 import { isLocalTopic, localInitialValues } from "@/lib/local-topics"
+import { deviceTopicNamed, isDeviceTopic, type DeviceTopic } from "@/lib/device-topics"
+import { DeviceTopicsContext } from "@/components/device-topics-context"
 import { formatWrite, type WriteFormat } from "@/lib/scaled-value"
 import { splitTopicPath } from "@/lib/json-path"
 import { historySubscriptions } from "@/lib/chart-preview"
@@ -434,6 +436,8 @@ export interface ProjectSettings {
   // DDF (device contract §1): "local-topics". What Deploy asks a device that
   // lacks it to be brought up to (lib/deploy-plan.ts).
   supportedFeatures?: string[]
+  // What the device supplies itself, from the DDF (lib/device-topics.ts).
+  deviceTopics?: DeviceTopic[]
   // How placeholders in texts write numbers (docs/2026-09-25-text-placeholders.md):
   // the two characters are all a device reads, so a new country never needs
   // firmware. Absent in a project saved before 2026-09-25, which then gets
@@ -542,6 +546,9 @@ export interface Topic {
   // message.
   local?: boolean
   initial?: string
+  // A value the device supplies itself (device contract §2.18): read-only, and as little on the
+  // broker as a local topic. lib/device-topics.ts.
+  device?: boolean
 }
 
 // One command payload and what it does. `when` is matched against the
@@ -967,6 +974,9 @@ function cardsFitted(prev: Project, next: Project): Project {
   const scale = layoutScaleOf(next)
   return withCardsGrown(withCardsFollowing(prev, next, scale, layoutProject), scale, layoutProject)
 }
+
+// One empty list, so the context does not change with every render.
+const NO_DEVICE_TOPICS: DeviceTopic[] = []
 
 export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
   // Limit zoom to integer multiples (1x, 2x, 3x, 4x, 5x) for pixel-perfect rendering
@@ -1697,6 +1707,12 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
   const handlePreviewPublish = useCallback(
     (topic: string, payload: string) => {
       trackDemo("tap", `${topic.replace(/^schaltli\/cmnd\//, "")}=${payload}`)
+      // The device's own value is only read: no picker offers it as a
+      // destination, a project written elsewhere may still have it as one.
+      if (isDeviceTopic(project.topics, topic)) {
+        toast({ title: "→ Nothing", description: `${topic} is the device's own value - it can only be read` })
+        return
+      }
       // A local topic is the display's own: the write is its value at once,
       // and nothing goes to a broker or the mock engine, Live or not.
       if (isLocalTopic(project.topics, topic)) {
@@ -1990,7 +2006,9 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
   // this topic", just triggered from a different place.
   const handleSetPreviewTopicValue = useCallback(
     (topic: string, value: string) => {
-      if (isLocalTopic(project.topics, topic)) setLocalValues((prev) => ({ ...prev, [topic]: value }))
+      // Emptied, the device has none, as one that cannot measure it.
+      if (value === "" && isDeviceTopic(project.topics, topic)) setLocalValues(({ [topic]: _gone, ...rest }) => rest)
+      else if (isLocalTopic(project.topics, topic)) setLocalValues((prev) => ({ ...prev, [topic]: value }))
       else setPreviewTopicValues((prev) => ({ ...prev, [topic]: value }))
     },
     [project.topics],
@@ -2105,10 +2123,10 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
     // project need not have among its topics (lib/navigator-entries.ts).
     const topics = withThemeSwitchAssets(project).topics as Topic[]
     if (!isPreviewMode) return topics
-    // A local topic shows the preview's own value, and none before it has
-    // one - its examples are not a value it would have on a display.
+    // A local topic, or the device's own, shows the preview's value, and none
+    // before it has one - its examples are not a value it would have on a display.
     return topics.map((topic) =>
-      topic.local
+      topic.local || topic.device
         ? { ...topic, examples: topic.topic in localValues ? [localValues[topic.topic], ...topic.examples] : [] }
         : topic.topic in previewTopicValues
           ? { ...topic, examples: [previewTopicValues[topic.topic], ...topic.examples.slice(1)] }
@@ -2212,7 +2230,14 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
       if (missing.length === 0) return prev
       return {
         ...prev,
-        topics: [...prev.topics, ...missing.map((topic, index) => ({ id: `topic_${Date.now() + index}`, topic, type: "text" as const, examples: [] }))],
+        topics: [
+          ...prev.topics,
+          // One the device supplies itself is declared as that.
+          ...missing.map((topic, index) => ({
+            id: `topic_${Date.now() + index}`,
+            ...(deviceTopicNamed(topic, prev.settings.deviceTopics) ?? { topic, type: "text" as const, examples: [] }),
+          })),
+        ],
       }
     })
   }, [])
@@ -3682,6 +3707,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
       supportedObjectTypes: fields.supportedObjectTypes,
       deviceActions: fields.deviceActions,
       supportedFeatures: fields.supportedFeatures,
+      deviceTopics: fields.deviceTopics,
       ddfHash: fields.ddfHash,
       // Was previously never set from the device at all - every touch-
       // capable device (including the existing m5dial) required manually
@@ -3965,6 +3991,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
                 supportedObjectTypes: fields.supportedObjectTypes,
                 deviceActions: fields.deviceActions,
                 supportedFeatures: fields.supportedFeatures,
+                deviceTopics: fields.deviceTopics,
                 ddfHash: fields.ddfHash,
                 rotation: rotated.rotation,
                 needsPageIconsInSize: fields.needsPageIconsInSize,
@@ -4017,6 +4044,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
                   supportedObjectTypes: fields.supportedObjectTypes,
                   deviceActions: fields.deviceActions,
                   supportedFeatures: fields.supportedFeatures,
+                  deviceTopics: fields.deviceTopics,
                   ddfHash: fields.ddfHash,
                   rotation: rotated.rotation,
                   needsPageIconsInSize: fields.needsPageIconsInSize,
@@ -4658,6 +4686,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
 
   return (
     <TopicAdderContext.Provider value={addTopic}>
+    <DeviceTopicsContext.Provider value={project.settings.deviceTopics ?? NO_DEVICE_TOPICS}>
     <div className="h-screen w-full bg-background flex flex-col">
       <div className="fixed top-0 left-0 right-0 z-50 h-12 border-b border-border bg-card shadow-sm flex items-center px-4">
         <div className="flex items-center gap-1">
@@ -4936,7 +4965,9 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
               {`"${deviceUpgrade.deviceName}" can do more than this project knows. `}
               {deviceUpgrade.newTypes.length > 0
                 ? `New: ${deviceUpgrade.newTypes.map(objectTypeLabel).join(", ")}.`
-                : "New functions for the objects you have."}
+                : deviceUpgrade.newFeatures.length > 0
+                  ? "New functions for the objects you have."
+                  : `New: ${(deviceUpgrade.newTopics ?? []).join(", ")}.`}
             </p>
             <Button size="sm" onClick={() => void applyDeviceUpgrade(deviceUpgrade)} disabled={deviceUpgrading}>
               Update device
@@ -5357,6 +5388,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
         }
       />
     </div>
+    </DeviceTopicsContext.Provider>
     </TopicAdderContext.Provider>
   )
 }

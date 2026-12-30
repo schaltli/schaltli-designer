@@ -39,7 +39,7 @@ export interface TemplateSummary {
 // The device's own, filled in from its description when a project is made.
 export const DEVICE_SETTINGS = [
   "colorDepth", "deviceId", "deviceName", "devicePlatform", "supportedObjectTypes", "deviceActions",
-  "supportedFeatures", "ddfHash", "supportsSoftwareButtons", "needsPageIconsInSize", "pixelsPerMm",
+  "supportedFeatures", "deviceTopics", "ddfHash", "supportsSoftwareButtons", "needsPageIconsInSize", "pixelsPerMm",
   "typographies", "screenShape", "screenMotion", "popupCloseRadius", "boundInstanceId",
 ]
 

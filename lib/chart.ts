@@ -234,11 +234,11 @@ interface WantObject {
  * local topic, which never reaches the broker (lib/local-topics.ts).
  */
 export function historyWants(project: {
-  topics?: readonly { topic: string; local?: boolean }[]
+  topics?: readonly { topic: string; local?: boolean; device?: boolean }[]
   screens?: readonly { objects?: WantObject[] }[]
   popups?: readonly { objects?: WantObject[] }[]
 }): { series: HistoryWant[] } {
-  const local = new Set((project.topics ?? []).filter((t) => t.local === true).map((t) => t.topic))
+  const local = new Set((project.topics ?? []).filter((t) => t.local === true || t.device === true).map((t) => t.topic))
   const series: HistoryWant[] = []
   const walk = (objects: WantObject[] | undefined) => {
     for (const obj of objects ?? []) {

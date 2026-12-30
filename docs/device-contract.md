@@ -85,6 +85,7 @@ device.json
 ├── supportedObjectTypes[]   // must exactly match what renderObject() dispatches — see §3
 ├── deviceActions?[]         // ids of actions only this device knows how to perform — see §5's registry
 ├── supportedFeatures?[]     // what the firmware can do beyond its object types: "local-topics" (§2.9), "static-objects" (§2, Static content), "screen-graph" (§2.10), "scaled-values" (§2.11), "duration-display" (§2.12), "guard" (§2.14), "device-name" and "device-commands" and "dimming" (§4, Device name and device commands)
+├── deviceTopics?[] { topic, type: "numeric"|"text"|"boolean", unit?, examples?[] }  // values the device supplies itself, `device/battery` — §2.18; absent means none
 └── testInterface?           // HIL-only, see §6 — absent means no automated pixel-parity testing is possible
 ```
 
@@ -1784,6 +1785,53 @@ for any other device.
   `schaltli/clock` and draws a clock's face, texts and hands. Deploy refuses a
   device without the feature, naming the clocks.
 
+### 2.18 Device topics - DDF key `deviceTopics` (designer side 2026-12-29)
+
+A value the device itself supplies, read like any topic: the charge of its
+battery - designer `docs/2026-12-29-device-battery.md`. The DDF lists what a
+device supplies (§1), and the designer offers exactly that:
+
+```json
+"deviceTopics": [
+  { "topic": "device/battery", "type": "numeric", "unit": "%", "examples": ["80"] },
+  { "topic": "device/charging", "type": "boolean", "examples": ["true"] }
+]
+```
+
+| Topic | Value |
+|---|---|
+| `device/battery` | a whole number, 0 to 100 |
+| `device/charging` | `true` while current flows into the battery, else `false`; full on the cable is `false` |
+
+A project that reads one has it in `topics[]`:
+
+```json
+{ "id": "t-bat", "topic": "device/battery", "type": "numeric",
+  "examples": ["80"], "device": true, "local": true }
+```
+
+- **Which topic it is:** one in `topics[]` with `device: true`. As for a
+  local topic only the declaration says it, never the name: a broker's own
+  `device/battery`, declared without it, is a topic like any other.
+- **Never on the broker, and read-only:** a device does not subscribe it, and
+  a write to it does nothing - not published, the value not changed.
+- **A new value** goes the way of a write to a local topic (§2.9): combined
+  topics are worked out again, and what reads it is drawn again. A value that
+  did not change redraws nothing.
+- **No value** (§4, «No value until one arrives») until the device has
+  measured one, and again once it finds no battery: a value can go away. A
+  device without a battery has none for either topic.
+- **After a deploy** the value the device has is there at once. It is the
+  device's, not the project's, and there is no `initial`.
+- **Not a feature Deploy refuses for.** The export writes `local: true` beside
+  `device: true`: firmware that has local topics and not this ignores
+  `device`, neither subscribes the topic nor has a value for it, and the place
+  stays empty. Deploy names the topics the device's DDF does not list and
+  deploys. A device that lists a topic supplies it, or has no value for it.
+- **A DDF lists what the device can measure**, not whether a battery is
+  connected: a board with a battery connector lists both. An app lists them
+  where the system reports a battery.
+
 ## 3. Rendering parity rules — non-obvious, each cost real debugging time
 
 These came out of a real HIL campaign on the e-paper target (15177/18008
@@ -1839,7 +1887,8 @@ descent, filters, slices, unions): `"temp"`, `"$.temp"`, `"nested.temp"`,
 composite string `"<topic>#<path>"` stored in its own `properties.topic`.
 
 A topic with `local: true` is never on the broker: never subscribed, its
-writes never published (§2.9).
+writes never published (§2.9). So is one with `device: true`, which the
+device supplies itself (§2.18).
 
 A device must implement the same JSONPath subset identically on-device —
 see `ProjectLoader::extractJsonField`/`tokenizeJsonPath()` in the e-paper
@@ -2628,6 +2677,12 @@ real device address. The e-paper reference exposes all of this at
 that lets the orchestrator poll "has the device's cache actually applied
 these MQTT values yet" instead of guessing with a fixed sleep (built to
 fix the combo-0-after-fresh-upload flakiness described in §3 point 8).
+
+**A made-up battery** (§2.18). A device that lists `device/battery` takes
+`POST /api/battery` in place of what it measures: a board `volts` and
+`charging`, which then go through its curve and its smoothing as measured
+ones do, the app `percent` and `charging`. An empty `volts` or `percent` is no
+battery. `measured=1` goes back to the real one, as a restart does.
 
 **M5 Dial has none of this today** — no project-upload HTTP endpoint, no
 forced screen-switch endpoint, no snapshot endpoint, no topic-value

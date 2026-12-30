@@ -1,6 +1,8 @@
 "use client"
 import type { CombinedTopic } from "@/lib/combined-topics"
-import { useEffect, useRef } from "react"
+import { useContext, useEffect, useRef } from "react"
+import { DeviceTopicsContext } from "../device-topics-context"
+import { missingDeviceTopics, NOT_SUPPLIED } from "@/lib/device-topics"
 import type { TextScale } from "@/lib/size-scale"
 import type { Typography } from "@/lib/device-description"
 import type { ScreenObject, ProjectAsset, ProjectFont, Topic, HardwareButton, IconSelectorContext, ProjectScreen } from "../project-editor"
@@ -154,6 +156,20 @@ interface PropertyPanelProps {
   onMakeCellArea?: (id: string, own: { dock?: string; look?: string }) => void
   supportedObjectTypes?: readonly string[]
   onUngroup?: () => void
+}
+
+// Says which of the device's own values an object reads that the project's
+// device does not supply (lib/device-topics.ts) - after a change of device.
+function NotSupplied({ object, topics }: { object: ScreenObject; topics: Topic[] }) {
+  const offered = useContext(DeviceTopicsContext)
+  const { children: _children, ...own } = object
+  const missing = missingDeviceTopics({ topics, screens: [own] }, offered)
+  if (missing.length === 0) return null
+  return (
+    <p className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400" data-testid="not-supplied">
+      <span className="font-mono">{missing.join(", ")}</span>: {NOT_SUPPLIED}
+    </p>
+  )
 }
 
 // Whether it stands in a table put together by snapping (docs/2026-10-09-snap-tables.md).
@@ -421,6 +437,7 @@ export function PropertyPanel({
           ) : selectedObject ? (
             <SizeSourceContext.Provider value={sizeSourceFor(currentScreen, selectedObject, { pixelsPerMm: textScale?.pixelsPerMm ?? FALLBACK_SCALE.pixelsPerMm, fonts })}>
             <FrameLockContext.Provider value={layoutFrameLock(currentScreen, selectedObject.id)}>
+              <NotSupplied object={selectedObject} topics={topics} />
               {isSnapTable(selectedObject) && <SnapTableProperties selectedObject={selectedObject} onUpdateObject={onUpdateObject} />}
               {selectedObject.type === "free" && <FreeProperties title={isCellArea(selectedObject) ? "Cell" : "Area"} selectedObject={selectedObject} onUpdateObject={onUpdateObject} colorDepth={colorDepth} scale={{ pixelsPerMm: textScale?.pixelsPerMm ?? FALLBACK_SCALE.pixelsPerMm, fonts }} />}
               {inSnapTable(currentScreen, selectedObject.id) && selectedObject.properties?.cellArea !== true && <SnapCellProperties selectedObject={selectedObject} onUpdateObject={onUpdateObject} onMakeCell={onMakeCellArea} />}

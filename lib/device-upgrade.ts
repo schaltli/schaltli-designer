@@ -24,28 +24,35 @@ export interface DeviceUpgrade {
   ddfHash: string
   newTypes: string[]
   newFeatures: string[]
+  /** The values it supplies itself (lib/device-topics.ts); absent for none. */
+  newTopics?: string[]
 }
 
 interface Offers {
   supportedObjectTypes?: readonly string[] | null
   supportedFeatures?: readonly string[] | null
+  deviceTopics?: readonly { topic: string }[] | null
 }
 
 /**
  * What `offer` has that `have` has not, or null unless it has all `have` has
  * and something more.
  */
-export function deviceGain(have: Offers, offer: Offers): { newTypes: string[]; newFeatures: string[] } | null {
+export function deviceGain(have: Offers, offer: Offers): { newTypes: string[]; newFeatures: string[]; newTopics?: string[] } | null {
   const haveTypes = have.supportedObjectTypes ?? []
   const haveFeatures = have.supportedFeatures ?? []
   const offerTypes = offer.supportedObjectTypes ?? []
   const offerFeatures = offer.supportedFeatures ?? []
+  const haveTopics = (have.deviceTopics ?? []).map((t) => t.topic)
+  const offerTopics = (offer.deviceTopics ?? []).map((t) => t.topic)
+  if (haveTopics.some((t) => !offerTopics.includes(t))) return null
   if (haveTypes.some((t) => !offerTypes.includes(t))) return null
   if (haveFeatures.some((f) => !offerFeatures.includes(f))) return null
   const newTypes = offerTypes.filter((t) => !haveTypes.includes(t))
   const newFeatures = offerFeatures.filter((f) => !haveFeatures.includes(f))
-  if (newTypes.length === 0 && newFeatures.length === 0) return null
-  return { newTypes, newFeatures }
+  const newTopics = offerTopics.filter((t) => !haveTopics.includes(t))
+  if (newTypes.length === 0 && newFeatures.length === 0 && newTopics.length === 0) return null
+  return { newTypes, newFeatures, ...(newTopics.length > 0 ? { newTopics } : {}) }
 }
 
 /**
@@ -56,7 +63,7 @@ export function deviceGain(have: Offers, offer: Offers): { newTypes: string[]; n
  * nothing to gain.
  */
 export function findDeviceUpgrade(
-  settings: { deviceId?: string; ddfHash?: string; supportedObjectTypes?: readonly string[]; supportedFeatures?: readonly string[] },
+  settings: { deviceId?: string; ddfHash?: string; supportedObjectTypes?: readonly string[]; supportedFeatures?: readonly string[]; deviceTopics?: readonly { topic: string }[] },
   entries: readonly DeviceDescriptionListEntry[],
 ): DeviceUpgrade | null {
   const { deviceId } = settings

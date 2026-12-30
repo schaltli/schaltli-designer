@@ -13,6 +13,7 @@ import type { ProjectFont, HardwareButton } from "@/components/project-editor"
 import type { Rect } from "@/lib/adornment-rotation"
 import { computeDdfHash } from "@/lib/ddf-name"
 import { assertReadableGeneration } from "@/lib/system-generation"
+import { readDeviceTopics, type DeviceTopic } from "@/lib/device-topics"
 import { declaresTouch, migrateDeclaredTypes } from "@/lib/object-types"
 
 export interface DeviceDescriptionFontEntry {
@@ -152,6 +153,9 @@ export interface DeviceDescriptionFile {
   // What the firmware can do beyond its object types (device contract §1):
   // "local-topics" (§2.9). Omitted = none.
   supportedFeatures?: string[]
+  // Values the device supplies itself, as topics (device contract §2.18).
+  // Omitted = none.
+  deviceTopics?: DeviceTopic[]
   // Optional: how an external hardware-in-the-loop test orchestrator talks to
   // a running instance of this device. Not used by the designer app itself at
   // runtime - only read by test tooling. "{ip}" in the URLs is a placeholder
@@ -403,6 +407,8 @@ export interface ProjectDeviceFields {
   deviceActions: string[]
   // See DeviceDescriptionFile.supportedFeatures; [] when the DDF declares none.
   supportedFeatures: string[]
+  // See DeviceDescriptionFile.deviceTopics; [] when the DDF lists none.
+  deviceTopics: DeviceTopic[]
   deviceId: string
   deviceName: string
   // Identity of the DDF this project was last built against, so "is my copy
@@ -515,6 +521,7 @@ export function deviceDescriptionToProjectFields(
     // screen graph still names (lib/screen-menu.ts).
     deviceActions: (manifest.deviceActions ?? []).filter((id) => id !== SCREEN_MENU_ACTION),
     supportedFeatures: manifest.supportedFeatures ?? [],
+    deviceTopics: readDeviceTopics(manifest.deviceTopics),
     ddfHash: parsed.ddfHash,
     ddfZipBase64,
     deviceId: manifest.device.id,
@@ -556,6 +563,7 @@ export interface DeviceDescriptionListEntry {
   // see lib/device-upgrade.ts. Null when the zip could not be read.
   supportedObjectTypes?: string[] | null
   supportedFeatures?: string[] | null
+  deviceTopics?: DeviceTopic[] | null
 }
 
 /**

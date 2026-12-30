@@ -142,7 +142,7 @@ export function ListenViewer({ isOpen, onClose, projectTopics, onUseAsExamples }
   }, [heard, isOpen])
 
   const inProject = useMemo(() => new Map(projectTopics.map((t) => [t.topic, t])), [projectTopics])
-  const local = useMemo(() => new Set(projectTopics.filter((t) => t.local).map((t) => t.topic)), [projectTopics])
+  const local = useMemo(() => new Set(projectTopics.filter((t) => t.local || t.device).map((t) => t.topic)), [projectTopics])
   const prefix = discoveryPrefixOf(connection.config.discoveryPrefix)
   const devices = useMemo(() => announcedDevices(heard.topics, prefix), [heard.topics, prefix])
   const newest = useMemo(() => newestBelow(heard.topics), [heard.topics])
@@ -453,7 +453,7 @@ export function ListenViewer({ isOpen, onClose, projectTopics, onUseAsExamples }
                       ))}
                     </div>
 
-                    {project && !project.local && (
+                    {project && !project.local && !project.device && (
                       <>
                         <div className="mt-5 mb-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Examples in the project</div>
                         <p className="font-mono text-xs text-muted-foreground break-all" data-testid="listen-examples">

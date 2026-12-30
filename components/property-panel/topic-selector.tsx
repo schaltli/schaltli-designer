@@ -12,6 +12,8 @@ import { useContext, useId, useMemo, useRef, useState } from "react"
 import { topicTree, searchTopicTree, sortedChildren, ancestorPaths, type TopicTreeNode } from "@/lib/topic-tree"
 import { useHeardTopics } from "@/lib/broker-store"
 import type { HeardTopic } from "@/lib/heard-topic"
+import { DeviceTopicsContext } from "../device-topics-context"
+import { isDeviceTopic, suppliedBy, withOfferedTopics } from "@/lib/device-topics"
 import { TopicAdderContext, type NewTopic } from "../topic-adder-context"
 import { tabGhost, tabStep } from "@/lib/placeholder-completion"
 
@@ -129,16 +131,26 @@ export function TopicSelector({
   const [projectOnly, setProjectOnly] = useState(false)
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
+  // What the device supplies itself (lib/device-topics.ts), in a group of its
+  // own: the project's and what it offers beside. Never as a destination.
+  const deviceTopics = useContext(DeviceTopicsContext)
+  const fromDevice = useMemo(
+    () => (allowSubtopics ? (addTopic ? withOfferedTopics(topics, deviceTopics) : topics).filter((t) => t.device) : []),
+    [allowSubtopics, addTopic, topics, deviceTopics],
+  )
+
   // One item per name: the project's topic, what was heard, or both. Heard
   // topics only where a topic can be added (inside the editor).
   const items = useMemo(() => {
     const byName = new Map<string, PickerItem>()
-    for (const t of topics) byName.set(t.topic, { topic: t.topic, project: t })
+    for (const t of topics) if (!t.device) byName.set(t.topic, { topic: t.topic, project: t })
     if (addTopic) {
       for (const h of heard.topics.values()) {
         const at = byName.get(h.topic)
         if (at) at.heard = h
-        else byName.set(h.topic, { topic: h.topic, heard: h })
+        // What the broker says under the name of the device's own value: there
+        // can be one of each name in the project.
+        else if (!isDeviceTopic(topics, h.topic)) byName.set(h.topic, { topic: h.topic, heard: h })
       }
     }
     return [...byName.values()]
@@ -151,7 +163,7 @@ export function TopicSelector({
   const searched = useMemo(() => (q ? searchTopicTree(fullTree, (path) => path.toLowerCase().includes(q)) : null), [fullTree, q])
   const tree = searched?.tree ?? fullTree
   const isOpen = (path: string) => expanded.has(path) || !!searched?.open.has(path)
-  const offerAdd = !!addTopic && isPlainTopicName(typed) && !items.some((i) => i.topic === typed)
+  const offerAdd = !!addTopic && isPlainTopicName(typed) && !items.some((i) => i.topic === typed) && !isDeviceTopic(topics, typed) && !fromDevice.some((t) => t.topic === typed)
 
   // Tab completes the search as a shell completes a path, as in a text's
   // value search (lib/placeholder-completion.ts, tabStep; the user,
@@ -282,6 +294,7 @@ export function TopicSelector({
     return out
   }
 
+  const deviceShown = fromDevice.filter((t) => !q || t.topic.toLowerCase().includes(q))
   const combinedShown = combined.filter((name) => !q || name.toLowerCase().includes(q))
   const triggerText =
     selectedCombined !== undefined
@@ -405,6 +418,35 @@ export function TopicSelector({
                   No topic
                 </div>
                 {renderNodes(tree)}
+                {deviceShown.length > 0 && (
+                  <div role="group" aria-label="This device" className="mt-1 border-t pt-1">
+                    <p className="px-2 py-1 text-xs text-muted-foreground">This device</p>
+                    {deviceShown.map((t) => {
+                      const has = isDeviceTopic(topics, t.topic)
+                      const selected = selectedRealTopic === t.topic
+                      return (
+                        <div
+                          key={`device-${t.topic}`}
+                          role="option"
+                          aria-selected={selected}
+                          onClick={() => {
+                            if (!has && addTopic) addTopic(t)
+                            onTopicChange(t.topic)
+                            setOpen(false)
+                          }}
+                          className={cn("flex items-center gap-2 px-2 py-1.5 text-sm rounded-sm cursor-pointer hover:bg-accent", selected && "bg-accent/60")}
+                        >
+                          <span className="truncate min-w-0 flex-1">{t.topic}</span>
+                          {suppliedBy(deviceTopics, t.topic) ? null : <span className="text-xs text-amber-700 dark:text-amber-400">not supplied</span>}
+                          <TypeBadge type={t.type} />
+                          <span className="w-4 flex-shrink-0 text-primary text-xs" title={has ? "in project" : undefined}>
+                            {selected ? <Check className="h-3.5 w-3.5" /> : has ? "✓" : ""}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                )}
                 {combinedShown.length > 0 && (
                   <div role="group" aria-label="Combined topics" className="mt-1 border-t pt-1">
                     <p className="px-2 py-1 text-xs text-muted-foreground">Combined topics</p>
@@ -425,7 +467,7 @@ export function TopicSelector({
                     ))}
                   </div>
                 )}
-                {q && tree.children.size === 0 && combinedShown.length === 0 && (
+                {q && tree.children.size === 0 && deviceShown.length === 0 && combinedShown.length === 0 && (
                   <p className="px-2 py-2 text-sm text-muted-foreground">
                     {projectOnly || !addTopic ? `No topic of the project matches «${typed}».` : `No topic heard or in the project matches «${typed}».`}
                   </p>

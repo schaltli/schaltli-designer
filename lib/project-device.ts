@@ -42,6 +42,7 @@ export function projectOnDevice(
       devicePlatform: fields.devicePlatform,
       deviceActions: fields.deviceActions,
       supportedFeatures: fields.supportedFeatures,
+      deviceTopics: fields.deviceTopics,
       supportedObjectTypes: fields.supportedObjectTypes,
       ddfHash: fields.ddfHash,
       rotation: rotated.rotation,

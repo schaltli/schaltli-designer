@@ -56,6 +56,7 @@ import {
 import { projectUsesLivePlaceholders } from "@/lib/render-screen"
 import { liveValuesNotOnDevices } from "@/lib/object-text"
 import { localTopicsFeature } from "@/lib/local-topics"
+import { deviceTopicsNote, missingDeviceTopics, type DeviceTopic } from "@/lib/device-topics"
 import { screenGraphFeature } from "@/lib/screen-graph"
 import { scaledValuesFeature } from "@/lib/scaled-values"
 import { durationDisplayFeature } from "@/lib/duration-display"
@@ -165,6 +166,8 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   // The features the selected device's live description declares
   // (supportedFeatures, device contract §1); null until it is read.
   const [deviceFeatures, setDeviceFeatures] = useState<string[] | null>(null)
+  // And the values it supplies itself (deviceTopics); null until it is read.
+  const [suppliedTopics, setSuppliedTopics] = useState<DeviceTopic[] | null>(null)
   // Where devices reach this machine, for naming the broker an offline device
   // should be set to (app/api/firmware/release).
   const [deviceHost, setDeviceHost] = useState<string | null>(null)
@@ -200,6 +203,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
       setDeployError(null)
       setUnsupportedTypes([])
       setDeviceFeatures(null)
+      setSuppliedTopics(null)
       setFirmwareError(null)
       setShowFirmware(false)
       setConfirmClose(false)
@@ -334,6 +338,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
   useEffect(() => {
     setUnsupportedTypes([])
     setDeviceFeatures(null)
+    setSuppliedTopics(null)
     if (!selectedInstanceId) return
     const device = devices.get(selectedInstanceId)
     // Another device than the project's: nothing to check against until the
@@ -356,6 +361,7 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
         )
         setUnsupportedTypes(Array.from(placedTypes).filter((type) => !fields.supportedObjectTypes.includes(type)))
         setDeviceFeatures(fields.supportedFeatures)
+        setSuppliedTopics(fields.deviceTopics)
       } catch {
         // Best-effort - see this effect's own comment.
       }
@@ -776,6 +782,19 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
       })
     : null
 
+  // The device's own values it does not supply: said, never refused
+  // (device contract §2.18).
+  const suppliesNote =
+    deployTarget && suppliedTopics && plan && plan.kind !== "offline" && plan.kind !== "blocked"
+      ? deviceTopicsNote({
+          device: deployTarget.name || deployTarget.instanceId,
+          platform: deployTarget.platform,
+          missing: missingDeviceTopics(project as any, suppliedTopics),
+          released: project.settings.deviceTopics,
+          updates: plan.kind === "update-and-deploy",
+        })
+      : null
+
   return (
     <>
       <div onClick={() => setOpen(true)} style={{ display: "inline-block", cursor: "pointer" }}>
@@ -983,6 +1002,11 @@ export function DeployDialog({ project: openProject, children, onProjectUpdate, 
                 </p>
               )}
 
+              {suppliesNote && (
+                <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="device-topics-note">
+                  {suppliesNote}
+                </p>
+              )}
               {settingsUnknownNote && (
                 <p className="text-sm text-amber-700 dark:text-amber-400" data-testid="device-settings-unknown">
                   {settingsUnknownNote}

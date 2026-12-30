@@ -43,7 +43,7 @@ const DAILY_LABELS: Record<string, string> = { energy: "Energy", decline: "Decli
 /** Every topic and JSON field a series can read: `topic` or `topic#path`. */
 function readables(topics: readonly Topic[]): { value: string; label: string }[] {
   return topics
-    .filter((t) => t.topic && !t.local)
+    .filter((t) => t.topic && !t.local && !t.device)
     .flatMap((t) => [{ value: t.topic, label: t.topic }, ...(t.subtopics ?? []).map((s) => ({ value: `${t.topic}#${s.path}`, label: `${t.topic} › ${s.label ?? s.path}` }))])
 }
 

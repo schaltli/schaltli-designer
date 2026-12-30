@@ -24,6 +24,8 @@ export interface ReferenceEntry {
   heard?: boolean
   /** A topic the display keeps itself (lib/local-topics.ts): never heard, and none missed. */
   local?: boolean
+  /** A topic the device supplies itself (lib/device-topics.ts): in a group of its own. */
+  device?: boolean
 }
 
 const FIELD_DETAILS: Record<string, string> = {
@@ -65,6 +67,7 @@ function rank(path: string, term: string): number {
  * What the value search offers for a query, in section order: the topics -
  * the project's and those heard on the broker in one list (the user,
  * 2026-11-15; until then the heard ones were a section of their own) - then
+ * the values the device supplies itself, then
  * combined topics, then device, project and screen fields. The query
  * matches the path only, ignoring case: a topic whose value holds «hello»
  * is not found by typing it, which surprised (2026-11-15; until then the
@@ -83,9 +86,10 @@ export function referenceEntries(
   const latest = new Map(heard.map((h) => [h.topic, h.latest]))
   const project: ReferenceEntry[] = []
   for (const topic of topics) {
-    const wasHeard = latest.has(topic.topic)
+    // What the broker says under the name of a device's own value is not it.
+    const wasHeard = !topic.device && latest.has(topic.topic)
     const value = wasHeard ? latest.get(topic.topic) : topic.examples?.[0]
-    const marks = { inProject: true, heard: wasHeard, ...(topic.local ? { local: true } : {}) }
+    const marks = { inProject: true, heard: wasHeard, ...(topic.local ? { local: true } : {}), ...(topic.device ? { device: true, local: true } : {}) }
     project.push({ section: "topic", reference: `topic:${topic.topic}`, detail: topic.type, example: value, ...marks })
     for (const field of topic.subtopics ?? []) {
       project.push({
@@ -121,11 +125,12 @@ export function referenceEntries(
     }
   }
   const keep = (entry: ReferenceEntry) => (!section || entry.section === section) && (term === "" || entry.reference.toLowerCase().includes(term))
-  const topicEntries = [...project, ...fromBroker].filter(keep)
+  const topicEntries = [...project, ...fromBroker].filter((e) => !e.device && keep(e))
+  const deviceEntries = project.filter((e) => e.device && keep(e))
   if (term !== "") {
     topicEntries.sort((a, b) => rank(pathOf(a.reference), term) - rank(pathOf(b.reference), term) || pathOf(a.reference).localeCompare(pathOf(b.reference)))
   }
-  return [...topicEntries, ...others.filter(keep)]
+  return [...topicEntries, ...deviceEntries, ...others.filter(keep)]
 }
 
 /**
