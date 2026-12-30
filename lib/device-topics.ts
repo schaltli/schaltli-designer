@@ -4,8 +4,9 @@ import { usedTopics } from "@/lib/topic-usage"
 
 // Device topics (device contract §2.18, #97): values the device itself
 // supplies, such as how full its own cell is. Its DDF lists them in
-// `deviceTopics`; the project keeps one it reads in `topics[]` with
-// `device: true`. Read-only, and never on the broker - which makes them local
+// `deviceTopics`; the project has one in `topics[]` with `device: true` once
+// it is switched on in Settings › Topics, and until then nothing offers it.
+// Read-only, and never on the broker - which makes them local
 // for everyone who asks lib/local-topics.ts whether to subscribe or publish.
 // The declaration decides, not the name: a broker's own topic called the same
 // stays a broker topic.
@@ -48,22 +49,6 @@ export function projectTopicOf(offered: DeviceTopic): Omit<Topic, "id"> {
   return { topic: offered.topic, type: offered.type === "numeric" ? "numeric" : "text", examples: [...(offered.examples ?? [])], device: true }
 }
 
-/**
- * What the device offers and the project does not have yet. One whose name
- * the project uses for a topic of its own is not offered: values are kept by
- * name, and there can be one of each.
- */
-export function offeredDeviceTopics(topics: readonly Topic[], offered: readonly DeviceTopic[] | undefined): DeviceTopic[] {
-  const names = new Set(topics.map((t) => t.topic))
-  return (offered ?? []).filter((d) => !names.has(d.topic))
-}
-
-/** A name written somewhere, declared as the device's where the device offers it; undefined, not one of its. */
-export function deviceTopicNamed(name: string, offered: readonly DeviceTopic[] | undefined): Omit<Topic, "id"> | undefined {
-  const found = (offered ?? []).find((d) => d.topic === name)
-  return found && projectTopicOf(found)
-}
-
 export function isDeviceTopic(topics: readonly Topic[] | undefined, name: string | undefined): boolean {
   if (!name) return false
   const bare = splitTopicPath(name).topic
@@ -102,18 +87,4 @@ export function deviceTopicsNote(input: {
   const them = missing.length === 1 ? "it" : "them"
   const more = missing.every(byRelease) ? (input.platform === "android" ? ` A newer app supplies ${them}.` : ` A newer firmware supplies ${them}.`) : ""
   return `"${input.device}" does not supply ${missing.join(" and ")}. What reads ${them} stays empty.${more}`
-}
-
-/** The project's topics and, after them, what the device offers beside: what a picker of a value shows. */
-export function withOfferedTopics(topics: readonly Topic[], offered: readonly DeviceTopic[] | undefined): Topic[] {
-  return [...topics, ...offeredDeviceTopics(topics, offered).map((d) => ({ ...projectTopicOf(d), id: `topic_${d.topic}` }))]
-}
-
-/** The project's topics with every device topic it reads declared. The same list where none is missing. */
-export function withReadDeviceTopics(project: Omit<Parameters<typeof usedTopics>[0], "topics"> & { topics: Topic[]; settings?: { deviceTopics?: DeviceTopic[] } }): Topic[] {
-  const offered = offeredDeviceTopics(project.topics, project.settings?.deviceTopics)
-  if (offered.length === 0) return project.topics
-  const used = usedTopics(project)
-  const read = offered.filter((d) => used.has(d.topic))
-  return read.length === 0 ? project.topics : withOfferedTopics(project.topics, read)
 }

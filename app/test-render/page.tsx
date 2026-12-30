@@ -19,6 +19,9 @@ import { layoutOf as chartLayoutOf, renderChart } from "@/components/canvas/rend
 import { seriesData } from "@/lib/chart-layout"
 import { BACK_ARROW_ASSETS, everyEntryObject, THEME_SWITCH_ASSETS } from "@/lib/navigator-entries"
 import { textWidthIn } from "@/lib/size-scale"
+import { ROLE_PALETTE } from "@/lib/control-palette"
+import { batteryPrebuilt } from "@/lib/device-battery"
+import { withFreshIds } from "@/lib/object-groups"
 import type { CombinedTopic } from "@/lib/combined-topics"
 import { pixelsPerMmOf, resolveDeviceForProject, typographiesOf } from "@/lib/device-description"
 import { resolveScale } from "@/lib/size-scale"
@@ -1152,6 +1155,21 @@ export default function TestRenderPage() {
     // itself.
     ;(window as any).__layoutProjectForTest = (project: any) => layoutProject(project)
 
+    // The project with the prebuilt of lib/device-battery.ts on its first
+    // screen, as the editor places it, but with icons of a given size. For
+    // the HIL script of the same name.
+    ;(window as any).__withBatteryPrebuiltForTest = (req: { project: any; x: number; y: number; iconSize: number }) => {
+      const { table, assets } = batteryPrebuilt({
+        topics: req.project.topics,
+        assets: req.project.assets,
+        palette: ROLE_PALETTE,
+        sized: (icon) => ({ ...icon, width: req.iconSize, height: req.iconSize }),
+      })
+      const fresh = withFreshIds({ ...table, x: req.x, y: req.y, id: "", zIndex: 5 } as ScreenObject, 9000)
+      const [first, ...rest] = req.project.screens
+      return { ...req.project, assets: [...req.project.assets, ...assets], screens: [{ ...first, objects: [...first.objects, fresh.object] }, ...rest] }
+    }
+
     // A project as the designer has it once opened (components/project-
     // editor.tsx setProject): migrated, its groups' boxes set, laid out, and
     // every area too small for what it holds grown to it
@@ -1198,6 +1216,7 @@ export default function TestRenderPage() {
       delete (window as any).__migrateObjectTypesForTest
       delete (window as any).__layoutProjectForTest
       delete (window as any).__openProjectForTest
+      delete (window as any).__withBatteryPrebuiltForTest
       delete (window as any).__testRenderReady
     }
   }, [])

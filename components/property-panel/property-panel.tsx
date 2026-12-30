@@ -2,7 +2,8 @@
 import type { CombinedTopic } from "@/lib/combined-topics"
 import { useContext, useEffect, useRef } from "react"
 import { DeviceTopicsContext } from "../device-topics-context"
-import { missingDeviceTopics, NOT_SUPPLIED } from "@/lib/device-topics"
+import { missingDeviceTopics, NOT_SUPPLIED, suppliedBy } from "@/lib/device-topics"
+import { batteryTopicsRead, SWITCHED_OFF } from "@/lib/device-battery"
 import type { TextScale } from "@/lib/size-scale"
 import type { Typography } from "@/lib/device-description"
 import type { ScreenObject, ProjectAsset, ProjectFont, Topic, HardwareButton, IconSelectorContext, ProjectScreen } from "../project-editor"
@@ -159,15 +160,17 @@ interface PropertyPanelProps {
 }
 
 // Says which of the device's own values an object reads that the project's
-// device does not supply (lib/device-topics.ts) - after a change of device.
+// device does not supply (lib/device-topics.ts) - after a change of device -
+// or that the project has not switched on.
 function NotSupplied({ object, topics }: { object: ScreenObject; topics: Topic[] }) {
   const offered = useContext(DeviceTopicsContext)
   const { children: _children, ...own } = object
   const missing = missingDeviceTopics({ topics, screens: [own] }, offered)
-  if (missing.length === 0) return null
+  const off = batteryTopicsRead({ screens: [own] }).filter((name) => suppliedBy(offered, name) && !topics.some((t) => t.topic === name))
+  if (missing.length + off.length === 0) return null
   return (
     <p className="px-3 py-2 text-xs text-amber-700 dark:text-amber-400" data-testid="not-supplied">
-      <span className="font-mono">{missing.join(", ")}</span>: {NOT_SUPPLIED}
+      <span className="font-mono">{[...missing, ...off].join(", ")}</span>: {missing.length > 0 ? NOT_SUPPLIED : SWITCHED_OFF}
     </p>
   )
 }

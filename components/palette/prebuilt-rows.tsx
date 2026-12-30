@@ -6,7 +6,9 @@
  * and a row per thing with its icon and its name. What cannot be placed is a
  * greyed row, its tooltip saying why. The search keeps the things whose name
  * or device holds what is typed, their groups open while it does. Took over
- * from the ribbon's tiles (components/toolbar/block-tiles.tsx).
+ * from the ribbon's tiles (components/toolbar/block-tiles.tsx). Before them
+ * all, with no broker too, «This device»: what the display itself supplies
+ * and the project has switched on (lib/device-battery.ts).
  */
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -28,9 +30,13 @@ export interface PrebuiltRowsProps {
   armedEntryId?: string
   // What the loaded device renders; undefined, no device.
   supportedObjectTypes?: string[]
+  // The group «This device»; absent, none.
+  own?: { entry: CatalogEntry; icon: string }[]
 }
 
-export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supportedObjectTypes }: PrebuiltRowsProps) {
+const OWN_GROUP = "This device"
+
+export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supportedObjectTypes, own = [] }: PrebuiltRowsProps) {
   // Whether the row pressed last held its entry already: then a click on it
   // gives it up, a drag carries it - read at the press, which itself puts
   // the entry in hand.
@@ -75,6 +81,39 @@ export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supported
     </button>
   )
 
+  // A row to carry, of the broker's catalog or the display's own.
+  const row = (entry: CatalogEntry, icon: string | undefined, rendered: boolean) => {
+    const armed = armedEntryId === entry.id
+    return (
+      <PaletteRow
+        key={entry.id}
+        label={entry.label}
+        armed={armed}
+        data={{ "data-entry-id": entry.id }}
+        tip={`${entry.label}: drag onto the screen, or click and place`}
+        disabled={rendered ? undefined : "Not rendered by the loaded device's firmware"}
+        icon={icon ? <img src={icon} alt="" className={cn("size-[18px]", armed ? "invert dark:invert-0" : "dark:invert")} /> : <Blocks className="size-[18px] text-muted-foreground" aria-hidden />}
+        onPress={() => {
+          pressedWasArmed.current = armed
+          onSelect?.(entry)
+        }}
+        onClick={() => {
+          if (pressedWasArmed.current) onGiveUp?.()
+          pressedWasArmed.current = false
+        }}
+      />
+    )
+  }
+
+  const query = list.query.trim()
+  const ownShown = own.filter((o) => !query || matches(OWN_GROUP, query) || matches(o.entry.label, query))
+  const ownGroup = (all: string[]) =>
+    ownShown.length > 0 && (
+      <PaletteGroup testId="prebuilt-own" name={OWN_GROUP} count={ownShown.length} open={!!query || list.isOpen(OWN_GROUP, 0)} onToggle={(open) => list.toggle(OWN_GROUP, open, [OWN_GROUP, ...all])}>
+        {ownShown.map((o) => row(o.entry, o.icon, supportedObjectTypes === undefined || supportedObjectTypes.includes("icon")))}
+      </PaletteGroup>
+    )
+
   if (state.status !== "found") {
     const text =
       state.status === "looking"
@@ -85,6 +124,7 @@ export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supported
     return (
       <>
         <PaletteScroll>
+          {ownGroup([])}
           <p className="px-2.5 py-3 text-xs text-muted-foreground" data-testid="block-catalog-status">
             {text}
           </p>
@@ -100,7 +140,6 @@ export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supported
   }
 
   const things = groups.reduce((n, g) => n + g.entries.length + g.unsupported.length, 0)
-  const query = list.query.trim()
   const shown = groups
     .map((group) => {
       const name = group.device || "Other"
@@ -113,7 +152,8 @@ export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supported
   return (
     <>
       <PaletteScroll>
-        {shown.length === 0 && <p className="px-2.5 py-3 text-[13px] text-muted-foreground">Nothing matches «{query}».</p>}
+        {ownGroup(shown.map((g) => g.name))}
+        {shown.length + ownShown.length === 0 && <p className="px-2.5 py-3 text-[13px] text-muted-foreground">Nothing matches «{query}».</p>}
         {shown.map((group, index) => (
           <PaletteGroup
             key={group.name}
@@ -123,31 +163,9 @@ export function PrebuiltRows({ list, onSelect, onGiveUp, armedEntryId, supported
             count={group.entries.length + group.unsupported.length}
             // Searching, every group that holds a match is open.
             open={!!query || list.isOpen(group.name, index)}
-            onToggle={(open) => list.toggle(group.name, open, shown.map((g) => g.name))}
+            onToggle={(open) => list.toggle(group.name, open, [...(ownShown.length > 0 ? [OWN_GROUP] : []), ...shown.map((g) => g.name)])}
           >
-            {group.entries.map((entry) => {
-              const icon = entry.icon ? icons.get(entry.icon) : undefined
-              const armed = armedEntryId === entry.id
-              return (
-                <PaletteRow
-                  key={entry.id}
-                  label={entry.label}
-                  armed={armed}
-                  data={{ "data-entry-id": entry.id }}
-                  tip={`${entry.label}: drag onto the screen, or click and place`}
-                  disabled={entryRendered(entry, supportedObjectTypes) ? undefined : "Not rendered by the loaded device's firmware"}
-                  icon={icon ? <img src={icon} alt="" className={cn("size-[18px]", armed ? "invert dark:invert-0" : "dark:invert")} /> : <Blocks className="size-[18px] text-muted-foreground" aria-hidden />}
-                  onPress={() => {
-                    pressedWasArmed.current = armed
-                    onSelect?.(entry)
-                  }}
-                  onClick={() => {
-                    if (pressedWasArmed.current) onGiveUp?.()
-                    pressedWasArmed.current = false
-                  }}
-                />
-              )
-            })}
+            {group.entries.map((entry) => row(entry, entry.icon ? icons.get(entry.icon) : undefined, entryRendered(entry, supportedObjectTypes)))}
             {group.unsupported.map((entity) => (
               <PaletteRow
                 key={entity.id}

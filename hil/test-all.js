@@ -1027,6 +1027,25 @@ async function main() {
   for (const [name, device] of [["knob", WAVESHARE_DEVICE], ["tenc", TENCODER_DEVICE], ["4v3b", WAVESHARE_4V3B_DEVICE], ["ws4", WAVESHARE_4_DEVICE], ["papers3", PAPERS3_DEVICE]]) {
     step(name, () => localTopics(name, device, null), { quick: true })
   }
+  // The display's own battery (docs/2026-12-29-device-battery.md, contract
+  // 2.18): the prebuilt fed with made-up values, gone with no battery, never
+  // written, never on the broker. The boards that measure one. Installs its
+  // own project.
+  for (const [name, device, extra] of [["ws4", WAVESHARE_4_DEVICE, []], ["papers3", PAPERS3_DEVICE, ["--built-in"]]]) step(name, async () => {
+    console.log(`
+=== ${name} display battery (device: ${device}) ===`)
+    const exitCode = await run("node", ["hil/device-battery.js", "--device", device, ...extra], { cwd: REPO_ROOT })
+    summary.push({
+      name: `${name}-display-battery`,
+      status: exitCode === 2 ? "SKIPPED" : exitCode === 0 ? "PASS" : "FAIL",
+      detail:
+        exitCode === 2
+          ? `device unreachable at ${device}`
+          : exitCode === 0
+            ? "the prebuilt shows made-up values as in the designer, nothing with no battery, nothing on the broker"
+            : `exit code ${exitCode} - see output above`,
+    })
+  }, { quick: true })
   // The charts' history (tasks/charts-firmware-plan.md F3): a board holds
   // the shown screen's and no other, the recorder's clock and days. Lays a
   // recorder's retained topics on the bench's broker; skipped where a real

@@ -20,8 +20,6 @@
 import { useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { useHeardTopics } from "@/lib/broker-store"
 import { TopicAdderContext } from "@/components/topic-adder-context"
-import { DeviceTopicsContext } from "@/components/device-topics-context"
-import { deviceTopicNamed, withOfferedTopics } from "@/lib/device-topics"
 import { topicFromHeard } from "@/components/property-panel/topic-selector"
 import type { Topic } from "@/components/project-editor"
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover"
@@ -275,19 +273,11 @@ export function LiveTextField({
     () => (addTopic ? [...heard.topics.values()].map((h) => ({ topic: h.topic, type: h.type, latest: h.messages[0]?.payload })) : []),
     [heard.topics, addTopic],
   )
-  // And what the device supplies itself (lib/device-topics.ts), added the same way.
-  const deviceTopics = useContext(DeviceTopicsContext)
-  const readable = useMemo(() => (addTopic ? withOfferedTopics(topics, deviceTopics) : topics), [addTopic, topics, deviceTopics])
-  const entries = useMemo(() => {
-    const inProject = new Set(topics.map((t) => t.topic))
-    return referenceEntries(query, readable, combinedTopics, heardReferences).map((e) =>
-      e.device && !inProject.has(e.reference.slice("topic:".length)) ? { ...e, inProject: false } : e,
-    )
-  }, [query, topics, readable, combinedTopics, heardReferences])
+  const entries = useMemo(() => referenceEntries(query, topics, combinedTopics, heardReferences), [query, topics, combinedTopics, heardReferences])
   // Every topic path, the project's and those heard, for Tab to complete.
   const topicPaths = useMemo(
-    () => referenceEntries("", readable, [], heardReferences).flatMap((e) => (e.section === "topic" ? [e.reference.slice("topic:".length)] : [])),
-    [readable, heardReferences],
+    () => referenceEntries("", topics, [], heardReferences).flatMap((e) => (e.section === "topic" ? [e.reference.slice("topic:".length)] : [])),
+    [topics, heardReferences],
   )
   // `topic:` typed in front stays in front; Tab completes what follows it.
   const typedPrefix = /^topic:/i.test(query) ? query.slice(0, "topic:".length) : ""
@@ -342,11 +332,9 @@ export function LiveTextField({
     const source: Source = { namespace: reference.slice(0, colon) as Source["namespace"], path: reference.slice(colon + 1) }
     const bare = source.path.split("#")[0]
     const declared = source.namespace === "topic" ? topics.find((t) => t.topic === bare) : undefined
-    const fromDevice = source.namespace === "topic" && !declared && addTopic ? deviceTopicNamed(bare, deviceTopics) : undefined
-    if (fromDevice) addTopic?.(fromDevice)
-    const fromBroker = source.namespace === "topic" && !declared && !fromDevice ? heard.topics.get(bare) : undefined
+    const fromBroker = source.namespace === "topic" && !declared ? heard.topics.get(bare) : undefined
     if (fromBroker && addTopic) addTopic(topicFromHeard(fromBroker, false))
-    const topic: { type: string; device?: boolean } | undefined = declared ?? fromDevice ?? (fromBroker ? { type: fromBroker.type } : undefined)
+    const topic: { type: string; device?: boolean } | undefined = declared ?? (fromBroker ? { type: fromBroker.type } : undefined)
     const lv: LiveValue = { id: nextLiveValueId(liveValues), source, rules: [] }
     // A number reads with one decimal unless set otherwise in its editor.
     // An older project writes the type "number". A device's own value comes

@@ -10,7 +10,8 @@ import { useState, useCallback, useMemo, useEffect, useRef, type Dispatch, type 
 import { flushSync } from "react-dom"
 import { buildMockEngine } from "@/lib/mock-engine"
 import { isLocalTopic, localInitialValues } from "@/lib/local-topics"
-import { deviceTopicNamed, isDeviceTopic, type DeviceTopic } from "@/lib/device-topics"
+import { isDeviceTopic, suppliedBy, type DeviceTopic } from "@/lib/device-topics"
+import { BATTERY_ENTRY, BATTERY_ROW_ICON, batteryOn, batteryPrebuilt, DISPLAY_BATTERY, suppliesBattery } from "@/lib/device-battery"
 import { DeviceTopicsContext } from "@/components/device-topics-context"
 import { formatWrite, type WriteFormat } from "@/lib/scaled-value"
 import { splitTopicPath } from "@/lib/json-path"
@@ -977,6 +978,8 @@ function cardsFitted(prev: Project, next: Project): Project {
 
 // One empty list, so the context does not change with every render.
 const NO_DEVICE_TOPICS: DeviceTopic[] = []
+// The Prebuilt tab's group «This device», once switched on (lib/device-battery.ts).
+const OWN_PREBUILTS = [{ entry: BATTERY_ENTRY, icon: BATTERY_ROW_ICON }]
 
 export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
   // Limit zoom to integer multiples (1x, 2x, 3x, 4x, 5x) for pixel-perfect rendering
@@ -2226,18 +2229,13 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
     // `van/data#temp` names the topic `van/data`; the rest is a path into it.
     const bare = names.map((name) => name.split("#")[0])
     setProject((prev) => {
-      const missing = bare.filter((name, i) => name && bare.indexOf(name) === i && !prev.topics.some((t) => t.topic === name))
+      // One the device could supply is not declared as a topic of the
+      // broker's: it is switched on in Settings › Topics.
+      const missing = bare.filter((name, i) => name && bare.indexOf(name) === i && !prev.topics.some((t) => t.topic === name) && !suppliedBy(prev.settings.deviceTopics, name))
       if (missing.length === 0) return prev
       return {
         ...prev,
-        topics: [
-          ...prev.topics,
-          // One the device supplies itself is declared as that.
-          ...missing.map((topic, index) => ({
-            id: `topic_${Date.now() + index}`,
-            ...(deviceTopicNamed(topic, prev.settings.deviceTopics) ?? { topic, type: "text" as const, examples: [] }),
-          })),
-        ],
+        topics: [...prev.topics, ...missing.map((topic, index) => ({ id: `topic_${Date.now() + index}`, topic, type: "text" as const, examples: [] }))],
       }
     })
   }, [])
@@ -2532,6 +2530,14 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
         setRibbonPress(true)
         return
       }
+      // The display's own: nothing to fetch and no controls to choose
+      // a look for (lib/device-battery.ts).
+      if (entry.id === BATTERY_ENTRY.id) {
+        setArmedBlock({ entry, values: {}, options: { label: entry.label, look: "", icon: null } })
+        setActiveTool("baustein")
+        setRibbonPress(true)
+        return
+      }
       const values: Record<string, string> = {}
       for (const topic of readTopicsOf([entry])) {
         const heard = brokerStore.get(topic)?.messages[0]
@@ -2679,6 +2685,22 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
     | null => {
     blockRegisterRef.current = null
     if (!armedBlock) return null
+    // Two plain icons side by side, no card: small enough for a header.
+    if (armedBlock.entry.id === BATTERY_ENTRY.id) {
+      const at = screenTextScale(project, currentScreen)
+      const { table, assets } = batteryPrebuilt({
+        topics: project.topics,
+        assets: project.assets,
+        palette: ROLE_PALETTE,
+        sized: (icon) => (at ? { ...icon, ...stepUpdates(icon as ScreenObject, "s", at.pixelsPerMm, project.fonts) } : icon),
+      })
+      blockRegisterRef.current = () =>
+        setProject((prev) => {
+          const missing = assets.filter((asset) => !prev.assets.some((a) => a.id === asset.id))
+          return missing.length === 0 ? prev : { ...prev, assets: [...prev.assets, ...missing] }
+        })
+      return { table }
+    }
     const width = blockPartsRoom(project.screenWidth, layoutScaleOf(project))
     const { built, stepped, register } = buildArmed(armedBlock, { x: 0, y: 0, width, height: 40 })
     blockRegisterRef.current = register
@@ -4985,7 +5007,9 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
                 ? `New: ${deviceUpgrade.newTypes.map(objectTypeLabel).join(", ")}.`
                 : deviceUpgrade.newFeatures.length > 0
                   ? "New functions for the objects you have."
-                  : `New: ${(deviceUpgrade.newTopics ?? []).join(", ")}.`}
+                  : (deviceUpgrade.newTopics ?? []).some((topic) => suppliesBattery([{ topic, type: "text" }]))
+                    ? `New: ${DISPLAY_BATTERY}, off until you switch it on in Settings › Topics.`
+                    : `New: ${(deviceUpgrade.newTopics ?? []).join(", ")}.`}
             </p>
             <Button size="sm" onClick={() => void applyDeviceUpgrade(deviceUpgrade)} disabled={deviceUpgrading}>
               Update device
@@ -5056,6 +5080,7 @@ export function ProjectEditor({ initialName }: { initialName?: string } = {}) {
                 onGiveUp={giveUpPrebuilt}
                 armedEntryId={activeTool === "baustein" ? armedBlock?.entry.id : undefined}
                 supportedObjectTypes={project.settings.supportedObjectTypes}
+                own={batteryOn(project.topics) ? OWN_PREBUILTS : undefined}
               />
             )}
           />

@@ -13,7 +13,7 @@ import { topicTree, searchTopicTree, sortedChildren, ancestorPaths, type TopicTr
 import { useHeardTopics } from "@/lib/broker-store"
 import type { HeardTopic } from "@/lib/heard-topic"
 import { DeviceTopicsContext } from "../device-topics-context"
-import { isDeviceTopic, suppliedBy, withOfferedTopics } from "@/lib/device-topics"
+import { isDeviceTopic, suppliedBy } from "@/lib/device-topics"
 import { TopicAdderContext, type NewTopic } from "../topic-adder-context"
 import { tabGhost, tabStep } from "@/lib/placeholder-completion"
 
@@ -132,12 +132,9 @@ export function TopicSelector({
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
 
   // What the device supplies itself (lib/device-topics.ts), in a group of its
-  // own: the project's and what it offers beside. Never as a destination.
+  // own, where the project has it switched on. Never as a destination.
   const deviceTopics = useContext(DeviceTopicsContext)
-  const fromDevice = useMemo(
-    () => (allowSubtopics ? (addTopic ? withOfferedTopics(topics, deviceTopics) : topics).filter((t) => t.device) : []),
-    [allowSubtopics, addTopic, topics, deviceTopics],
-  )
+  const fromDevice = useMemo(() => (allowSubtopics ? topics.filter((t) => t.device) : []), [allowSubtopics, topics])
 
   // One item per name: the project's topic, what was heard, or both. Heard
   // topics only where a topic can be added (inside the editor).
@@ -163,7 +160,7 @@ export function TopicSelector({
   const searched = useMemo(() => (q ? searchTopicTree(fullTree, (path) => path.toLowerCase().includes(q)) : null), [fullTree, q])
   const tree = searched?.tree ?? fullTree
   const isOpen = (path: string) => expanded.has(path) || !!searched?.open.has(path)
-  const offerAdd = !!addTopic && isPlainTopicName(typed) && !items.some((i) => i.topic === typed) && !isDeviceTopic(topics, typed) && !fromDevice.some((t) => t.topic === typed)
+  const offerAdd = !!addTopic && isPlainTopicName(typed) && !items.some((i) => i.topic === typed) && !isDeviceTopic(topics, typed)
 
   // Tab completes the search as a shell completes a path, as in a text's
   // value search (lib/placeholder-completion.ts, tabStep; the user,
@@ -422,7 +419,6 @@ export function TopicSelector({
                   <div role="group" aria-label="This device" className="mt-1 border-t pt-1">
                     <p className="px-2 py-1 text-xs text-muted-foreground">This device</p>
                     {deviceShown.map((t) => {
-                      const has = isDeviceTopic(topics, t.topic)
                       const selected = selectedRealTopic === t.topic
                       return (
                         <div
@@ -430,7 +426,6 @@ export function TopicSelector({
                           role="option"
                           aria-selected={selected}
                           onClick={() => {
-                            if (!has && addTopic) addTopic(t)
                             onTopicChange(t.topic)
                             setOpen(false)
                           }}
@@ -439,8 +434,8 @@ export function TopicSelector({
                           <span className="truncate min-w-0 flex-1">{t.topic}</span>
                           {suppliedBy(deviceTopics, t.topic) ? null : <span className="text-xs text-amber-700 dark:text-amber-400">not supplied</span>}
                           <TypeBadge type={t.type} />
-                          <span className="w-4 flex-shrink-0 text-primary text-xs" title={has ? "in project" : undefined}>
-                            {selected ? <Check className="h-3.5 w-3.5" /> : has ? "✓" : ""}
+                          <span className="w-4 flex-shrink-0 text-primary text-xs" title="in project">
+                            {selected ? <Check className="h-3.5 w-3.5" /> : "✓"}
                           </span>
                         </div>
                       )

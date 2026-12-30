@@ -1789,7 +1789,8 @@ for any other device.
 
 A value the device itself supplies, read like any topic: the charge of its
 battery - designer `docs/2026-12-29-device-battery.md`. The DDF lists what a
-device supplies (§1), and the designer offers exactly that:
+device supplies (§1), and the designer offers exactly that, once «Display
+battery» is switched on in the project's settings:
 
 ```json
 "deviceTopics": [
@@ -2681,7 +2682,7 @@ fix the combo-0-after-fresh-upload flakiness described in §3 point 8).
 **A made-up battery** (§2.18). A device that lists `device/battery` takes
 `POST /api/battery` in place of what it measures: a board `volts` and
 `charging`, which then go through its curve and its smoothing as measured
-ones do, the app `percent` and `charging`. An empty `volts` or `percent` is no
+ones do, afresh with every call, the app `percent` and `charging`. An empty `volts` or `percent` is no
 battery. `measured=1` goes back to the real one, as a restart does.
 
 **M5 Dial has none of this today** — no project-upload HTTP endpoint, no

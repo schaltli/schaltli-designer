@@ -26,7 +26,6 @@ import {
   type CombinedCondition,
   type CombinedTopic,
 } from "@/lib/combined-topics"
-import { withOfferedTopics, withReadDeviceTopics } from "@/lib/device-topics"
 import { referenceEntries } from "@/lib/placeholder-completion"
 import type { Source } from "@/lib/live-value"
 import { cn } from "@/lib/utils"
@@ -77,10 +76,9 @@ export function CombinedTopicsSection({ project, onProjectUpdate }: { project: P
   const cts = project.combinedTopics ?? []
   const [refusal, setRefusal] = useState<{ name: string; users: string[] } | null>(null)
   const { circular, tooDeep } = evaluationOrder(cts)
-  const topicEntries = referenceEntries("", withOfferedTopics(project.topics ?? [], project.settings.deviceTopics)).filter((e) => e.section === "topic")
+  const topicEntries = referenceEntries("", project.topics ?? []).filter((e) => e.section === "topic")
 
-  // One the device supplies itself is declared by reading it (lib/device-topics.ts).
-  const setTopics = (next: CombinedTopic[]) => onProjectUpdate({ ...project, combinedTopics: next, topics: withReadDeviceTopics({ ...project, combinedTopics: next }) })
+  const setTopics = (next: CombinedTopic[]) => onProjectUpdate({ ...project, combinedTopics: next })
   const update = (id: string, patch: Partial<CombinedTopic>) => setTopics(cts.map((ct) => (ct.id === id ? { ...ct, ...patch } : ct)))
   const updateCondition = (ct: CombinedTopic, index: number, patch: Partial<CombinedCondition>) =>
     update(ct.id, { conditions: ct.conditions.map((c, i) => (i === index ? { ...c, ...patch } : c)) })

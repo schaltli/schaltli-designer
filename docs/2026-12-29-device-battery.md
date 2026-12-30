@@ -1,11 +1,14 @@
-# The device's battery
+# Display battery
 
 schaltli/schaltli-designer#97, «Idee: Akkustand des Geräts im Projekt
 anzeigen». A user in the forum runs a Waveshare 4" from an 18650 cell in a
 table stand and wants its battery and its charging in the header. Worked out
 with the user on 2026-12-29, question by question.
 
-Status: approved by the user on 2026-12-29. Nothing is built yet.
+Status: approved by the user on 2026-12-29. Changed with the user on
+2026-12-30: always called «Display battery», off until switched on (decision
+18), and the prebuilt has no number (decision 16). Built: designer, contract,
+4" and PaperS3. Open: Android, handbook.
 
 ## Objective
 
@@ -15,7 +18,9 @@ broker in reach. A display without a battery shows nothing in that place, so
 one project does for the display on the wall and the one on the table.
 
 Users: whoever runs a Schaltli display from a battery. In the designer they
-click one entry, «Battery», and place it.
+switch «Display battery» on in the project's settings, click the entry of that
+name under Prebuilt, and place it. Most projects never want it, so nobody who
+did not switch it on is offered it.
 
 ## Decisions
 
@@ -40,8 +45,8 @@ click one entry, «Battery», and place it.
 4. **No battery, no value.** A device that finds no battery has no value for
    either topic, and what reads them draws as before a first message (device
    contract §4, «No value until one arrives»). A board that cannot tell «no
-   battery» from «full» gets a line in its device settings, «Battery: none /
-   connected», «none» from the factory. Only such a board; see decision 9.
+   battery» from «full» gets a line in its device settings, «Display battery:
+   none / connected», «none» from the factory. Only such a board; see decision 9.
 
 ### How the designer knows
 
@@ -57,9 +62,9 @@ click one entry, «Battery», and place it.
 
    A project's topics know no type `boolean` today. The designer takes it as
    `text`; the key says what a device sends.
-6. **The topic picker offers them** in a group of their own, «This device».
-   A picker for a topic to write to does not. A chosen one is added to the
-   project's topics with `device: true`. In the preview, Simulation and Live
+6. **The topic picker offers them** in a group of their own, «This device»,
+   once they are switched on (decision 18). A picker for a topic to write to
+   does not. In the preview, Simulation and Live
    alike, it has its example value, and the Topic Values panel can change or
    empty it. Emptied, the preview shows the display without a battery.
 7. **A device that does not supply it.** Moving a project to such a device
@@ -111,29 +116,49 @@ click one entry, «Battery», and place it.
     with the phone's status bar.
 13. **One small line on the settings' main page** of a board that measures,
     beside the hardware line and for the same reason, a photo when something
-    is wrong: `Battery: 3.87 V, 60 %`, `Battery: 4.02 V, 85 %, charging`, or
-    `Battery: none, 4.24 V`. Not on Android.
+    is wrong: `Display battery: 3.87 V, 60 %`, the same with `, charging`, or
+    `Display battery: none, 4.24 V`. Only the voltage until the first verdict. Not on Android.
 14. **The 4" ships without a test on a cell.** The user has none
     (2026-12-29). The handbook's page for the 4" says so, and the line of
     decision 13 is how the first report from the forum helps.
 
 ### The prebuilt
 
-15. **«Battery» under Prebuilt, in a group «This device»**, first in the
-    list. The group is there with no broker too, but only for a device whose
-    DDF has `device/battery`.
+15. **«Display battery» under Prebuilt, in a group «This device»**, first in
+    the list. The group is there with no broker too, but only once it is
+    switched on (decision 18).
 16. **Ordinary objects, no card**, small enough for a header, in a row:
     1. a live icon on `device/battery`, from empty to full in six icons;
-    2. a text, the value and « %»;
-    3. a live icon on `device/charging`, a bolt while `true`, else nothing.
-       Left out where the DDF has no `device/charging`.
+    2. a live icon on `device/charging`, a bolt while `true`, else nothing.
+       Left out where the project has no `device/charging`.
 
     Two icons, because a live value reads one topic. The bolt stands last,
-    so that no gap shows while it is away. Without a value all three
-    draw nothing, the « %» included.
+    so that no gap shows while it is away. Without a value both draw nothing.
+
+    No number and no picture of a display in front (the user, 2026-12-30):
+    beside a percentage a battery icon reads as the van's house battery, and
+    the icon alone has the shape of an AA cell. Whoever wants the number puts
+    a text on `device/battery`.
 17. **No red at a low level yet.** That is «colour by value»
     (`docs/2026-11-13-colour-by-value.md`), approved and parked. The empty
     icon has to do until then.
+
+### Not to be taken for the house battery (2026-12-30)
+
+18. **A switch, «Display battery», in Project Settings › Topics**, off by
+    default. It is there where the DDF lists `device/battery`, or where the
+    project has it from another device. In a van «battery» means the house
+    battery, and somebody who never thought of the display's own would take
+    the entry for that one. Few want it at all.
+    - On: the project gets the device's topics with `device: true`. That is
+      the switch's state; there is no setting beside it.
+    - Off: no picker and no Prebuilt offers anything. If objects still read
+      the topics, the designer asks before it switches off.
+    - It cannot be switched on where the project has a topic of its own of that
+      name.
+19. **The name is «Display battery» everywhere**, in the designer, on the
+    boards and in the handbook («Akku des Displays»). «Battery» alone, and
+    «Batterie» in the handbook, stay the van's.
 
 ## What a device receives
 
@@ -241,15 +266,16 @@ prebuilt side by side → handbook.
   the designer; «no battery» clears them; a listener on `#` hears nothing of
   `device/…`. One check on the PaperS3 with the real battery: the voltage is
   between 3.0 and 4.3 V.
-- **e2e:** the picker offers the topics from the DDF and not without; not for
+- **e2e:** the switch, there only where the device measures; the picker offers
+  the topics once it is on and not before; not for
   a write topic; the preview with and without a value; the prebuilt with no
   broker; Deploy updates, warns and deploys, never refuses; a broker topic of
   the same name stays one.
 
 ## Success criteria
 
-1. On a PaperS3, «Battery» placed from Prebuilt shows a percentage in steps
-   of 5, and the bolt within 15 s of plugging in the cable.
+1. On a PaperS3, «Display battery» placed from Prebuilt shows the icon of its
+   level, and the bolt within 15 s of plugging in the cable.
 2. On an Android phone it shows the number of the status bar.
 3. The 4" without a cell, on USB for an hour, never shows a value. With
    values fed in, it shows them.
@@ -260,6 +286,7 @@ prebuilt side by side → handbook.
 
 ## Handbook
 
+`designer/projekte` or wherever Project Settings stands (the switch),
 `designer/topics` (device topics), `designer/baugruppen` (the group «This
 device»), `designer/deploy` (the note), `geraete/einrichten` (the line),
 `geraete/waveshare-4`, `geraete/papers3`, `geraete/android`. The 4" page says
@@ -275,7 +302,8 @@ which jumps on the cable, and to check the polarity before connecting a cell.
 
 ## Open questions
 
-1. **Does the 4" switch itself off when it restarts on battery?** Found in the
+1. **Built 2026-12-30 as proposed below, still to be seen on battery.** Does
+   the 4" switch itself off when it restarts on battery? Found in the
    schematic while writing this. On battery the board holds its own power
    through SYS_EN (EXIO5). `Ch32v003::begin()` sets all outputs low for
    200 ms, SYS_EN with them. That would cut the power at every restart on

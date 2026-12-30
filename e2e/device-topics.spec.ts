@@ -4,7 +4,7 @@ import http from "node:http"
 import path from "path"
 import JSZip from "jszip"
 import mqtt from "mqtt"
-import { acceptLeaveWarnings, loadProject, objectTreeRow } from "./helpers"
+import { acceptLeaveWarnings, getMainCanvas, loadProject, objectTreeRow } from "./helpers"
 import { seedRoundFixtureDdf, seedWaveshareDdf } from "./ddf-seed"
 import { computeCombined } from "../lib/combined-topics"
 import { historyWants } from "../lib/chart"
@@ -14,12 +14,13 @@ import {
   deviceTopicsNote,
   isDeviceTopic,
   missingDeviceTopics,
-  offeredDeviceTopics,
   projectTopicOf,
   readDeviceTopics,
-  withReadDeviceTopics,
   type DeviceTopic,
 } from "../lib/device-topics"
+import { batteryNamesTaken, batteryOn, batteryPrebuilt, withBattery, withoutBattery } from "../lib/device-battery"
+import { ROLE_PALETTE } from "../lib/control-palette"
+import { evaluate } from "../lib/live-value"
 import { isLocalTopic, localInitialValues, localTopicsFeature } from "../lib/local-topics"
 import { referenceEntries } from "../lib/placeholder-completion"
 import { exportedTopics, projectSubscriptionTopics } from "../lib/render-screen"
@@ -28,8 +29,9 @@ import { SYSTEM_GENERATION_STRING } from "../lib/system-generation"
 import { TOPIC_PREFIX } from "../lib/topic-prefix"
 
 // Device topics (docs/2026-12-29-device-battery.md, module battery-designer):
-// values the device supplies itself. Its DDF lists them, the project keeps
-// one it reads with `device: true`; read-only, and never on the broker.
+// values the device supplies itself. Its DDF lists them, the project has them
+// with `device: true` once «Display battery» is switched on; read-only, and
+// never on the broker.
 
 const OFFERED: DeviceTopic[] = [
   { topic: "device/battery", type: "numeric", unit: "%", examples: ["80"] },
@@ -67,8 +69,37 @@ test.describe("device topics: the core", () => {
       { topic: "device/battery", type: "numeric", examples: ["80"], device: true },
       { topic: "device/charging", type: "text", examples: ["true"], device: true },
     ])
-    // A broker's topic of that name in the project: the device's is not offered.
-    expect(offeredDeviceTopics([{ ...BATTERY, device: undefined }], OFFERED).map((d) => d.topic)).toEqual(["device/charging"])
+  })
+
+  test("switched on, the project has what the device offers of the two; off again, as before", () => {
+    const soc = { id: "t", topic: "van/soc", type: "numeric", examples: [] } as any
+    const on = withBattery([soc], OFFERED)
+    expect(on.map((t) => [t.topic, t.device])).toEqual([["van/soc", undefined], ["device/battery", true], ["device/charging", true]])
+    expect([batteryOn([soc]), batteryOn(on)]).toEqual([false, true])
+    expect(withoutBattery(on)).toEqual([soc])
+    expect(withBattery([], OFFERED.slice(0, 1)).map((t) => t.topic)).toEqual(["device/battery"])
+    // A topic of the broker's by that name is the project's own, on or off.
+    const named = { ...BATTERY, device: undefined }
+    expect([batteryOn([named]), batteryNamesTaken([named], OFFERED), withoutBattery([named])]).toEqual([false, ["device/battery"], [named]])
+  })
+
+  test("the prebuilt: an icon by level and a bolt, no number, nothing without a value", () => {
+    const build = (topics: any[], assets: any[] = []) => batteryPrebuilt({ topics, assets, palette: ROLE_PALETTE, sized: (i) => i })
+    const { table, assets } = build([BATTERY, CHARGING])
+    const [level, bolt] = table.children!.map((c) => c.properties!.liveValues[0])
+    expect(table.children!.map((c) => c.type)).toEqual(["icon", "icon"])
+    const nameOf = (lv: any, value?: string) => {
+      const { result } = evaluate(lv, value)
+      return result?.kind === "icon" ? assets.find((a) => a.id === result.icon)?.name : undefined
+    }
+    expect(["100", "90", "85", "50", "35", "10", "5", "0"].map((v) => nameOf(level, v))).toEqual(
+      ["battery", "battery", "battery-80", "battery-60", "battery-40", "battery-20", "battery-outline", "battery-outline"].map((n) => `mdi:${n}`),
+    )
+    expect(["true", "false", undefined].map((v) => nameOf(bolt, v))).toEqual(["mdi:lightning-bolt", undefined, undefined])
+    expect(nameOf(level, undefined)).toBeUndefined()
+    // No charging from the device, no bolt; an icon the project has is used.
+    expect(build([BATTERY]).table.children).toHaveLength(1)
+    expect(build([BATTERY, CHARGING], [{ id: "mine", type: "icon", name: "mdi:battery", data: "", size: 0 }]).assets.map((a) => a.name)).not.toContain("mdi:battery")
   })
 
   test("never subscribed, never recorded, and no local topic to Deploy; the preview starts at the example", () => {
@@ -89,9 +120,6 @@ test.describe("device topics: the core", () => {
     const low = { id: "c", name: "low", mode: "all", conditions: [{ source: { namespace: "topic", path: "device/battery" }, op: "<", operand: "20" }] } as any
     const at = (value: string | undefined) => computeCombined([low], () => value).get("low")
     expect([at("80"), at("15"), at(undefined)]).toEqual(["false", "true", undefined])
-    // Reading it declares it.
-    const topics = withReadDeviceTopics({ topics: [], combinedTopics: [low], settings: { deviceTopics: OFFERED } })
-    expect(topics.map((t) => [t.topic, t.device])).toEqual([["device/battery", true]])
   })
 
   test("the export says local beside device, and nothing else changes", () => {
@@ -99,13 +127,14 @@ test.describe("device topics: the core", () => {
     const project = {
       topics: [BATTERY, plain],
       settings: { deviceTopics: OFFERED },
-      // One a text names and nobody declared, which the device offers.
-      screens: [{ objects: [{ id: "a", type: "text", properties: { text: "{topic:device/charging}" } }] }],
+      // Two a text names and nobody declared; the device could supply the first.
+      screens: [{ objects: [{ id: "a", type: "text", properties: { text: "{topic:device/charging}{topic:van/new}" } }] }],
     } as any
     const out = exportedTopics(project)
     expect(out[0]).toEqual({ ...BATTERY, local: true })
     expect(out[1]).toEqual(plain)
-    expect(out[2]).toMatchObject({ topic: "device/charging", type: "text", device: true, local: true })
+    // Not switched on: not declared, so no device subscribes it.
+    expect(out.slice(2).map((t) => t.topic)).toEqual(["van/new"])
     expect(project.topics[0].local).toBeUndefined()
   })
 
@@ -166,6 +195,17 @@ const picker = (page: Page, label: string) => page.locator("label[for]", { hasTe
 const valueField = (page: Page, topic: string) =>
   page.locator("label", { hasText: topic }).first().locator("xpath=../..").locator("input, textarea").first()
 
+async function openTopics(page: Page) {
+  await page.getByRole("button", { name: "Settings", exact: true }).click()
+  await page.getByRole("dialog").getByRole("button", { name: "Topics", exact: true }).click()
+}
+
+async function switchBattery(page: Page) {
+  await openTopics(page)
+  await page.getByRole("checkbox", { name: "Display battery" }).click()
+  await page.keyboard.press("Escape")
+}
+
 const textObject = { id: "obj-text", type: "text", zIndex: 5, x: 60, y: 120, width: 240, height: 30, properties: { text: "Akku ", color: "#000000" } }
 
 test.describe("device topics: in the designer", () => {
@@ -174,8 +214,18 @@ test.describe("device topics: in the designer", () => {
     test.skip(!seeded, "schaltli-firmware not checked out alongside this repo")
   })
 
-  test("offered under «This device» to read, not to write; choosing one adds it", async ({ page }, testInfo) => {
+  test("«Display battery» is off: nothing offers it; switched on, a read picker does, a write picker never", async ({ page }, testInfo) => {
     await loadProject(page, await projectFile(testInfo.outputPath("p.zip"), onBattery))
+    await objectTreeRow(page, "obj-switch-1").click()
+    await picker(page, "Read topic").click()
+    await expect(page.getByRole("listbox")).toBeVisible()
+    await expect(page.getByRole("group", { name: "This device" })).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    await page.getByTestId("palette-tab-prebuilt").click()
+    await expect(page.getByTestId("prebuilt-own")).toHaveCount(0)
+
+    await switchBattery(page)
+    await expect(page.getByTestId("prebuilt-own").locator("[data-entry-id]")).toHaveText(["Display battery"])
     await objectTreeRow(page, "obj-switch-1").click()
 
     await picker(page, "Write topic").click()
@@ -189,12 +239,25 @@ test.describe("device topics: in the designer", () => {
     await group.getByRole("option", { name: /device\/battery/ }).click()
     await expect(picker(page, "Read topic")).toContainText("device/battery")
 
+    // Off again while the switch reads it: asked, kept, and marked.
+    await openTopics(page)
+    await page.getByRole("checkbox", { name: "Display battery" }).click()
+    await expect(page.getByTestId("device-topics-off")).toContainText("device/battery")
+    await page.getByRole("button", { name: "Keep it on" }).click()
+    await expect(page.getByRole("checkbox", { name: "Display battery" })).toBeChecked()
+    await page.getByRole("checkbox", { name: "Display battery" }).click()
+    await page.getByRole("button", { name: "Switch off" }).click()
+    await expect(page.getByTestId("device-topic")).toHaveCount(0)
+    await page.keyboard.press("Escape")
+    await expect(page.getByTestId("not-supplied")).toContainText("Display battery is off")
+    await switchBattery(page)
+    await expect(page.getByTestId("not-supplied")).toHaveCount(0)
+
     // In the list of topics it stands on its own, not among MQTT's.
-    await page.getByRole("button", { name: "Settings", exact: true }).click()
-    await page.getByRole("dialog").getByRole("button", { name: "Topics", exact: true }).click()
-    await expect(page.getByTestId("device-topic")).toHaveCount(1)
-    await expect(page.getByTestId("device-topic")).toContainText("device/battery")
-    await expect(page.getByTestId("device-topic")).not.toContainText("Not supplied")
+    await openTopics(page)
+    await expect(page.getByTestId("device-topic")).toHaveCount(2)
+    await expect(page.getByTestId("device-topic").first()).toContainText("device/battery")
+    await expect(page.getByTestId("device-topic").first()).not.toContainText("Not supplied")
     await expect(page.getByRole("dialog").getByText("device/battery", { exact: true })).toHaveCount(1)
     await page.keyboard.press("Escape")
 
@@ -202,11 +265,35 @@ test.describe("device topics: in the designer", () => {
     const added = project.topics.find((t: any) => t.topic === "device/battery")
     expect(added).toMatchObject({ type: "numeric", examples: ["80"], device: true })
     expect(added.local).toBeUndefined()
-    expect(project.topics.some((t: any) => t.topic === "device/charging")).toBe(false)
+    expect(project.topics.filter((t: any) => t.topic.startsWith("device/"))).toHaveLength(2)
+  })
+
+  test("the prebuilt is placed with no broker: two icons side by side, their icons with them", async ({ page }, testInfo) => {
+    await page.addInitScript(() => window.localStorage.setItem("schaltli-mqtt-connection", JSON.stringify({ websocketUrl: "ws://localhost:1" })))
+    await loadProject(page, await projectFile(testInfo.outputPath("p.zip"), (p) => (onBattery(p), p.topics.push(BATTERY, CHARGING))))
+    await page.getByTestId("palette-tab-prebuilt").click()
+    await page.getByTestId("prebuilt-own").locator("[data-entry-id]").click()
+    const { box } = await getMainCanvas(page)
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5, { steps: 5 })
+    await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5)
+
+    const project = await downloadProjectJson(page)
+    const find = (objects: any[]): any[] => objects.flatMap((o) => [o, ...find(o.children ?? [])])
+    const icons = find(project.screens.flatMap((s: any) => s.objects)).filter((o) => o.properties?.liveIconId)
+    expect(icons.map((o) => o.properties.liveValues[0].source.path)).toEqual(["device/battery", "device/charging"])
+    const ids = new Set(project.assets.map((a: any) => a.id))
+    for (const icon of icons) for (const rule of icon.properties.liveValues[0].rules) expect(ids.has(rule.result.icon)).toBe(true)
+  })
+
+  test("a topic of the project's own by that name keeps the switch off", async ({ page }, testInfo) => {
+    await loadProject(page, await projectFile(testInfo.outputPath("p.zip"), (p) => (onBattery(p), p.topics.push({ ...BATTERY, device: undefined }))))
+    await openTopics(page)
+    await expect(page.getByRole("checkbox", { name: "Display battery" })).toBeDisabled()
+    await expect(page.getByTestId("device-topics")).toContainText("a topic of its own called device/battery")
   })
 
   test("a text's value search offers them, and the number comes without a decimal", async ({ page }, testInfo) => {
-    await loadProject(page, await projectFile(testInfo.outputPath("p.zip"), (p) => (onBattery(p), p.screens[0].objects.push(textObject))))
+    await loadProject(page, await projectFile(testInfo.outputPath("p.zip"), (p) => (onBattery(p), p.topics.push(BATTERY), p.screens[0].objects.push(textObject))))
     await objectTreeRow(page, "obj-text").click()
     await page.locator("#text").click()
     await page.keyboard.press("End")
@@ -248,9 +335,10 @@ test.describe("device topics: in the designer", () => {
     await objectTreeRow(page, "obj-text").click()
     await expect(page.getByTestId("not-supplied")).toHaveCount(0)
 
-    await page.getByRole("button", { name: "Settings", exact: true }).click()
-    await page.getByRole("dialog").getByRole("button", { name: "Topics", exact: true }).click()
+    await openTopics(page)
     await expect(page.getByTestId("device-topic")).toContainText("Not supplied by this device")
+    // Still there to switch off, though this device could not switch it on.
+    await expect(page.getByRole("checkbox", { name: "Display battery" })).toBeChecked()
   })
 })
 

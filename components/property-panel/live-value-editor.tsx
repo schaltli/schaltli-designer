@@ -11,11 +11,8 @@
  * data and reads it back.
  */
 
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react"
-import { DeviceTopicsContext } from "@/components/device-topics-context"
-import { TopicAdderContext } from "@/components/topic-adder-context"
-import { deviceTopicNamed, withOfferedTopics } from "@/lib/device-topics"
 import { setLiveValueTest } from "@/lib/live-value-test"
 import type { ProjectAsset, Topic } from "@/components/project-editor"
 import { RULE_OPERATORS, type RuleOperator } from "@/lib/comparison-operators"
@@ -209,10 +206,7 @@ export function LiveValueEditor({
   const high = numbers.length ? Math.ceil(Math.max(...numbers)) + 5 : 100
   const step = numbers.some((n) => !Number.isInteger(n)) ? 0.1 : 0.5
   const reference = `${liveValue.source.namespace}:${liveValue.source.path}`
-  // What the device supplies itself is offered too; choosing it adds it.
-  const addTopic = useContext(TopicAdderContext)
-  const deviceTopics = useContext(DeviceTopicsContext)
-  const entries = referenceEntries("", addTopic ? withOfferedTopics(topics, deviceTopics) : topics, combinedTopics).filter((e) => !noScreen || e.section !== "screen")
+  const entries = referenceEntries("", topics, combinedTopics).filter((e) => !noScreen || e.section !== "screen")
   const known = entries.some((e) => e.reference === reference)
   const topic = liveValue.source.namespace === "topic" ? topics.find((t) => t.topic === liveValue.source.path.split("#")[0]) : undefined
   const update = (patch: Partial<LiveValue>) => onChange({ ...liveValue, ...patch })
@@ -287,9 +281,6 @@ export function LiveValueEditor({
               onChange={(e) => {
                 const value = e.target.value
                 const colon = value.indexOf(":")
-                const path = value.slice(colon + 1)
-                const fromDevice = value.startsWith("topic:") && !topics.some((t) => t.topic === path) ? deviceTopicNamed(path, deviceTopics) : undefined
-                if (fromDevice) addTopic?.(fromDevice)
                 update({ source: { namespace: value.slice(0, colon) as LiveValue["source"]["namespace"], path: value.slice(colon + 1) } })
               }}
             >

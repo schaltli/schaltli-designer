@@ -16,7 +16,7 @@ import { chartPreview } from "@/lib/chart-preview"
 import type { TimeRange } from "@/lib/chart"
 import { combinedSources, computeCombined, type CombinedTopic } from "@/lib/combined-topics"
 import { isLocalTopic } from "@/lib/local-topics"
-import { deviceTopicNamed, type DeviceTopic } from "@/lib/device-topics"
+import { suppliedBy, type DeviceTopic } from "@/lib/device-topics"
 import { isTested, type LiveValueTest } from "@/lib/live-value-test"
 import type { LiveValue } from "@/lib/live-value"
 import type { ScreenObject, ProjectFont, ProjectAsset, Topic } from "@/components/project-editor"
@@ -271,7 +271,9 @@ export function previewHeardTopics(
 //
 // A device topic goes out as a local one too (device contract
 // §2.18): firmware that does not know `device` then neither subscribes
-// it nor has a value for it, and what reads it stays empty.
+// it nor has a value for it, and what reads it stays empty. One the device
+// could supply and the project has not switched on is not declared at all,
+// for the same end.
 export function exportedTopics(project: {
   topics?: Topic[]
   screens?: { objects: ScreenObject[]; iconLive?: LiveValue }[]
@@ -283,8 +285,8 @@ export function exportedTopics(project: {
     for (const obj of objects) {
       for (const reference of objectReferencedTopics(obj)) {
         const topic = splitTopicPath(reference).topic
-        if (topic && !topics.some((t) => t.topic === topic)) {
-          topics.push(own({ id: `topic_ref_${topics.length}`, ...(deviceTopicNamed(topic, project.settings?.deviceTopics) ?? { topic, type: "text", examples: [] }) }))
+        if (topic && !topics.some((t) => t.topic === topic) && !suppliedBy(project.settings?.deviceTopics, topic)) {
+          topics.push({ id: `topic_ref_${topics.length}`, topic, type: "text", examples: [] })
         }
       }
       if (obj.children?.length) walk(obj.children)

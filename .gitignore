@@ -51,6 +51,7 @@ next-env.d.ts
 /hil/placeholder-redraw-report/
 /hil/popup-report/
 /hil/local-topics-report/
+/hil/device-battery-report/
 /hil/charts-draw-report/
 /hil/text-field-report/
 /hil/live-value-redraw-report/
