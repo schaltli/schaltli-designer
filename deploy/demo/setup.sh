@@ -184,6 +184,10 @@ systemctl restart mosquitto
 
 # --- Caddy: HTTPS, /mqtt to the broker, the rest to the designer ---
 log "Caddy"
+# Other sites on this server bring their own file, such as
+# vanigami.schaltli.com (deploy/setup.sh in schaltli/vanigami), readable by
+# Caddy's own user.
+install -d -m 755 /etc/caddy/sites
 cat > /etc/caddy/Caddyfile <<EOF
 # demo.schaltli.com (written by deploy/demo/setup.sh)
 $DOMAIN {
@@ -201,6 +205,8 @@ $DOMAIN {
 		reverse_proxy 127.0.0.1:3000
 	}
 }
+
+import /etc/caddy/sites/*.caddy
 EOF
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile >/dev/null
 systemctl enable --quiet caddy
